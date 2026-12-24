@@ -1,5 +1,55 @@
 # トレーサビリティと網羅性
 
+## 外部テスト項目がない仕様
+
+**最初に、外部テストで検証されない仕様を探します。** 同じ要求の別の仕様に項目があっても、未網羅の仕様はこの表に残ります。
+該当なしなら全仕様に直接リンクがあります。テストの合否は {doc}`results` で確認します。
+
+```{needtable}
+:filter-func: audit_cases.find(spec_gap)
+:columns: id;title as "未網羅の仕様";specifies as "要求"
+:filter_warning: 外部テスト項目がない仕様はありません。
+```
+
+## 仕様ごとの検証項目
+
+```{needtable}
+:filter: type == "spec"
+:columns: id;title as "仕様";specifies as "要求";verifies_back as "直接リンクした項目（全種別）"
+```
+
+逆リンクには単体テストも表示されます。上の未網羅判定には、同じ要求の外部テスト仕様とその観点に属する項目の `verifies` だけを使います。
+例えば `TC_RECOVER` の検証対象に要求だけを残すと、要求の網羅を保ったまま再実行の仕様が未網羅になります。
+
+## 外部テスト項目がない要求
+
+```{needtable}
+:filter-func: audit_cases.find(req_gap)
+:columns: id;title as "未網羅の要求";targets_back as "テスト仕様"
+:filter_warning: 外部テスト項目がない要求はありません。
+```
+
+テスト仕様の `targets` は担当範囲を表します。要求の直接検証には、外部テスト項目の `verifies` に要求 ID を指定します。
+仕様から親の要求へたどれるだけでは、要求を検証したことにはなりません。
+
+## 設計ごとのテスト要否と根拠
+
+```{needtable}
+:filter: type == "design"
+:columns: id;design_test as "要否";test_reason as "判断の根拠";verifies_back as "直接リンクした項目"
+```
+
+`required` の設計に単体または外部の項目が直接リンクしているか確認します。
+`optional` は対象外です。設計から実装への追跡はどちらにも必要です。
+
+## テストが必要な設計に項目がない
+
+```{needtable}
+:filter-func: audit_cases.find(design_gap)
+:columns: id;title as "設計";test_reason as "必要な理由"
+:filter_warning: テストが必要な設計にはすべて項目があります。
+```
+
 ## 本流の追跡
 
 要求から実装へは各行の「下流」、実装から要求へは「上流」の ID をたどります。

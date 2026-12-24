@@ -34,15 +34,36 @@ Windows では `tool/run.bat` から起動する。Python の入口は
 出力先は JSON とし、Simulink データディクショナリ（`.sldd`）への書き込みは対象外とする。
 ```
 
-```{design} 起動・設定・入力検証・バックエンド・保存を分ける
+```{spec} 異常終了後に再実行し、正常入力で出力を全置換する
+:id: SP_RECOVER
+:specifies: REQ_CSV_IMP
+
+必須列を欠く入力による異常終了後も、同じ出力先に対して正常入力で取込を再実行できること。
+異常終了時は既存出力を保持し、次の正常終了時は新しい入力だけで出力を全置換する。
+既存5件に対して正常な3行を再入力すると、出力の `count` は3となり、`signals` には新しい3件だけが含まれる。
+```
+
+```{design} 起動経路と INI を基準にした設定解決
 :id: DS_CSV
 :designs: SP_CSV
+:design_test: required
+:test_reason: 起動元と INI 相対パスの組み合わせ、設定値の型は設定読込の単体テストに絞って確認する。
 
-バッチから Python の入口を起動する。Python は `load_config` で設定値を読み、
-`read_signals` で必須列とデータ行数を検査してからバックエンドを呼ぶ。
-バックエンドには `{"signals": [...]}` 形式の要求 JSON を渡し、バックエンドは
-件数 `count` と信号配列 `signals` を含む応答 JSON を返す。
-正常に処理できた時点で応答を出力先に反映する。
+バッチから Python の入口を引数付きで起動し、子プロセスの終了コードを伝える。
+`load_config` は INI の配置先を基準に入出力パスを解決し、上限を整数へ変換して範囲を検査する。
+バックエンドは設定に従って選び、`{"signals": [...]}` の要求 JSON と
+`count`、`signals` を含む応答 JSON で受け渡しする。
+```
+
+```{design} 検証後に出力ファイルを一度で置き換える
+:id: DS_SAVE
+:designs: SP_RECOVER
+:design_test: optional
+:test_reason: 出力の保持と正常な再実行による復帰は、外部テストでファイルを直接観測して確認できる。
+
+`read_signals` で必須列と行数を検査し、バックエンド応答の件数と内容を確認する。
+検証を終えたら、出力先と同じディレクトリに一時ファイルを書き、閉じてから既存出力を置き換える。
+入力や応答の検証で失敗した場合は置換に進まない。
 ```
 
 ```{impl} Windows 起動バッチ
@@ -52,9 +73,9 @@ Windows では `tool/run.bat` から起動する。Python の入口は
 {download}`tool/run.bat <../tool/run.bat>` から Python の入口を呼び、終了コードを呼び出し元へ伝える。
 ```
 
-```{impl} Python の取込入口と CSV 検証
+```{impl} Python の取込入口・CSV 検証・出力更新
 :id: IMP_PY
-:implements: DS_CSV
+:implements: DS_SAVE
 
 {download}`tool/main.py <../tool/main.py>` に CLI、設定読込、列と行数の検証、バックエンド選択、出力処理を置く。
 ```
@@ -149,7 +170,7 @@ Python の各関数を直接呼び、CSV の入力区分、INI の設定値と�
 :id: TC_INI
 :checks: UT_IMPORT
 :covers: TV_CONFIG
-:verifies: IMP_INI
+:verifies: IMP_INI, DS_CSV
 :item: relative
 :template: case
 :pre: カレントディレクトリと別のディレクトリへテスト用 INI を置く
@@ -194,6 +215,7 @@ Python の各関数を直接呼び、CSV の入力区分、INI の設定値と�
 :targets: REQ_CSV_IMP
 
 {need}`SP_CSV` のコマンドを別プロセスで起動し、終了コード、標準出力・標準エラー出力、出力ファイルを確認する。
+外部テストはコマンド利用者が観測できる仕様を検証対象にする。復帰では要求と復帰仕様、Windows バッチでは起動実装とコマンド仕様の両方に対応付ける。
 ```
 
 ### 外部テストの共通条件
@@ -302,7 +324,7 @@ Unit 列が欠けた CSV の異常終了と既存出力の保持を確認する�
 :id: TC_RECOVER
 :checks: TS_IMPORT
 :covers: TV_STATE
-:verifies: SP_CSV
+:verifies: REQ_CSV_IMP, SP_RECOVER
 :item: recover
 :template: case
 :pre: 共通条件で既存5件を含む出力を用意する
@@ -316,7 +338,7 @@ Unit 列が欠けた CSV の異常終了と既存出力の保持を確認する�
 :id: TC_BATCH
 :checks: TS_IMPORT
 :covers: TV_BATCH
-:verifies: IMP_BATCH
+:verifies: IMP_BATCH, SP_CSV
 :item: windows_launch
 :template: case
 :pre: Windows 上で run.bat を起動でき、信号1件を含む正常 CSV を用意する

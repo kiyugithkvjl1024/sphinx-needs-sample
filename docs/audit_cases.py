@@ -45,7 +45,10 @@ SCOPE = json.loads(Path(__file__).with_name("run_scope.json").read_text(encoding
 if set(SCOPE) != {"tool_ver", "spec_rev", "env", "run"} or not all(SCOPE.values()):
     raise ValueError("採用する実行条件が不完全です")
 
-IMPLEMENTATIONS = {"DS_CSV": {"IMP_BATCH", "IMP_PY", "IMP_INI", "IMP_MATLAB"}}
+IMPLEMENTATIONS = {
+    "DS_CSV": {"IMP_BATCH", "IMP_INI", "IMP_MATLAB"},
+    "DS_SAVE": {"IMP_PY"},
+}
 
 
 def differences(planned, actual):
@@ -82,7 +85,46 @@ def root_of(nid, parent):
     return nid
 
 
-def check_spec(spec, plan, children, parent, rows, findings, portable):
+def check_direct_coverage(rows, parent, findings):
+    """直接リンクの網羅と実行結果を分ける。親や下流へのリンクからは推定しない。"""
+    external = set()
+    tested_designs = set()
+    for iid, item in rows.items():
+        if item["type"] != "test" or iid not in parent:
+            continue
+        sid = parent[iid]
+        rid = parent.get(sid)
+        targets = item["verifies"]
+        if not targets or any(
+            tid not in rows or rows[tid]["type"] not in MAIN_TYPES
+            or root_of(tid, parent) != rid for tid in targets
+        ):
+            findings["target"][iid] = f"検証対象が要求の本流にない {targets}"
+            continue
+        # 親の型を検査済みでも、同じ仕様の「項目」と「観点」は区別する。
+        views = item["covers"]
+        if (len(views) != 1 or parent.get(views[0]) != sid
+                or rows[views[0]]["type"] != "test_view"):
+            continue
+        if rows[sid]["type"] == "external_spec":
+            external.update(targets)
+        tested_designs.update(tid for tid in targets if rows[tid]["type"] == "design")
+
+    for nid, node in rows.items():
+        kind = node["type"]
+        if kind == "spec" and nid not in external:
+            findings["spec_gap"][nid] = "外部テスト項目がない仕様"
+        elif kind == "req" and nid not in external:
+            findings["req_gap"][nid] = "外部テスト項目がない要求"
+        elif kind == "design":
+            decision = node.get("design_test")
+            if decision not in ("required", "optional") or not (node.get("test_reason") or "").strip():
+                findings["decision"][nid] = "設計テストの要否または根拠が不正"
+            if decision == "required" and nid not in tested_designs:
+                findings["design_gap"][nid] = "テストが必要な設計に項目がない"
+
+
+def check_spec(spec, plan, children, findings, portable):
     sid = spec["id"]
     views = {n["id"]: n for n in children[sid] if n["type"] == "test_view"}
     items = [n for n in children[sid] if n["type"] == "test"]
@@ -101,12 +143,6 @@ def check_spec(spec, plan, children, parent, rows, findings, portable):
             findings["orphan"][iid] = f"所属観点が不正 {covers}"
         else:
             assigned[covers[0]].append(item["item"])
-
-        targets = item["verifies"]
-        if (len(targets) != 1 or targets[0] not in rows
-                or rows[targets[0]]["type"] not in MAIN_TYPES
-                or root_of(targets[0], parent) != parent[sid]):
-            findings["target"][iid] = f"検証対象が要求の本流にない {targets}"
 
         check_results(iid, LEVELS[spec["type"]], children[iid], findings, portable)
         if iid in findings["unknown"] or iid in findings["failed"]:
@@ -143,6 +179,8 @@ def audit(needs, *, portable=False):
         parent[nid] = ids[0]
         children[ids[0]].append(node)
 
+    check_direct_coverage(rows, parent, findings)
+
     # 親があっても、次の工程へつながらない枝が一つでもあれば検出する。
     for nid, node in rows.items():
         expected = NEXT.get(node["type"])
@@ -173,7 +211,7 @@ def audit(needs, *, portable=False):
             if not views or views.keys() - VIEWS.keys() or not all(views.values()):
                 raise ValueError(f"適用表が未確定 {rid} {kind}")
         for spec in specs:
-            check_spec(spec, plan[spec["type"]], children, parent, rows, findings, portable)
+            check_spec(spec, plan[spec["type"]], children, findings, portable)
 
     # どの枝の不備も、親をたどって該当する要求の未完一覧に反映する。
     for nid in sorted(set().union(*findings.values())):
@@ -220,11 +258,19 @@ def main():
     try:
         data = json.loads(args.needs_json.read_text(encoding="utf-8"))
         needs = data["versions"][data["current_version"]]["needs"]
-        _, findings = audit(needs.values(), portable=args.portable)
+        rows, findings = audit(needs.values(), portable=args.portable)
     except (OSError, KeyError, ValueError) as error:
         print(f"監査エラー {error}")
         return 1
 
+    for kind, group, label in [
+        ("spec", "spec_gap", "仕様（外部）"),
+        ("req", "req_gap", "要求（外部）"),
+        ("design", "design_gap", "要テスト設計（単体・外部）"),
+    ]:
+        total = sum(n["type"] == kind and (kind != "design" or n.get("design_test") == "required")
+                    for n in rows.values())
+        print(f"直接リンク網羅 {label} {total - len(findings[group])}/{total}")
     problems = [f"{nid} {msg}" for group in findings.values() for nid, msg in group.items()]
     if problems:
         print("\n".join(problems))

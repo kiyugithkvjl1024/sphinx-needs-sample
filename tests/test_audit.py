@@ -42,14 +42,14 @@ class CoverageTest(unittest.TestCase):
         text = text[:pos] + text[pos:end].replace(before, after) + text[end:]
         path.write_text(text, encoding="utf-8")
 
-    def build_and_audit(self, status, *messages, builder="html"):
+    def build_and_audit(self, status, *messages, builder="html", absent=()):
         subprocess.run(
             [sys.executable, "-m", "sphinx", "-q", "-W", "-b", builder, "docs", "out"],
             cwd=self.work, check=True,
         )
-        self.audit(status, *messages, portable=True)
+        self.audit(status, *messages, portable=True, absent=absent)
 
-    def audit(self, status, *messages, portable=False):
+    def audit(self, status, *messages, portable=False, absent=()):
         args = [sys.executable, "docs/audit_cases.py", "out/needs.json"]
         if portable:
             args.append("--portable")
@@ -60,31 +60,41 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(result.returncode, status, result.stdout)
         for message in messages:
             self.assertIn(message, result.stdout)
+        for message in absent:
+            self.assertNotIn(message, result.stdout)
 
-    def assert_table(self, heading, nid):
+    def assert_table(self, heading, nid, present=True):
         html = (self.work / "out/coverage.html").read_text(encoding="utf-8")
         section = html.split(f"<h2>{heading}", 1)[1].split("</section>", 1)[0]
-        self.assertIn(f'#{nid}">', section)
+        if present:
+            self.assertIn(f'#{nid}">', section)
+        else:
+            self.assertNotIn(f'#{nid}">', section)
 
     def test_complete_chain_and_backlinks(self):
-        self.build_and_audit(0, "監査 OK")
+        self.build_and_audit(
+            0, "監査 OK", "仕様（外部） 2/2", "要求（外部） 1/1", "要テスト設計（単体・外部） 1/1",
+        )
         data = json.loads((self.work / "out/needs.json").read_text(encoding="utf-8"))
         rows = data["versions"][data["current_version"]]["needs"]
-        self.assertEqual(len(rows), 38)
+        self.assertEqual(len(rows), 40)
         if self.scope["env"].startswith("Windows-"):
             self.audit(0, "監査 OK")
         else:
             self.audit(1, "TC_BATCH ER_BATCH 実行結果 skipped", "REQ_CSV_IMP 未完")
             self.assert_table("対象の結果がない", "TC_BATCH")
-        for child, link, parent in [
+        for child, link, *parents in [
             ("SP_CSV", "specifies", "REQ_CSV_IMP"),
             ("DS_CSV", "designs", "SP_CSV"),
+            ("SP_RECOVER", "specifies", "REQ_CSV_IMP"),
+            ("DS_SAVE", "designs", "SP_RECOVER"),
             ("IMP_BATCH", "implements", "DS_CSV"),
-            ("IMP_PY", "implements", "DS_CSV"),
+            ("IMP_PY", "implements", "DS_SAVE"),
             ("IMP_INI", "implements", "DS_CSV"),
             ("IMP_MATLAB", "implements", "DS_CSV"),
-            ("TC_BATCH", "verifies", "IMP_BATCH"),
-            ("TC_INI", "verifies", "IMP_INI"),
+            ("TC_BATCH", "verifies", "IMP_BATCH", "SP_CSV"),
+            ("TC_INI", "verifies", "IMP_INI", "DS_CSV"),
+            ("TC_RECOVER", "verifies", "REQ_CSV_IMP", "SP_RECOVER"),
             ("TC_STUB", "verifies", "IMP_MATLAB"),
             ("UT_IMPORT", "targets", "REQ_CSV_IMP"),
             ("TV_DOMAIN", "in_spec", "UT_IMPORT"),
@@ -99,15 +109,71 @@ class CoverageTest(unittest.TestCase):
             ("TC_ROWS_1000", "verifies", "SP_CSV"),
             ("ER_ROWS_1000", "records", "TC_ROWS_1000"),
         ]:
-            self.assertEqual(rows[child][link], [parent])
-            self.assertIn(child, rows[parent][link + "_back"])
+            self.assertCountEqual(rows[child][link], parents)
+            for parent in parents:
+                self.assertIn(child, rows[parent][link + "_back"])
+        self.assertEqual(rows["DS_CSV"]["design_test"], "required")
+        self.assertEqual(rows["DS_SAVE"]["design_test"], "optional")
+        self.assertEqual(rows["DS_SAVE"]["verifies_back"], [])
+        self.assert_table("テストが必要な設計に項目がない", "DS_SAVE", present=False)
+
+    def test_specification_requires_its_own_external_test_link(self):
+        self.change(self.spec, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
+                    ":verifies: REQ_CSV_IMP")
+        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY",
+                    ":verifies: IMP_PY, SP_RECOVER")
+        self.build_and_audit(
+            1, "SP_RECOVER 外部テスト項目がない仕様", "仕様（外部） 1/2", "要求（外部） 1/1",
+            absent=("REQ_CSV_IMP 外部テスト項目がない要求",),
+        )
+        self.assert_table("外部テスト項目がない仕様", "SP_RECOVER")
+        self.assert_table("外部テスト項目がない要求", "REQ_CSV_IMP", present=False)
+
+    def test_requirement_requires_its_own_external_test_link(self):
+        self.change(self.spec, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
+                    ":verifies: SP_RECOVER")
+        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY",
+                    ":verifies: IMP_PY, REQ_CSV_IMP")
+        self.build_and_audit(
+            1, "REQ_CSV_IMP 外部テスト項目がない要求", "仕様（外部） 2/2", "要求（外部） 0/1",
+            absent=("SP_RECOVER 外部テスト項目がない仕様",),
+        )
+        self.assert_table("外部テスト項目がない要求", "REQ_CSV_IMP")
+        self.assert_table("外部テスト項目がない仕様", "SP_RECOVER", present=False)
+
+    def test_required_design_requires_its_own_test_link(self):
+        self.change(self.spec, "TC_INI", ":verifies: IMP_INI, DS_CSV", ":verifies: IMP_INI")
+        self.build_and_audit(1, "DS_CSV テストが必要な設計に項目がない")
+        self.assert_table("テストが必要な設計に項目がない", "DS_CSV")
+
+    def test_missing_all_targets_exposes_both_gaps(self):
+        self.change(self.spec, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER\n", "")
+        self.build_and_audit(
+            1, "TC_RECOVER 検証対象が要求の本流にない",
+            "SP_RECOVER 外部テスト項目がない仕様", "REQ_CSV_IMP 外部テスト項目がない要求",
+        )
+        self.assert_table("外部テスト項目がない仕様", "SP_RECOVER")
+        self.assert_table("外部テスト項目がない要求", "REQ_CSV_IMP")
+        self.assert_table("検証対象が要求の本流にない", "TC_RECOVER")
+
+    def test_optional_design_becomes_required(self):
+        self.change(self.spec, "DS_SAVE", ":design_test: optional", ":design_test: required")
+        self.build_and_audit(
+            1, "DS_SAVE テストが必要な設計に項目がない", "要テスト設計（単体・外部） 1/2",
+            absent=("DS_CSV テストが必要な設計に項目がない",),
+        )
+        self.assert_table("テストが必要な設計に項目がない", "DS_SAVE")
+        self.assert_table("テストが必要な設計に項目がない", "DS_CSV", present=False)
 
     def test_incomplete_branches_and_unplanned_requirement(self):
         # 正常な枝が残っていても、途中で止まっている別の枝を検出する。
         with self.spec.open("a", encoding="utf-8") as spec:
             spec.write("\n```{req} 追加要求\n:id: REQ_EXTRA\n```\n")
             spec.write("\n```{spec} 追加仕様\n:id: SP_EXTRA\n:specifies: REQ_CSV_IMP\n```\n")
-            spec.write("\n```{design} 追加設計\n:id: DS_EXTRA\n:designs: SP_CSV\n```\n")
+            spec.write(
+                "\n```{design} 追加設計\n:id: DS_EXTRA\n:designs: SP_CSV\n"
+                ":design_test: optional\n:test_reason: 結果を外部テストで確認する\n```\n"
+            )
         self.build_and_audit(
             1, "REQ_EXTRA 適用表", "REQ_EXTRA 本流の接続先なし spec",
             "SP_EXTRA 本流の接続先なし design", "DS_EXTRA 本流の接続先なし impl",
@@ -160,7 +226,7 @@ class CoverageTest(unittest.TestCase):
     def test_target_outside_requirement(self):
         with self.spec.open("a", encoding="utf-8") as spec:
             spec.write("\n```{req} 別の要求\n:id: REQ_OTHER\n```\n")
-        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY", ":verifies: REQ_OTHER")
+        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY", ":verifies: IMP_PY, REQ_OTHER")
         self.build_and_audit(1, "TC_COL_VALID 検証対象が要求の本流にない")
         self.assert_table("検証対象が要求の本流にない", "TC_COL_VALID")
 

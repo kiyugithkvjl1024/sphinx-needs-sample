@@ -21,6 +21,8 @@ class CoverageTest(unittest.TestCase):
         shutil.copytree(ROOT / "tool", self.work / "tool", ignore=shutil.ignore_patterns("__pycache__", "output"))
         self.scope = json.loads((docs / "run_scope.json").read_text(encoding="utf-8"))
         self.spec = docs / "spec.md"
+        self.features = docs / "features"
+        self.items = docs / "items.md"
         self.results = docs / "results.md"
 
     def omit(self, path, *ids):
@@ -77,7 +79,7 @@ class CoverageTest(unittest.TestCase):
         )
         data = json.loads((self.work / "out/needs.json").read_text(encoding="utf-8"))
         rows = data["versions"][data["current_version"]]["needs"]
-        self.assertEqual(len(rows), 40)
+        self.assertEqual(len(rows), 53)
         if self.scope["env"].startswith("Windows-"):
             self.audit(0, "監査 OK")
         else:
@@ -96,18 +98,29 @@ class CoverageTest(unittest.TestCase):
             ("TC_INI", "verifies", "IMP_INI", "DS_CSV"),
             ("TC_RECOVER", "verifies", "REQ_CSV_IMP", "SP_RECOVER"),
             ("TC_STUB", "verifies", "IMP_MATLAB"),
-            ("UT_IMPORT", "targets", "REQ_CSV_IMP"),
-            ("TV_DOMAIN", "in_spec", "UT_IMPORT"),
-            ("TC_COL_VALID", "checks", "UT_IMPORT"),
+            ("UT_CONFIG", "targets", "REQ_CSV_IMP"),
+            ("TV_CONFIG", "in_spec", "UT_CONFIG"),
+            ("TC_INI", "checks", "UT_CONFIG"),
+            ("UT_CSV", "targets", "REQ_CSV_IMP"),
+            ("TV_DOMAIN", "in_spec", "UT_CSV"),
+            ("TC_COL_VALID", "checks", "UT_CSV"),
             ("TC_COL_VALID", "covers", "TV_DOMAIN"),
             ("TC_COL_VALID", "verifies", "IMP_PY"),
             ("UR_COL_VALID", "records", "TC_COL_VALID"),
+            ("UT_STUB", "targets", "REQ_CSV_IMP"),
+            ("TV_STUB", "in_spec", "UT_STUB"),
+            ("TC_STUB", "checks", "UT_STUB"),
             ("TS_IMPORT", "targets", "REQ_CSV_IMP"),
             ("TV_LIMIT", "in_spec", "TS_IMPORT"),
             ("TC_ROWS_1000", "checks", "TS_IMPORT"),
             ("TC_ROWS_1000", "covers", "TV_LIMIT"),
             ("TC_ROWS_1000", "verifies", "SP_CSV"),
             ("ER_ROWS_1000", "records", "TC_ROWS_1000"),
+            ("TS_OUTPUT", "targets", "REQ_CSV_IMP"),
+            ("TV_STATE", "in_spec", "TS_OUTPUT"),
+            ("TC_RECOVER", "checks", "TS_OUTPUT"),
+            ("TC_REPLACE", "covers", "TV_STATE"),
+            ("ER_REPLACE", "records", "TC_REPLACE"),
         ]:
             self.assertCountEqual(rows[child][link], parents)
             for parent in parents:
@@ -118,9 +131,9 @@ class CoverageTest(unittest.TestCase):
         self.assert_table("テストが必要な設計に項目がない", "DS_SAVE", present=False)
 
     def test_specification_requires_its_own_external_test_link(self):
-        self.change(self.spec, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
+        self.change(self.items, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
                     ":verifies: REQ_CSV_IMP")
-        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY",
+        self.change(self.items, "TC_COL_VALID", ":verifies: IMP_PY",
                     ":verifies: IMP_PY, SP_RECOVER")
         self.build_and_audit(
             1, "SP_RECOVER 外部テスト項目がない仕様", "仕様（外部） 1/2", "要求（外部） 1/1",
@@ -130,9 +143,9 @@ class CoverageTest(unittest.TestCase):
         self.assert_table("外部テスト項目がない要求", "REQ_CSV_IMP", present=False)
 
     def test_requirement_requires_its_own_external_test_link(self):
-        self.change(self.spec, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
+        self.change(self.items, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
                     ":verifies: SP_RECOVER")
-        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY",
+        self.change(self.items, "TC_COL_VALID", ":verifies: IMP_PY",
                     ":verifies: IMP_PY, REQ_CSV_IMP")
         self.build_and_audit(
             1, "REQ_CSV_IMP 外部テスト項目がない要求", "仕様（外部） 2/2", "要求（外部） 0/1",
@@ -142,12 +155,12 @@ class CoverageTest(unittest.TestCase):
         self.assert_table("外部テスト項目がない仕様", "SP_RECOVER", present=False)
 
     def test_required_design_requires_its_own_test_link(self):
-        self.change(self.spec, "TC_INI", ":verifies: IMP_INI, DS_CSV", ":verifies: IMP_INI")
+        self.change(self.items, "TC_INI", ":verifies: IMP_INI, DS_CSV", ":verifies: IMP_INI")
         self.build_and_audit(1, "DS_CSV テストが必要な設計に項目がない")
         self.assert_table("テストが必要な設計に項目がない", "DS_CSV")
 
     def test_missing_all_targets_exposes_both_gaps(self):
-        self.change(self.spec, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER\n", "")
+        self.change(self.items, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER\n", "")
         self.build_and_audit(
             1, "TC_RECOVER 検証対象が要求の本流にない",
             "SP_RECOVER 外部テスト項目がない仕様", "REQ_CSV_IMP 外部テスト項目がない要求",
@@ -188,37 +201,42 @@ class CoverageTest(unittest.TestCase):
     def test_missing_component(self):
         self.omit(self.spec, "IMP_INI")
         for cid in ("TC_INI", "TC_INI_BAD"):
-            self.change(self.spec, cid, ":verifies: IMP_INI", ":verifies: IMP_PY")
+            self.change(self.items, cid, ":verifies: IMP_INI", ":verifies: IMP_PY")
         self.build_and_audit(1, "DS_CSV 実装の差分 不足 IMP_INI")
         self.assert_table("本流の接続先", "DS_CSV")
 
     def test_no_test_specifications(self):
-        text = self.spec.read_text(encoding="utf-8").split("## 単体テスト仕様")[0]
-        self.spec.write_text(text, encoding="utf-8")
+        for path in sorted(self.features.glob("*.md")):
+            heading = path.read_text(encoding="utf-8").splitlines()[0]
+            self.assertTrue(heading.startswith("# "), heading)
+            path.write_text(heading + "\n", encoding="utf-8")
+        heading = self.items.read_text(encoding="utf-8").splitlines()[0]
+        self.items.write_text(heading + "\n", encoding="utf-8")
         self.results.write_text("# テスト実行結果\n", encoding="utf-8")
-        self.build_and_audit(1, "REQ_CSV_IMP テスト仕様なし", "unit_spec", "external_spec")
+        self.build_and_audit(1, "REQ_CSV_IMP テスト仕様なし", "UT_CSV", "TS_IMPORT")
         self.assert_table("テスト仕様が一つもない要求", "REQ_CSV_IMP")
 
     def test_missing_viewpoint(self):
-        self.omit(self.spec, "TV_STATE", "TC_RECOVER")
-        self.omit(self.results, "ER_RECOVER")
-        self.build_and_audit(1, "TS_IMPORT 必須観点の差分 不足 state")
-        self.assert_table("必須観点に不足", "TS_IMPORT")
+        self.omit(self.features / "output.md", "TV_STATE")
+        self.omit(self.items, "TC_RECOVER", "TC_REPLACE")
+        self.omit(self.results, "ER_RECOVER", "ER_REPLACE")
+        self.build_and_audit(1, "TS_OUTPUT 必須観点の差分 不足 TV_STATE")
+        self.assert_table("必須観点に不足", "TS_OUTPUT")
 
     def test_view_without_items(self):
-        self.omit(self.spec, "TC_RECOVER")
-        self.omit(self.results, "ER_RECOVER")
-        self.build_and_audit(1, "TV_STATE テスト項目なし", "TV_STATE 網羅項目 不足 recover")
+        self.omit(self.items, "TC_RECOVER", "TC_REPLACE")
+        self.omit(self.results, "ER_RECOVER", "ER_REPLACE")
+        self.build_and_audit(1, "TV_STATE テスト項目なし", "TV_STATE 組み合わせ 不足")
         self.assert_table("テスト項目がない観点", "TV_STATE")
 
     def test_item_without_view(self):
-        self.change(self.spec, "TC_COL_VALID", ":covers: TV_DOMAIN\n", "")
-        self.build_and_audit(1, "TC_COL_VALID テスト観点に未所属", "TV_DOMAIN 網羅項目 不足 valid")
+        self.change(self.items, "TC_COL_VALID", ":covers: TV_DOMAIN\n", "")
+        self.build_and_audit(1, "TC_COL_VALID テスト観点に未所属", "TV_DOMAIN 組み合わせ 不足 (あり, 3列)")
         self.assert_table("観点に未所属", "TC_COL_VALID")
 
     def test_cross_spec_and_multiple_views(self):
-        self.change(self.spec, "TC_COL_VALID", ":covers: TV_DOMAIN", ":covers: TV_LIMIT")
-        self.change(self.spec, "TC_ROWS_999", ":covers: TV_LIMIT", ":covers: TV_LIMIT, TV_STATE")
+        self.change(self.items, "TC_COL_VALID", ":covers: TV_DOMAIN", ":covers: TV_LIMIT")
+        self.change(self.items, "TC_ROWS_999", ":covers: TV_LIMIT", ":covers: TV_LIMIT, TV_STATE")
         self.build_and_audit(1, "TC_COL_VALID 所属観点が不正", "TC_ROWS_999 所属観点が不正")
         for nid in ("TC_COL_VALID", "TC_ROWS_999"):
             self.assert_table("観点に未所属", nid)
@@ -226,23 +244,43 @@ class CoverageTest(unittest.TestCase):
     def test_target_outside_requirement(self):
         with self.spec.open("a", encoding="utf-8") as spec:
             spec.write("\n```{req} 別の要求\n:id: REQ_OTHER\n```\n")
-        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY", ":verifies: IMP_PY, REQ_OTHER")
+        self.change(self.items, "TC_COL_VALID", ":verifies: IMP_PY", ":verifies: IMP_PY, REQ_OTHER")
         self.build_and_audit(1, "TC_COL_VALID 検証対象が要求の本流にない")
         self.assert_table("検証対象が要求の本流にない", "TC_COL_VALID")
 
     def test_missing_boundary_case(self):
-        self.omit(self.spec, "TC_ROWS_1000")
+        self.omit(self.items, "TC_ROWS_1000")
         self.omit(self.results, "ER_ROWS_1000")
-        self.build_and_audit(1, "TV_LIMIT 網羅項目 不足 at", builder="needs")
+        self.build_and_audit(1, "TV_LIMIT 組み合わせ 不足 (1000, なし)")
+        self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_LIMIT")
+
+    def test_duplicate_combination_does_not_fill_missing_combination(self):
+        self.change(self.items, "TC_COL_VALID", ":csv_bom: あり", ":csv_bom: なし")
+        self.build_and_audit(1, "TV_DOMAIN 組み合わせ 不足 (あり, 3列)", "重複 (なし, 3列)")
+        self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_DOMAIN")
+
+    def test_allowed_values_do_not_make_every_combination_required(self):
+        self.change(self.items, "TC_ROWS_1000", ":prior_output: なし", ":prior_output: 5件")
+        self.build_and_audit(1, "TV_LIMIT 組み合わせ 不足 (1000, なし)", "余分 (1000, 5件)")
+        self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_LIMIT")
+
+    def test_missing_viewpoint_value(self):
+        self.change(self.items, "TC_COL_VALID", ":csv_bom: あり\n", "")
+        self.build_and_audit(1, "TC_COL_VALID 観点値が不正", "TV_DOMAIN 組み合わせ 不足 (あり, 3列)")
+        self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_DOMAIN")
+
+    def test_duplicate_case_number(self):
+        self.change(self.items, "TC_COL_VALID", ":case_no: U2-02", ":case_no: U2-01")
+        self.build_and_audit(1, "TC_COL_VALID 項目No.が不正")
 
     def test_missing_and_failed_results(self):
         self.omit(self.results, "UR_COL_MISSING", "UR_COL_VALID")
         self.change(self.results, "ER_ROWS_1000", "passed", "failed")
         self.build_and_audit(
             1, "TC_COL_VALID 結果なし", "TC_ROWS_1000 ER_ROWS_1000 実行結果 failed",
-            "UT_IMPORT 未合格", "TS_IMPORT 未合格", "REQ_CSV_IMP 未完",
+            "UT_CSV 未合格", "TS_IMPORT 未合格", "REQ_CSV_IMP 未完",
         )
-        self.assert_table("テスト項目なし・結果なし・未合格", "UT_IMPORT")
+        self.assert_table("テスト項目なし・結果なし・未合格", "UT_CSV")
         self.assert_table("テスト項目なし・結果なし・未合格", "TS_IMPORT")
         self.assert_table("失敗または実行エラー", "TC_ROWS_1000")
 

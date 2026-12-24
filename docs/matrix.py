@@ -1,0 +1,88 @@
+"""観点の選択肢と、機能ごとにレビューした必須の組み合わせ。項目No.は原稿側だけに置く。"""
+
+from dataclasses import dataclass
+from itertools import product
+
+
+# フィールド名 → (観点名, 選択肢)。同じ観点は複数の節で再利用できる。
+AXES = {
+    "path_mode": ("パス指定", ("相対", "絶対")),
+    "limit_value": ("上限設定", ("1000", "ten", "1000→bad")),
+    "csv_bom": ("BOM", ("なし", "あり")),
+    "csv_columns": ("CSV列", ("3列", "Unit欠落")),
+    "signal_count": ("信号数", ("0", "1", "3")),
+    "payload": ("配列の形", ("空配列", "単一要素", "複数要素")),
+    "row_count": ("入力行数", ("3", "999", "1000", "1001")),
+    "prior_output": ("既存出力", ("なし", "5件")),
+    "launcher": ("起動経路", ("run.bat", "main.py")),
+    "previous_run": ("直前の処理", ("なし", "必須列エラー")),
+}
+
+
+@dataclass(frozen=True)
+class Section:
+    axes: tuple[str, ...]
+    required: tuple[tuple[str, ...], ...]
+
+    def choices(self):
+        labels = []
+        for index, axis in enumerate(self.axes):
+            values = dict.fromkeys(row[index] for row in self.required)
+            labels.append(f"{AXES[axis][0]}（{' / '.join(values)}）")
+        return " × ".join(labels)
+
+    def __post_init__(self):
+        if (not self.axes or len(set(self.axes)) != len(self.axes)
+                or not self.required or len(set(self.required)) != len(self.required)):
+            raise ValueError(f"観点または組み合わせが空・重複 {self}")
+        for values in self.required:
+            if any(v not in AXES[k][1] for k, v in zip(self.axes, values, strict=True)):
+                raise ValueError(f"選択肢にない組み合わせ {values}")
+
+
+@dataclass(frozen=True)
+class Feature:
+    kind: str
+    prefix: str
+    sections: dict[str, Section]
+
+
+# 直積が必要な節と、判断の境界や操作順を選んで試す節を分ける。
+PLAN = {
+    "REQ_CSV_IMP": {
+        "UT_CONFIG": Feature("unit_spec", "U1", {
+            "TV_CONFIG": Section(("path_mode", "limit_value"), (("相対", "1000"), ("相対", "ten"))),
+        }),
+        "UT_CSV": Feature("unit_spec", "U2", {
+            "TV_DOMAIN": Section(("csv_bom", "csv_columns"),
+                                 tuple(product(AXES["csv_bom"][1], AXES["csv_columns"][1]))),
+        }),
+        "UT_STUB": Feature("unit_spec", "U3", {
+            "TV_STUB": Section(("signal_count", "payload"),
+                               (("0", "空配列"), ("1", "単一要素"), ("3", "複数要素"))),
+        }),
+        "TS_IMPORT": Feature("external_spec", "E1", {
+            "TV_LIMIT": Section(("row_count", "prior_output"),
+                                (("999", "なし"), ("1000", "なし"), ("1001", "5件"))),
+            "TV_FAULT": Section(("csv_columns", "prior_output"), (("Unit欠落", "5件"),)),
+            "TV_BATCH": Section(("launcher", "limit_value"), (("run.bat", "1000→bad"),)),
+        }),
+        "TS_OUTPUT": Feature("external_spec", "E2", {
+            "TV_STATE": Section(("previous_run", "prior_output", "row_count"),
+                                (("なし", "5件", "3"), ("必須列エラー", "5件", "3"))),
+        }),
+    }
+}
+
+
+def select(needs, results, **kwargs):
+    """同一の項目集合を、節別の観点表と機能全体の項目表に投影する。"""
+    sid = kwargs["arg1"]
+    vid = kwargs.get("arg2")
+    groups = {n["id"] for n in needs if n["type"] == "test_view" and n["in_spec"] == [sid]}
+    for n in needs:
+        if n["type"] != "test" or n["checks"] != [sid]:
+            continue
+        if len(n["covers"]) == 1 and n["covers"][0] in groups:
+            if not vid or n["covers"] == [vid]:
+                results.append(n)

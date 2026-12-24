@@ -2,8 +2,11 @@
 
 import argparse
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
+
+from matrix import AXES, PLAN
 
 # テスト観点の viewpoint は、このカタログのキーから選ぶ。
 VIEWS = {
@@ -22,23 +25,6 @@ METHODS = [
     "decision_table",
     "error_guessing",
 ]
-
-# 要求レビュー時に確定する。作成済みのテスト項目から逆算しない。
-PLAN = {
-    "REQ_CSV_IMP": {
-        "unit_spec": {
-            "domain": {"valid", "missing_unit"},
-            "interaction": {"relative", "invalid_limit"},
-            "boundary": {"single"},
-        },
-        "external_spec": {
-            "boundary": {"before", "at", "after"},
-            "fault_response": {"missing_col"},
-            "state": {"recover"},
-            "interaction": {"windows_launch"},
-        },
-    }
-}
 
 # テスト実行時に選んだ版・環境・実行回に一致する結果だけを採用する。
 SCOPE = json.loads(Path(__file__).with_name("run_scope.json").read_text(encoding="utf-8"))
@@ -120,29 +106,45 @@ def check_direct_coverage(rows, parent, findings):
             decision = node.get("design_test")
             if decision not in ("required", "optional") or not (node.get("test_reason") or "").strip():
                 findings["decision"][nid] = "設計テストの要否または根拠が不正"
-            if decision == "required" and nid not in tested_designs:
+            elif decision == "required" and nid not in tested_designs:
                 findings["design_gap"][nid] = "テストが必要な設計に項目がない"
 
 
-def check_spec(spec, plan, children, findings, portable):
+def combination(values):
+    return "(" + ", ".join(values) + ")"
+
+
+def check_spec(spec, feature, children, findings, portable):
     sid = spec["id"]
     views = {n["id"]: n for n in children[sid] if n["type"] == "test_view"}
     items = [n for n in children[sid] if n["type"] == "test"]
-    gap = differences(set(plan), (view["viewpoint"] for view in views.values()))
+    plan = feature.sections
+    gap = differences(set(plan), views.keys())
     if gap:
         findings["views"][sid] = f"必須観点の差分 {gap}"
 
     # 同じテスト仕様の観点に一意に属する項目だけを充足数に含める。
+    numbers = Counter(item["case_no"] for item in items)
     assigned = defaultdict(list)
     for item in items:
         iid = item["id"]
+        number = item["case_no"]
+        if not re.fullmatch(re.escape(feature.prefix) + r"-[0-9]{2,}", number) or numbers[number] != 1:
+            findings["number"][iid] = f"項目No.が不正 {number}"
         covers = item["covers"]
         if not covers:
             findings["orphan"][iid] = "テスト観点に未所属"
         elif len(covers) != 1 or covers[0] not in views:
             findings["orphan"][iid] = f"所属観点が不正 {covers}"
-        else:
-            assigned[covers[0]].append(item["item"])
+        elif covers[0] in plan:
+            axes = plan[covers[0]].axes
+            values = tuple(item[key] for key in axes)
+            invalid = [key for key in axes if item[key] not in AXES[key][1]]
+            extra = [key for key in AXES if key not in axes and item[key]]
+            if invalid or extra:
+                findings["values"][iid] = f"観点値が不正 {invalid + extra}"
+            else:
+                assigned[covers[0]].append(combination(values))
 
         check_results(iid, LEVELS[spec["type"]], children[iid], findings, portable)
         if iid in findings["unknown"] or iid in findings["failed"]:
@@ -150,12 +152,12 @@ def check_spec(spec, plan, children, findings, portable):
 
     if not items:
         findings["pending"][sid] = "テスト項目なし"
-    for vid, view in views.items():
+    for vid in sorted(views.keys() & plan.keys()):
         if not assigned[vid]:
             findings["empty"][vid] = "テスト項目なし"
-        gap = differences(plan.get(view["viewpoint"], set()), assigned[vid])
+        gap = differences({combination(v) for v in plan[vid].required}, assigned[vid])
         if gap:
-            findings["items"][vid] = f"網羅項目 {gap}"
+            findings["items"][vid] = f"組み合わせ {gap}"
 
 
 def audit(needs, *, portable=False):
@@ -202,16 +204,18 @@ def audit(needs, *, portable=False):
             findings["levels"][rid] = "適用表にない要求"
             continue
         plan = PLAN[rid]
-        if plan.keys() != LEVELS.keys():
+        if {feature.kind for feature in plan.values()} != LEVELS.keys():
             raise ValueError(f"適用表のテスト種別が不正 {rid}")
-        gap = differences(set(plan), (spec["type"] for spec in specs))
+        gap = differences(set(plan), (spec["id"] for spec in specs))
         if gap:
-            findings["levels"][rid] = f"テスト仕様の種別 {gap}"
-        for kind, views in plan.items():
-            if not views or views.keys() - VIEWS.keys() or not all(views.values()):
-                raise ValueError(f"適用表が未確定 {rid} {kind}")
+            findings["levels"][rid] = f"機能別テスト仕様の差分 {gap}"
         for spec in specs:
-            check_spec(spec, plan[spec["type"]], children, findings, portable)
+            sid = spec["id"]
+            if sid not in plan:
+                continue
+            if plan[sid].kind != spec["type"]:
+                findings["links"][sid] = f"テスト仕様の種別が不正 {spec['type']}"
+            check_spec(spec, plan[sid], children, findings, portable)
 
     # どの枝の不備も、親をたどって該当する要求の未完一覧に反映する。
     for nid in sorted(set().union(*findings.values())):
@@ -268,8 +272,12 @@ def main():
         ("req", "req_gap", "要求（外部）"),
         ("design", "design_gap", "要テスト設計（単体・外部）"),
     ]:
-        total = sum(n["type"] == kind and (kind != "design" or n.get("design_test") == "required")
-                    for n in rows.values())
+        total = sum(
+            1 for n in rows.values() if n["type"] == kind
+            and (kind != "design" or (
+                n.get("design_test") == "required" and n["id"] not in findings["decision"]
+            ))
+        )
         print(f"直接リンク網羅 {label} {total - len(findings[group])}/{total}")
     problems = [f"{nid} {msg}" for group in findings.values() for nid, msg in group.items()]
     if problems:

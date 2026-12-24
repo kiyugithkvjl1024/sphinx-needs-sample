@@ -3,10 +3,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS
+from matrix import AXES, PLAN
 
 project = "信号定義 CSV 取込のテスト仕様"
 language = "ja"
 extensions = ["myst_parser", "sphinx_needs"]
+# 選択肢を計画から展開する。項目を削除しても節の対象範囲は変わらない。
+myst_enable_extensions = ["substitution"]
+myst_substitutions = {
+    vid: section.choices()
+    for features in PLAN.values() for feature in features.values()
+    for vid, section in feature.sections.items()
+}
 exclude_patterns = ["_build"]
 needs_template_folder = "_templates"
 needs_build_json = True
@@ -20,16 +28,16 @@ needs_types = [
         ("impl", "実装", "IMP_", "#DCEFFD"),
         ("unit_spec", "単体テスト仕様", "UT_", "#E6F1DE"),
         ("external_spec", "外部テスト仕様", "TS_", "#E6F1DE"),
-        ("test_view", "テスト観点", "TV_", "#E6F1DE"),
+        ("test_view", "観点グループ", "TV_", "#E6F1DE"),
         ("test", "テスト項目", "TC_", "#F8EBDD"),
         ("unit_result", "単体テスト結果", "UR_", "#F1E5F5"),
         ("external_result", "外部テスト結果", "ER_", "#F1E5F5"),
     ]
 ]
-case_fields = ["item", "pre", "stimulus", "steps", "expected", "criterion"]
+case_fields = ["case_no", "pre", "stimulus", "steps", "expected", "criterion"]
 scope_fields = list(SCOPE)
 needs_extra_options = [
-    "design_test", "test_reason", "viewpoint", "technique", *case_fields, *scope_fields, "verdict",
+    "design_test", "test_reason", "viewpoint", "technique", *AXES, *case_fields, *scope_fields, "verdict",
 ]
 needs_extra_links = [
     # 本流だけを標準の links / links_back にも集め、一覧で前後の工程をたどる。

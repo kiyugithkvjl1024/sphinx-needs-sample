@@ -70,35 +70,26 @@
 
 ## テスト仕様に含まれる観点と項目
 
-| 要求 | 種別 | 必須観点 | 網羅項目 |
-| --- | --- | --- | --- |
-| `REQ_CSV_IMP` | 単体テスト仕様 | `domain`（CSV 入力区分） | `valid`, `missing_unit` |
-| `REQ_CSV_IMP` | 単体テスト仕様 | `interaction`（ini とパス） | `relative`, `invalid_limit` |
-| `REQ_CSV_IMP` | 単体テスト仕様 | `boundary`（スタブの1件配列） | `single` |
-| `REQ_CSV_IMP` | 外部テスト仕様 | `boundary`（境界値） | `before`, `at`, `after` |
-| `REQ_CSV_IMP` | 外部テスト仕様 | `fault_response`（異常応答） | `missing_col` |
-| `REQ_CSV_IMP` | 外部テスト仕様 | `state`（状態遷移） | `recover` |
-| `REQ_CSV_IMP` | 外部テスト仕様 | `interaction`（Windows バッチ起動） | `windows_launch` |
-
-適用表の正本は `audit_cases.py` の `PLAN` です。各テスト仕様に観点と項目を登録し、各項目を同じ仕様の観点に一つずつ割り当てます。
+各機能のページで、節別の観点表と機能全体の項目表を確認できます。
+`matrix.py` の `AXES` が観点の選択肢、`PLAN` が機能別の必須グループと組み合わせを定めます。
 
 ```{needtable}
 :filter: type in ("unit_spec", "external_spec")
 :columns: id;type_name as "種別";targets as "要求";in_spec_back as "テスト観点";checks_back as "テスト項目"
 ```
 
-## テスト観点と対応する項目
+## 観点グループと対応する項目
 
 ```{needtable}
 :filter: type == "test_view"
-:columns: id;in_spec as "テスト仕様";viewpoint as "観点";technique as "技法";covers_back as "テスト項目"
+:columns: id;in_spec as "テスト仕様";viewpoint as "分類";technique as "技法";covers_back as "テスト項目"
 ```
 
 ## テスト項目から観点・検証対象・結果へ
 
 ```{needtable}
 :filter: type == "test"
-:columns: id;checks as "テスト仕様";covers as "観点";item as "網羅項目";verifies as "検証対象";records_back as "テスト結果"
+:columns: id;checks as "テスト仕様";covers as "観点";case_no as "No.";verifies as "検証対象";records_back as "テスト結果"
 ```
 
 ## 本流の接続先や実装の割り当てに不備がある要求・仕様・設計
@@ -147,7 +138,7 @@
 
 ```{needtable}
 :filter-func: audit_cases.find(orphan)
-:columns: id;checks;covers;item
+:columns: id;checks;covers;case_no
 ```
 
 ## 検証対象が要求の本流にないテスト項目
@@ -157,11 +148,29 @@
 :columns: id;checks;verifies
 ```
 
-## 網羅項目に不足・余分・重複がある観点
+## 組み合わせに不足・余分・重複がある観点
+
+該当する節の ID から観点表を開けます。CLI では選択値を列順で表示します。
+例えば E1-02 を取り除くと、入力行数と既存出力の組み合わせ `(1000, なし)` が不足します。
 
 ```{needtable}
 :filter-func: audit_cases.find(items)
-:columns: id;in_spec;viewpoint;covers_back
+:columns: id;in_spec;title;covers_back
+:filter_warning: 組み合わせの過不足・重複はありません。
+```
+
+## 観点値に未設定・範囲外・他の節の値がある項目
+
+```{needtable}
+:filter-func: audit_cases.find(values)
+:columns: id;case_no;covers
+```
+
+## 項目No.の重複・書式不備
+
+```{needtable}
+:filter-func: audit_cases.find(number)
+:columns: id;case_no;checks
 ```
 
 ## テスト項目なし・結果なし・未合格のテスト仕様
@@ -175,14 +184,14 @@
 
 ```{needtable}
 :filter-func: audit_cases.find(unknown)
-:columns: id;checks;item;records_back
+:columns: id;checks;case_no;records_back
 ```
 
 ## 失敗または実行エラーのテスト項目
 
 ```{needtable}
 :filter-func: audit_cases.find(failed)
-:columns: id;checks;item;records_back
+:columns: id;checks;case_no;records_back
 ```
 
 ## 本流・テスト仕様・テスト結果が未完の要求

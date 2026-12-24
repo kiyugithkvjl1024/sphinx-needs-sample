@@ -96,7 +96,10 @@ def main():
         "tool_ver": revision(["tool/" + name for name in (
             "run.bat", "main.py", "config.ini", "signals.csv", "matlab_stub.py", "importSignals.m"
         )]),
-        "spec_rev": revision(["docs/spec.md", "tests/test_tool.py"]),
+        "spec_rev": revision([
+            "docs/spec.md", "docs/items.md", "docs/matrix.py", "tests/test_tool.py",
+            *(path.relative_to(ROOT).as_posix() for path in sorted((DOCS / "features").glob("*.md"))),
+        ]),
         "env": f"{platform.system()}-Python{platform.python_version()}-stub",
         "run": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ"),
     }

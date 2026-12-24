@@ -2,7 +2,7 @@
 
 **Python だけで信号定義 CSV を JSON に変換できます。** Windows の起動バッチ、Python 本体、INI 設定、MATLAB 連携用のスタブを含むサンプルです。架空の信号3件を同梱しました。仕様とテスト結果は MyST で管理します。
 
-[仕様の未網羅を探す](docs/coverage.md) ｜ [要求から実装・テスト項目まで](docs/spec.md) ｜ [実行結果](docs/results.md)
+[仕様の未網羅を探す](docs/coverage.md) ｜ [要求から実装まで](docs/spec.md) ｜ [テスト項目](docs/items.md) ｜ [実行結果](docs/results.md)
 
 **要求をテストしていても、個別の仕様が抜けることがあります。** この例では、取込コマンドの契約と、異常終了後の再実行を別の仕様にしました。どちらに外部テスト項目があるかを、要求の網羅とは独立に確認できます。
 
@@ -45,24 +45,59 @@ cat tool/output/signals.json
 
 `backend=matlab` には PATH 上の `matlab` と `-batch` 対応の MATLAB が必要です。見つからない場合は `BackendError` で停止します。同梱の .m も入出力を再現するスタブです。実際の Simulink データディクショナリ（.sldd）は変更しません。
 
-## 全体図
+## 機能ごとのテスト仕様書
 
-**単体テスト仕様・外部テスト仕様は、それぞれテスト観点とテスト項目を内包します。** 各項目は同じテスト仕様の観点1件と、本流の検証対象1件以上にリンクします。実行結果は仕様の外に記録します。
+ビルド後、まず `_build/html/features/import.html` を開きます。「行数上限の境界」の観点表で 1,000 行・既存出力なしの **E1-02** を選び、ページ末尾の項目表で同じ No. を探してください。入力条件と、終了コード・標準出力・JSON に対する期待値を確認できます。GitHub 上の MyST 原稿は、ビルド時に表を作るための定義です。
+
+| 機能と原稿 | 種別 | 節で組み合わせる観点 | 項目No. |
+| --- | --- | --- | --- |
+| [INI 設定の解決](docs/features/config.md) | 単体 | パス指定と上限設定 | U1-01〜02 |
+| [CSV の列と文字コードの読取](docs/features/csv.md) | 単体 | BOM の有無と必須列の有無 | U2-01〜04 |
+| [スタブの JSON 応答](docs/features/stub.md) | 単体 | 信号数と配列の形 | U3-01〜03 |
+| [取込コマンドの実行](docs/features/import.md) | 外部 | 行数境界、必須列欠落時の保護、起動と終了コードの3節 | E1-01〜05 |
+| [JSON 出力の更新と復帰](docs/features/output.md) | 外部 | 直前の処理、既存出力、入力行数 | E2-01〜02 |
+
+**単体テスト仕様・外部テスト仕様は、それぞれ観点グループとテスト項目を内包します。** 1機能に1つのテスト仕様 need を置き、観点グループごとに節を設けます。結果は別の原稿で管理します。
 
 ```text
 要求 REQ_CSV_IMP
  ├─ 仕様 SP_CSV     → 設計 DS_CSV  → 実装 IMP_BATCH / IMP_INI / IMP_MATLAB
  ├─ 仕様 SP_RECOVER → 設計 DS_SAVE → 実装 IMP_PY
- ├─ 単体テスト仕様 UT_IMPORT
- │   ├─ 観点3件（CSV・設定・スタブ）
- │   └─ 項目5件 ← 単体テスト結果5件
- └─ 外部テスト仕様 TS_IMPORT
-     ├─ 観点4件（境界・異常応答・復帰・バッチ起動）
-     └─ 項目6件 ← 外部テスト結果6件
+ ├─ 単体テスト仕様 UT_CONFIG / UT_CSV / UT_STUB → 3節・9項目 ← 単体テスト結果
+ └─ 外部テスト仕様 TS_IMPORT / TS_OUTPUT        → 4節・7項目 ← 外部テスト結果
 
-実行経路  run.bat → main.py ← config.ini + CSV
-                       └→ 要求JSON → 選択したスタブ → 応答JSON → 出力
+外部テスト仕様 TS_IMPORT
+ ├─ 行数上限の境界 TV_LIMIT      → 観点表 E1-01〜03
+ ├─ 必須列欠落時の保護 TV_FAULT  → 観点表 E1-04
+ ├─ 起動と終了コード TV_BATCH    → 観点表 E1-05
+ └─ 項目表                       → 全節の E1-01〜05 を No. 順に表示
 ```
+
+### 2つの表を同じ項目から作る
+
+[items.md](docs/items.md) に `test` を1項目につき1件だけ記述します。次は `TC_ROWS_1000` の抜粋です。
+
+```text
+:checks: TS_IMPORT
+:covers: TV_LIMIT
+:case_no: E1-02
+:row_count: 1000
+:prior_output: なし
+```
+
+- **節の観点表**は `matrix.select(TS_IMPORT,TV_LIMIT)` で抽出し、`case_no` と選択した観点値を列にします。
+- **末尾の項目表**は `matrix.select(TS_IMPORT)` で同じ機能の全節を集め、`case_no`、`stimulus`（入力・テスト条件）、`expected`（期待値）を列にします。
+
+両方とも Sphinx-Needs の `needtable` です。共通の抽出関数が、同一機能の観点グループに一意に属する項目を選びます。No. や行を別々に転記する箇所はありません。未所属・誤所属は監査で検出します。[表の照合テスト](tests/test_tables.py)は HTML を読み、全節の No. と末尾の No. が過不足なく一致すること、各セルが JSON の元の値と一致することを確認します。自由記述の期待値が妥当かは人がレビューします。
+
+### どの組み合わせを必須にするか
+
+[matrix.py](docs/matrix.py) の `AXES` に観点名と選択肢、`PLAN` に要求・機能・節ごとの必須の組み合わせを定義します。観点表の見出しには、この節で使う選択肢を計画から表示します。項目No. は計画に書きません。
+
+- BOM の有無と必須列の有無は独立なので、2×2 の全4通りを `product` で列挙します。
+- 行数境界では 999 行と 1,000 行で新規作成、1,001 行で既存5件の保持を検証します。正常時の既存ファイル更新は E2 で扱うため、E1 にはこの3通りだけを指定します。
+
+監査では節ごとに選択値の組を数えて計画と比較します。項目を削っても計画は残ります。行数だけが一致していても、同じ組の重複で別の組の不足を埋めることはできません。
 
 ## 仕様の未網羅を見つける
 
@@ -74,11 +109,11 @@ cat tool/output/signals.json
 | 要求 | すべての要求 | 外部テスト項目 → 要求 | 1/1 |
 | 設計 | `design_test: required` の設計 | 単体または外部テスト項目 → 設計 | 1/1 |
 
-[再実行の項目](docs/spec.md)は、同じ確認で要求と復帰仕様の両方を検証します。
+[再実行の項目](docs/items.md)は、同じ確認で要求と復帰仕様の両方を検証します。
 
 ```text
 TC_RECOVER（外部テスト項目）
-  ├─ checks   → TS_IMPORT（外部テスト仕様）
+  ├─ checks   → TS_OUTPUT（外部テスト仕様）
   ├─ covers   → TV_STATE（状態遷移の観点）
   └─ verifies → REQ_CSV_IMP, SP_RECOVER（要求と復帰仕様）
 ```
@@ -113,8 +148,8 @@ python tests/record_results.py --check
 
 | 同梱の Linux 実行記録 | 結果 | 実行した経路 |
 | --- | --- | --- |
-| 単体テスト | 5件合格 | Python の CSV 検証、INI、Python スタブ |
-| 外部テスト | 5件合格 | 別プロセスで Python を直接起動し、999・1,000・1,001行、必須列欠落、復帰を確認 |
+| 単体テスト | 9件合格 | Python の CSV 検証、INI、Python スタブ |
+| 外部テスト | 6件合格 | 別プロセスで Python を直接起動し、999・1,000・1,001行、必須列欠落、全置換、復帰を確認 |
 | Windows バッチ固有のテスト | 1件未実施 | `TC_BATCH` は Windows でのみ引数と正常・異常の終了コードを検証 |
 
 Windows で再実行すると外部テストは実際の `run.bat` を経由します。MATLAB 本体と .m の実行はこの自動テストに含めていません。
@@ -133,7 +168,7 @@ sphinx-build -E -a -W -b needs docs _build/needs
 python docs/audit_cases.py _build/needs/needs.json --portable
 ```
 
-各コマンドが成功してから次へ進みます。ビルド失敗時に古い JSON を監査しないでください。`_build/html/index.html` を開くと、要求から実装ファイル、テスト観点、項目、結果までたどれます。出力は10型・40件です。
+各コマンドが成功してから次へ進みます。ビルド失敗時に古い JSON を監査しないでください。`_build/html/index.html` を開くと、要求から実装ファイル、テスト観点、項目、結果までたどれます。出力は10型・53件です。
 
 - **Python 経路の監査**　`--portable` は非 Windows の実行記録で `TC_BATCH` に明示されたスキップだけを対象外にします。結果の欠落・版違い・重複・失敗や他の項目のスキップはエラーです。同梱の記録では終了コード 0 です。
 - **全件監査**　`python docs/audit_cases.py _build/needs/needs.json` を実行します。同梱の記録では `TC_BATCH` 未実施のため終了コード 1 です。HTML でも `TS_IMPORT` と `REQ_CSV_IMP` の未完を表示します。Windows で全件を実行・記録し、再ビルドして全項目が合格すれば終了コード 0 になります。
@@ -149,7 +184,7 @@ python docs/audit_cases.py _build/needs/needs.json --portable
 | 実装 | `impl` | `implements` → 設計 | `implements_back` |
 | 単体テスト仕様 | `unit_spec` | `targets` → 要求 | `targets_back` |
 | 外部テスト仕様 | `external_spec` | `targets` → 要求 | `targets_back` |
-| テスト観点 | `test_view` | `in_spec` → 所属テスト仕様 | `in_spec_back` |
+| 観点グループ | `test_view` | `in_spec` → 所属テスト仕様 | `in_spec_back` |
 | テスト項目 | `test` | `checks` → 所属テスト仕様 | `checks_back` |
 | 同項目の観点 | `test` | `covers` → 同じ仕様内のテスト観点 | `covers_back` |
 | 同項目の検証対象 | `test` | `verifies` → 同じ要求の本流にある要求・仕様・設計・実装（複数可） | `verifies_back` |
@@ -160,12 +195,14 @@ python docs/audit_cases.py _build/needs/needs.json --portable
 
 ## 観点カタログ、適用表、完了の定義
 
-[audit_cases.py](docs/audit_cases.py) の `VIEWS` は観点の語彙、`METHODS` は設計技法、`PLAN` は要求ごとの必須観点と予定項目、`IMPLEMENTATIONS` は設計ごとの実装一覧です。[適用表と抽出表](docs/coverage.md)で予定と実績を比較します。予定は要求レビューで決め、項目を削っても予定が消えないようにします。
+[audit_cases.py](docs/audit_cases.py) の `VIEWS` は観点の語彙、`METHODS` は設計技法、`IMPLEMENTATIONS` は設計ごとの実装一覧です。[適用表と抽出表](docs/coverage.md)で予定と実績を比較します。予定は要求レビューで決め、項目を削っても予定が消えないようにします。
 
-- **設計完了**　要求から実装までの本流と予定の4構成要素がそろい、各要求に単体・外部のテスト仕様が各1件あります。必須観点と予定項目に過不足・重複がなく、全仕様・全要求に外部テスト項目が、テスト必須の全設計に単体または外部テスト項目が直接リンクしています。観点の十分性と期待値の妥当性は人がレビューします。
+- **設計完了**　要求から実装までの本流と予定の4構成要素がそろい、各要求に計画した機能別の単体・外部テスト仕様があります。必須の観点グループと組み合わせに過不足・重複がなく、全仕様・全要求に外部テスト項目が、テスト必須の全設計に単体または外部テスト項目が直接リンクしています。観点の十分性と期待値の妥当性は人がレビューします。
 - **実行完了・合格**　ツール版、仕様版、環境、実行回が一致する正しい種別の結果が各項目に1件ずつあり、すべて合格し、証跡も確認できた時点です。Python 経路の合格だけでは Windows バッチを確認したことにはなりません。
 
 ### 監査で欠落を再現する
+
+まず `python -m unittest discover -s tests -p test_audit.py -k missing_boundary_case -v` を実行します。一時コピーで E1-02 とその結果だけを削除し、監査が終了コード 1 で `TV_LIMIT 組み合わせ 不足 (1000, なし)` を返し、HTML の不足一覧にも該当する節が載ることを確認します。この検出に成功するとテスト自体は合格です。
 
 以下の欠落は個別の抽出表と CLI で区別できます。`python -m unittest discover -s tests -v` でそれぞれを再現できます。
 
@@ -175,9 +212,10 @@ python docs/audit_cases.py _build/needs/needs.json --portable
 | 同じ項目に復帰仕様だけ残す | 要求が未網羅（仕様2/2、要求0/1） | `REQ_CSV_IMP` |
 | `TC_INI` の `verifies` に実装だけ残す | 要テスト設計に項目がない | `DS_CSV` |
 | `DS_SAVE` を `optional` から `required` に変更 | 新たに必須となった設計だけが不足 | `DS_SAVE` |
-| 復帰の項目 `TC_RECOVER` と結果 `ER_RECOVER` を削除 | 観点があるのに項目がない | `TV_STATE` |
+| U2-02 の BOM を「なし」に変える | 「あり・3列」が不足、「なし・3列」が重複 | `TV_DOMAIN` |
+| E2 の2項目と両結果を削除 | 観点があるのに項目がない | `TV_STATE` |
 | 単体の項目 `TC_COL_VALID` の `:covers:` 行を削除 | 項目が観点に属していない | `TC_COL_VALID` |
-| 復帰の観点 `TV_STATE` とその項目・結果を削除 | 仕様に必須観点 `state` がない | `TS_IMPORT` |
+| 復帰の観点 `TV_STATE` とその項目・結果を削除 | 必須の観点グループがない | `TS_OUTPUT` |
 
 `covers` や `verifies` の未設定は抽出表を生成できるように監査でエラーにします。他のテスト仕様の観点や複数の観点を指す項目も、予定の充足に数えません。
 
@@ -188,20 +226,24 @@ tool/                  run.bat、main.py、config.ini、signals.csv、両スタ�
 docs/
 ├── conf.py            型、リンク、必須欄、親の制約
 ├── index.md           目次と完了条件
-├── spec.md            要求・仕様・設計・実装、テスト仕様・観点・項目
+├── spec.md            要求・仕様・設計・実装
+├── features/          5機能のテスト仕様、節別の観点表、末尾の項目表
+├── items.md           項目No.、観点値、条件、期待値、手順、合否基準
+├── matrix.py          選択肢、組み合わせ計画、両表の共通抽出
 ├── results.md         単体・外部テストの実行結果（自動生成）
 ├── run_scope.json     採用する実行条件（自動生成）
 ├── coverage.md        適用表と needtable の抽出例
 ├── _templates/case.need  テスト項目の本文テンプレート
 └── audit_cases.py      観点カタログ、適用表、HTML・CLI 共通の監査
-tests/                 test_tool.py、record_results.py、test_audit.py
+tests/                 test_tool.py、record_results.py、test_audit.py、test_tables.py
 deploy/                再公開スクリプトと systemd ユニット
 reference/             先行調査時点の REPORT.md と要約版 index.html
 ```
 
-1. 新規なら `docs/`、`tool/`、`tests/`、`requirements.txt` をコピーします。既存プロジェクトでは [conf.py](docs/conf.py) の型・リンク・スキーマを既存設定に統合し、目次に `spec`、`results`、`coverage` を追加します。
-2. 仕様を個別に検証できる単位で分け、外部テスト項目の `verifies` に直接検証する仕様と要求を記載します。各設計の要否と根拠、本流と実ファイルのリンク、`IMPLEMENTATIONS`、`PLAN`、表示用の適用表を更新します。同じ要求・種別に複数のテスト仕様を置く場合は、適用表と監査の集計キーに仕様 ID を加えます。
-3. 自分のテスト項目と実行コードを対応付け、取込処理の版計算対象、監査の実行範囲、再現テストを合わせます。結果を再取得してからビルドと監査を実行します。
+1. 新規なら `docs/`、`tool/`、`tests/`、`requirements.txt` をコピーします。既存プロジェクトでは [conf.py](docs/conf.py) の型・リンク・スキーマを既存設定に統合し、目次に本流・機能別仕様・項目・結果・網羅性の各ページを追加します。
+2. 仕様を個別に検証できる単位で分け、外部テスト項目の `verifies` に直接検証する仕様と要求を記載します。各設計の要否と根拠、本流と実ファイルのリンク、`IMPLEMENTATIONS` を更新します。
+3. 機能を追加する際は `matrix.py` に機能・節・必須の組を登録し、`features/` の類似ページを複製して ID、列、抽出先を変更します。既存の節に項目を追加するだけなら、計画に必要な組を加え、`items.md` に機能内で一意の No. と値を記述します。表の行を追加する作業は不要です。
+4. 自分のテスト項目と実行コードを対応付け、取込処理の版計算対象、監査の実行範囲、再現テストを合わせます。結果を再取得してからビルドと監査を実行します。
 
 ## Tailscale での常設配信（任意）
 

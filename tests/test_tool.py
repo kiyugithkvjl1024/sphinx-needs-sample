@@ -63,10 +63,22 @@ class UnitTests(ToolTestCase):
         self.write_csv(rows, encoding="utf-8-sig")
         self.assertEqual(read_signals(self.source, 1000), rows)
 
+    def test_TC_COL_PLAIN(self):
+        """BOMなしの正常なCSVを読み込み、全項目を保持する。"""
+        rows = signals(1)
+        self.write_csv(rows)
+        self.assertEqual(read_signals(self.source, 1000), rows)
+
     def test_TC_COL_MISSING(self):
         """Unit列を欠くCSVを必須列欠落として拒否する。"""
         self.write_csv(signals(1), columns=("Name", "DataType"))
         with self.assertRaisesRegex(ValueError, "CsvMissingColumn"):
+            read_signals(self.source, 1000)
+
+    def test_TC_COL_BOM_MISSING(self):
+        """BOM付きでもUnit列を欠くCSVは必須列欠落として拒否する。"""
+        self.write_csv(signals(1), columns=("Name", "DataType"), encoding="utf-8-sig")
+        with self.assertRaisesRegex(ValueError, r"^CsvMissingColumn: Unit$"):
             read_signals(self.source, 1000)
 
     def test_TC_INI(self):
@@ -85,14 +97,24 @@ class UnitTests(ToolTestCase):
         with self.assertRaisesRegex(ValueError, "ConfigError"):
             load_config(self.config)
 
-    def test_TC_STUB(self):
-        """スタブが1件のJSON要求へ件数と配列を含む応答を返す。"""
+    def assert_stub_response(self, rows):
         request = self.project / "要求.json"
         result = self.project / "応答.json"
-        rows = signals(1)
         request.write_text(json.dumps({"signals": rows}, ensure_ascii=False), encoding="utf-8")
         import_signals(request, result)
         self.assertEqual(json.loads(result.read_text(encoding="utf-8")), response(rows))
+
+    def test_TC_STUB_EMPTY(self):
+        """スタブが0件のJSON要求へ件数0と空配列を返す。"""
+        self.assert_stub_response([])
+
+    def test_TC_STUB(self):
+        """スタブが1件のJSON要求へ件数と配列を含む応答を返す。"""
+        self.assert_stub_response(signals(1))
+
+    def test_TC_STUB_MULTI(self):
+        """スタブが3件のJSON要求へ件数と入力順の全件を返す。"""
+        self.assert_stub_response(signals(3))
 
 
 class ExternalTests(ToolTestCase):
@@ -157,6 +179,15 @@ class ExternalTests(ToolTestCase):
         self.write_csv(signals(10), columns=("Name", "DataType"))
         self.assert_rejected(b"CsvMissingColumn", original)
         rows = signals(3)
+        self.write_csv(rows)
+        self.assert_success(rows)
+
+    def test_TC_REPLACE(self):
+        """正常なCSVを取り込み、既存の5件を新しい3件で全置換する。"""
+        self.seed_output()
+        rows = signals(3)
+        for row in rows:
+            row["Name"] = f"新規_{row['Name']}"
         self.write_csv(rows)
         self.assert_success(rows)
 

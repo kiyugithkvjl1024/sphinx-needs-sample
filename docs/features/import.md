@@ -1,0 +1,75 @@
+# E1　取込コマンドの実行（外部テスト仕様）
+
+```{external_spec} 取込コマンドの実行
+:id: TS_IMPORT
+:targets: REQ_CSV_IMP
+
+上限は1,000行、バックエンドは Python スタブです。Windows はバッチ経由、その他の環境は Python の入口を別プロセスで実行します。
+```
+
+## 行数上限の境界
+
+```{test_view} 行数上限の境界
+:id: TV_LIMIT
+:in_spec: TS_IMPORT
+:viewpoint: boundary
+:technique: boundary_value
+
+上限直前と一致では新規作成、超過では既存出力を保護する動作を確認します。正常時の既存出力の置換は出力更新の仕様で扱います。
+```
+
+**観点表**　{{ TV_LIMIT }}
+
+```{needtable}
+:filter-func: matrix.select(TS_IMPORT,TV_LIMIT)
+:sort: case_no
+:columns: case_no as "No.";row_count as "入力行数";prior_output as "既存出力"
+```
+
+## 必須列欠落時の保護
+
+```{test_view} 必須列欠落時の保護
+:id: TV_FAULT
+:in_spec: TS_IMPORT
+:viewpoint: fault_response
+:technique: equivalence_partition
+
+行数は上限内に固定します。Unit 列の欠落だけで取込が中断し、既存の5件が維持されるかを確認します。
+```
+
+**観点表**　{{ TV_FAULT }}
+
+```{needtable}
+:filter-func: matrix.select(TS_IMPORT,TV_FAULT)
+:sort: case_no
+:columns: case_no as "No.";csv_columns as "CSV列";prior_output as "既存出力"
+```
+
+## 起動と終了コードの伝達
+
+```{test_view} 起動と終了コードの伝達
+:id: TV_BATCH
+:in_spec: TS_IMPORT
+:viewpoint: interaction
+:technique: state_transition
+
+Windows 専用です。同じバッチを上限設定 1000、続いて bad で起動し、正常・異常の終了コードを照合します。
+```
+
+**観点表**　{{ TV_BATCH }}
+
+```{needtable}
+:filter-func: matrix.select(TS_IMPORT,TV_BATCH)
+:sort: case_no
+:columns: case_no as "No.";launcher as "起動経路";limit_value as "上限設定"
+```
+
+## 項目表
+
+各 No. の詳細手順と合否基準は {doc}`../items`、実行時の判定は {doc}`../results` に記録します。
+
+```{needtable}
+:filter-func: matrix.select(TS_IMPORT)
+:sort: case_no
+:columns: case_no as "No.";stimulus as "入力・テスト条件";expected as "期待値"
+```

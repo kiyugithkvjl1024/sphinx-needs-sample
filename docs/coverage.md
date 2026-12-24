@@ -4,20 +4,31 @@
 
 要求から実装へは各行の「下流」、実装から要求へは「上流」の ID をたどります。
 テスト仕様は要求から、テスト結果はテスト項目からも参照できます。
+このページは全項目を集計します。非 Windows 環境での `TC_BATCH` の未実施も、未合格と未完の一覧に反映します。
 
 ```{needtable}
 :filter: type in ("req", "spec", "design", "impl")
 :columns: id;type_name as "工程";title as "内容";links as "上流";links_back as "下流"
 ```
 
+## 実装ごとの直接検証
+
+```{needtable}
+:filter: type == "impl"
+:columns: id;title as "構成要素";implements as "設計";verifies_back as "テスト項目"
+```
+
 ## テスト仕様に含まれる観点と項目
 
 | 要求 | 種別 | 必須観点 | 網羅項目 |
 | --- | --- | --- | --- |
-| `REQ_CSV_IMP` | 単体テスト仕様 | `domain`（入力区分） | `valid`, `missing_unit` |
+| `REQ_CSV_IMP` | 単体テスト仕様 | `domain`（CSV 入力区分） | `valid`, `missing_unit` |
+| `REQ_CSV_IMP` | 単体テスト仕様 | `interaction`（ini とパス） | `relative`, `invalid_limit` |
+| `REQ_CSV_IMP` | 単体テスト仕様 | `boundary`（スタブの1件配列） | `single` |
 | `REQ_CSV_IMP` | 外部テスト仕様 | `boundary`（境界値） | `before`, `at`, `after` |
 | `REQ_CSV_IMP` | 外部テスト仕様 | `fault_response`（異常応答） | `missing_col` |
 | `REQ_CSV_IMP` | 外部テスト仕様 | `state`（状態遷移） | `recover` |
+| `REQ_CSV_IMP` | 外部テスト仕様 | `interaction`（Windows バッチ起動） | `windows_launch` |
 
 適用表の正本は `audit_cases.py` の `PLAN` です。各テスト仕様に観点と項目を登録し、各項目を同じ仕様の観点に一つずつ割り当てます。
 
@@ -40,7 +51,7 @@
 :columns: id;checks as "テスト仕様";covers as "観点";item as "網羅項目";verifies as "検証対象";records_back as "テスト結果"
 ```
 
-## 本流の接続先がない要求・仕様・設計
+## 本流の接続先や実装の割り当てに不備がある要求・仕様・設計
 
 ```{needtable}
 :filter-func: audit_cases.find(chain)

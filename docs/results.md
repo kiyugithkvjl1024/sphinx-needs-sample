@@ -1,97 +1,174 @@
-# 模擬テスト結果
+# テスト実行結果
 
-以下は結果項目の書き方と監査を確認するための模擬データです。
-MATLAB で実行した成績や実測証跡は含みません。
+**合格 10件** / **不合格 0件** / **実行エラー 0件** / **未実施 1件**
+
+実行環境は `Linux-Python3.11.15-stub`、実行回は `20261224T122057.408398Z`（UTC）です。
+ツール版は `6ba79f0b71b0`、仕様版は `86fb7fb65e5b` です。
+
+外部テストの経路は **main.py を直接起動（バッチ相当）** です。変換には Python スタブを使いました。
+MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
+
+`python tests/record_results.py` が実行した unittest の結果です。対象版はツール一式、仕様版は仕様原稿とテストコードの内容から算出します。
 
 ```{needtable}
 :filter: type in ("unit_result", "external_result")
-:columns: id;records as "テスト項目";tool_ver as "対象版";spec_rev as "仕様版";env as "環境";run as "実行回";verdict as "判定"
+:columns: id;records as "項目";type_name as "種別";verdict as "判定"
 ```
 
 ## 単体テスト結果
 
-```{unit_result} 模擬結果 TC_COL_VALID
-:id: UR_COL_VALID
-:records: TC_COL_VALID
-:tool_ver: v1.4.0
-:spec_rev: S3
-:env: MATLAB-R2024b-Win11
-:run: R12
-:verdict: passed
-
-必須3列を渡すと例外なしで終了した（模擬）。
-```
-
-```{unit_result} 模擬結果 TC_COL_MISSING
+```{unit_result} 合格 · TC_COL_MISSING
 :id: UR_COL_MISSING
 :records: TC_COL_MISSING
-:tool_ver: v1.4.0
-:spec_rev: S3
-:env: MATLAB-R2024b-Win11
-:run: R12
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
 :verdict: passed
 
-Unit 列の欠落時に `Tool:CsvMissingColumn` を送出した（模擬）。
+検証内容　Unit列を欠くCSVを必須列欠落として拒否する。
+
+実行記録　`UnitTests.test_TC_COL_MISSING` → **passed**
+```
+
+```{unit_result} 合格 · TC_COL_VALID
+:id: UR_COL_VALID
+:records: TC_COL_VALID
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: passed
+
+検証内容　BOM付きの正常なCSVを読み込み、全項目を保持する。
+
+実行記録　`UnitTests.test_TC_COL_VALID` → **passed**
+```
+
+```{unit_result} 合格 · TC_INI
+:id: UR_INI
+:records: TC_INI
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: passed
+
+検証内容　iniから設定値の型と設定ファイル基準の相対パスを得る。
+
+実行記録　`UnitTests.test_TC_INI` → **passed**
+```
+
+```{unit_result} 合格 · TC_INI_BAD
+:id: UR_INI_BAD
+:records: TC_INI_BAD
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: passed
+
+検証内容　整数として解釈できないmax_rowsを設定不備として拒否する。
+
+実行記録　`UnitTests.test_TC_INI_BAD` → **passed**
+```
+
+```{unit_result} 合格 · TC_STUB
+:id: UR_STUB
+:records: TC_STUB
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: passed
+
+検証内容　スタブが1件のJSON要求へ件数と配列を含む応答を返す。
+
+実行記録　`UnitTests.test_TC_STUB` → **passed**
 ```
 
 ## 外部テスト結果
 
-```{external_result} 模擬結果 TC_ROWS_999
-:id: ER_ROWS_999
-:records: TC_ROWS_999
-:tool_ver: v1.4.0
-:spec_rev: S3
-:env: MATLAB-R2024b-Win11
-:run: R12
-:verdict: passed
+```{external_result} 未実施 · TC_BATCH
+:id: ER_BATCH
+:records: TC_BATCH
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: skipped
 
-999行で正常終了し、戻り値・保存件数・内容が期待値と一致した（模擬）。
+検証内容　cmd.exeでバッチを起動し、設定引数と正常・異常の終了コードを渡す。
+
+実行記録　`ExternalTests.test_TC_BATCH` → **skipped**（Windowsのcmd.exeとバッチ実行が必要）
 ```
 
-```{external_result} 模擬結果 TC_ROWS_1000
-:id: ER_ROWS_1000
-:records: TC_ROWS_1000
-:tool_ver: v1.4.0
-:spec_rev: S3
-:env: MATLAB-R2024b-Win11
-:run: R12
-:verdict: passed
-
-1,000行で正常終了し、戻り値・保存件数・内容が期待値と一致した（模擬）。
-```
-
-```{external_result} 模擬結果 TC_ROWS_1001
-:id: ER_ROWS_1001
-:records: TC_ROWS_1001
-:tool_ver: v1.4.0
-:spec_rev: S3
-:env: MATLAB-R2024b-Win11
-:run: R12
-:verdict: passed
-
-上限超過の例外 ID が一致し、既存の5件が維持された（模擬）。
-```
-
-```{external_result} 模擬結果 TC_MISSING_COL
+```{external_result} 合格 · TC_MISSING_COL
 :id: ER_MISSING_COL
 :records: TC_MISSING_COL
-:tool_ver: v1.4.0
-:spec_rev: S3
-:env: MATLAB-R2024b-Win11
-:run: R12
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
 :verdict: passed
 
-必須列欠落の例外 ID が一致し、既存の5件が維持された（模擬）。
+検証内容　必須列欠落を拒否し、既存出力をバイト単位で保持する。
+
+実行記録　`ExternalTests.test_TC_MISSING_COL` → **passed**
 ```
 
-```{external_result} 模擬結果 TC_RECOVER
+```{external_result} 合格 · TC_RECOVER
 :id: ER_RECOVER
 :records: TC_RECOVER
-:tool_ver: v1.4.0
-:spec_rev: S3
-:env: MATLAB-R2024b-Win11
-:run: R12
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
 :verdict: passed
 
-同じセッションで3件を追加し、既存5件を含む全8件が期待値と一致した（模擬）。
+検証内容　異常終了後に同じ出力先へ正常データ3件を取り込んで全置換する。
+
+実行記録　`ExternalTests.test_TC_RECOVER` → **passed**
+```
+
+```{external_result} 合格 · TC_ROWS_1000
+:id: ER_ROWS_1000
+:records: TC_ROWS_1000
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: passed
+
+検証内容　上限ちょうどの1000件を取り込み、出力全体を照合する。
+
+実行記録　`ExternalTests.test_TC_ROWS_1000` → **passed**
+```
+
+```{external_result} 合格 · TC_ROWS_1001
+:id: ER_ROWS_1001
+:records: TC_ROWS_1001
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: passed
+
+検証内容　上限超過を拒否し、既存出力をバイト単位で保持する。
+
+実行記録　`ExternalTests.test_TC_ROWS_1001` → **passed**
+```
+
+```{external_result} 合格 · TC_ROWS_999
+:id: ER_ROWS_999
+:records: TC_ROWS_999
+:tool_ver: 6ba79f0b71b0
+:spec_rev: 86fb7fb65e5b
+:env: Linux-Python3.11.15-stub
+:run: 20261224T122057.408398Z
+:verdict: passed
+
+検証内容　上限直前の999件を起動経路から取り込み、出力全体を照合する。
+
+実行記録　`ExternalTests.test_TC_ROWS_999` → **passed**
 ```

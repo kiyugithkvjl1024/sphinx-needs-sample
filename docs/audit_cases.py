@@ -26,22 +26,26 @@ METHODS = [
 # 要求レビュー時に確定する。作成済みのテスト項目から逆算しない。
 PLAN = {
     "REQ_CSV_IMP": {
-        "unit_spec": {"domain": {"valid", "missing_unit"}},
+        "unit_spec": {
+            "domain": {"valid", "missing_unit"},
+            "interaction": {"relative", "invalid_limit"},
+            "boundary": {"single"},
+        },
         "external_spec": {
             "boundary": {"before", "at", "after"},
             "fault_response": {"missing_col"},
             "state": {"recover"},
+            "interaction": {"windows_launch"},
         },
     }
 }
 
-# 結果ファイルとは独立して判定対象を決める。
-SCOPE = {
-    "tool_ver": "v1.4.0",
-    "spec_rev": "S3",
-    "env": "MATLAB-R2024b-Win11",
-    "run": "R12",
-}
+# テスト実行時に選んだ版・環境・実行回に一致する結果だけを採用する。
+SCOPE = json.loads(Path(__file__).with_name("run_scope.json").read_text(encoding="utf-8"))
+if set(SCOPE) != {"tool_ver", "spec_rev", "env", "run"} or not all(SCOPE.values()):
+    raise ValueError("採用する実行条件が不完全です")
+
+IMPLEMENTATIONS = {"DS_CSV": {"IMP_BATCH", "IMP_PY", "IMP_INI", "IMP_MATLAB"}}
 
 
 def differences(planned, actual):
@@ -78,7 +82,7 @@ def root_of(nid, parent):
     return nid
 
 
-def check_spec(spec, plan, children, parent, rows, findings):
+def check_spec(spec, plan, children, parent, rows, findings, portable):
     sid = spec["id"]
     views = {n["id"]: n for n in children[sid] if n["type"] == "test_view"}
     items = [n for n in children[sid] if n["type"] == "test"]
@@ -104,7 +108,7 @@ def check_spec(spec, plan, children, parent, rows, findings):
                 or root_of(targets[0], parent) != parent[sid]):
             findings["target"][iid] = f"検証対象が要求の本流にない {targets}"
 
-        check_results(iid, LEVELS[spec["type"]], children[iid], findings)
+        check_results(iid, LEVELS[spec["type"]], children[iid], findings, portable)
         if iid in findings["unknown"] or iid in findings["failed"]:
             findings["pending"][sid] = "未合格の項目あり"
 
@@ -118,7 +122,7 @@ def check_spec(spec, plan, children, parent, rows, findings):
             findings["items"][vid] = f"網羅項目 {gap}"
 
 
-def audit(needs):
+def audit(needs, *, portable=False):
     rows = {n["id"]: n for n in needs if n.get("is_need", True)}
     reqs = {key for key, n in rows.items() if n["type"] == "req"}
     if PLAN.keys() - reqs:
@@ -145,6 +149,13 @@ def audit(needs):
         if expected and not any(c["type"] == expected for c in children[nid]):
             findings["chain"][nid] = f"本流の接続先なし {expected}"
 
+    for did, expected in IMPLEMENTATIONS.items():
+        if did not in rows:
+            raise ValueError(f"実装の割当先となる設計が未定義 {did}")
+        gap = differences(expected, (n["id"] for n in children[did] if n["type"] == "impl"))
+        if gap:
+            findings["chain"][did] = f"実装の差分 {gap}"
+
     for rid in sorted(reqs):
         specs = [s for s in children[rid] if s["type"] in LEVELS]
         if not specs:
@@ -162,7 +173,7 @@ def audit(needs):
             if not views or views.keys() - VIEWS.keys() or not all(views.values()):
                 raise ValueError(f"適用表が未確定 {rid} {kind}")
         for spec in specs:
-            check_spec(spec, plan[spec["type"]], children, parent, rows, findings)
+            check_spec(spec, plan[spec["type"]], children, parent, rows, findings, portable)
 
     # どの枝の不備も、親をたどって該当する要求の未完一覧に反映する。
     for nid in sorted(set().union(*findings.values())):
@@ -172,7 +183,7 @@ def audit(needs):
     return rows, findings
 
 
-def check_results(cid, expected_type, results, findings):
+def check_results(cid, expected_type, results, findings, portable):
     matches = []
     for result in results:
         if result["type"] != expected_type:
@@ -186,6 +197,10 @@ def check_results(cid, expected_type, results, findings):
         findings["unknown"][cid] = "対象の結果が重複"
     elif matches[0]["verdict"] != "passed":
         verdict = matches[0]["verdict"]
+        # Python 経路の監査でも結果の欠落・重複や実際の失敗は除外しない。
+        if (portable and cid == "TC_BATCH" and verdict == "skipped"
+                and not SCOPE["env"].startswith("Windows-")):
+            return
         mode = "failed" if verdict in ("failed", "error") else "unknown"
         findings[mode][cid] = f"{matches[0]['id']} 実行結果 {verdict}"
 
@@ -199,11 +214,13 @@ def find(needs, results, **kwargs):
 def main():
     parser = argparse.ArgumentParser(description="本流・テスト仕様・テスト結果を監査します")
     parser.add_argument("needs_json", type=Path, help="今回のビルドが出力した needs.json")
+    parser.add_argument("--portable", action="store_true",
+                        help="非Windowsで明記された TC_BATCH のスキップのみ対象外")
     args = parser.parse_args()
     try:
         data = json.loads(args.needs_json.read_text(encoding="utf-8"))
         needs = data["versions"][data["current_version"]]["needs"]
-        _, findings = audit(needs.values())
+        _, findings = audit(needs.values(), portable=args.portable)
     except (OSError, KeyError, ValueError) as error:
         print(f"監査エラー {error}")
         return 1
@@ -212,7 +229,10 @@ def main():
     if problems:
         print("\n".join(problems))
         return 1
-    print("本流・テスト仕様・テスト結果の監査 OK")
+    if args.portable and not SCOPE["env"].startswith("Windows-"):
+        print("Python 経路の監査 OK（Windows バッチの起動は判定対象外）")
+    else:
+        print("本流・テスト仕様・テスト結果の監査 OK")
     return 0
 
 

@@ -18,6 +18,8 @@ class CoverageTest(unittest.TestCase):
         self.work = Path(temp.name)
         docs = self.work / "docs"
         shutil.copytree(ROOT / "docs", docs, ignore=shutil.ignore_patterns("__pycache__", "_build"))
+        shutil.copytree(ROOT / "tool", self.work / "tool", ignore=shutil.ignore_patterns("__pycache__", "output"))
+        self.scope = json.loads((docs / "run_scope.json").read_text(encoding="utf-8"))
         self.spec = docs / "spec.md"
         self.results = docs / "results.md"
 
@@ -45,8 +47,14 @@ class CoverageTest(unittest.TestCase):
             [sys.executable, "-m", "sphinx", "-q", "-W", "-b", builder, "docs", "out"],
             cwd=self.work, check=True,
         )
+        self.audit(status, *messages, portable=True)
+
+    def audit(self, status, *messages, portable=False):
+        args = [sys.executable, "docs/audit_cases.py", "out/needs.json"]
+        if portable:
+            args.append("--portable")
         result = subprocess.run(
-            [sys.executable, "docs/audit_cases.py", "out/needs.json"],
+            args,
             cwd=self.work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
         )
         self.assertEqual(result.returncode, status, result.stdout)
@@ -62,16 +70,27 @@ class CoverageTest(unittest.TestCase):
         self.build_and_audit(0, "監査 OK")
         data = json.loads((self.work / "out/needs.json").read_text(encoding="utf-8"))
         rows = data["versions"][data["current_version"]]["needs"]
-        self.assertEqual(len(rows), 24)
+        self.assertEqual(len(rows), 38)
+        if self.scope["env"].startswith("Windows-"):
+            self.audit(0, "監査 OK")
+        else:
+            self.audit(1, "TC_BATCH ER_BATCH 実行結果 skipped", "REQ_CSV_IMP 未完")
+            self.assert_table("対象の結果がない", "TC_BATCH")
         for child, link, parent in [
             ("SP_CSV", "specifies", "REQ_CSV_IMP"),
             ("DS_CSV", "designs", "SP_CSV"),
-            ("IMP_CSV", "implements", "DS_CSV"),
-            ("UT_COLUMNS", "targets", "REQ_CSV_IMP"),
-            ("TV_DOMAIN", "in_spec", "UT_COLUMNS"),
-            ("TC_COL_VALID", "checks", "UT_COLUMNS"),
+            ("IMP_BATCH", "implements", "DS_CSV"),
+            ("IMP_PY", "implements", "DS_CSV"),
+            ("IMP_INI", "implements", "DS_CSV"),
+            ("IMP_MATLAB", "implements", "DS_CSV"),
+            ("TC_BATCH", "verifies", "IMP_BATCH"),
+            ("TC_INI", "verifies", "IMP_INI"),
+            ("TC_STUB", "verifies", "IMP_MATLAB"),
+            ("UT_IMPORT", "targets", "REQ_CSV_IMP"),
+            ("TV_DOMAIN", "in_spec", "UT_IMPORT"),
+            ("TC_COL_VALID", "checks", "UT_IMPORT"),
             ("TC_COL_VALID", "covers", "TV_DOMAIN"),
-            ("TC_COL_VALID", "verifies", "DS_CSV"),
+            ("TC_COL_VALID", "verifies", "IMP_PY"),
             ("UR_COL_VALID", "records", "TC_COL_VALID"),
             ("TS_IMPORT", "targets", "REQ_CSV_IMP"),
             ("TV_LIMIT", "in_spec", "TS_IMPORT"),
@@ -88,18 +107,29 @@ class CoverageTest(unittest.TestCase):
         with self.spec.open("a", encoding="utf-8") as spec:
             spec.write("\n```{req} 追加要求\n:id: REQ_EXTRA\n```\n")
             spec.write("\n```{spec} 追加仕様\n:id: SP_EXTRA\n:specifies: REQ_CSV_IMP\n```\n")
-        self.omit(self.spec, "IMP_CSV")
+            spec.write("\n```{design} 追加設計\n:id: DS_EXTRA\n:designs: SP_CSV\n```\n")
         self.build_and_audit(
             1, "REQ_EXTRA 適用表", "REQ_EXTRA 本流の接続先なし spec",
-            "SP_EXTRA 本流の接続先なし design", "DS_CSV 本流の接続先なし impl",
+            "SP_EXTRA 本流の接続先なし design", "DS_EXTRA 本流の接続先なし impl",
         )
-        for nid in ("REQ_EXTRA", "SP_EXTRA", "DS_CSV"):
+        for nid in ("REQ_EXTRA", "SP_EXTRA", "DS_EXTRA"):
             self.assert_table("本流の接続先", nid)
+
+    def test_portable_still_requires_a_batch_record(self):
+        self.omit(self.results, "ER_BATCH")
+        self.build_and_audit(1, "TC_BATCH 結果なし", builder="needs")
+
+    def test_missing_component(self):
+        self.omit(self.spec, "IMP_INI")
+        for cid in ("TC_INI", "TC_INI_BAD"):
+            self.change(self.spec, cid, ":verifies: IMP_INI", ":verifies: IMP_PY")
+        self.build_and_audit(1, "DS_CSV 実装の差分 不足 IMP_INI")
+        self.assert_table("本流の接続先", "DS_CSV")
 
     def test_no_test_specifications(self):
         text = self.spec.read_text(encoding="utf-8").split("## 単体テスト仕様")[0]
         self.spec.write_text(text, encoding="utf-8")
-        self.results.write_text("# 模擬テスト結果\n", encoding="utf-8")
+        self.results.write_text("# テスト実行結果\n", encoding="utf-8")
         self.build_and_audit(1, "REQ_CSV_IMP テスト仕様なし", "unit_spec", "external_spec")
         self.assert_table("テスト仕様が一つもない要求", "REQ_CSV_IMP")
 
@@ -130,7 +160,7 @@ class CoverageTest(unittest.TestCase):
     def test_target_outside_requirement(self):
         with self.spec.open("a", encoding="utf-8") as spec:
             spec.write("\n```{req} 別の要求\n:id: REQ_OTHER\n```\n")
-        self.change(self.spec, "TC_COL_VALID", ":verifies: DS_CSV", ":verifies: REQ_OTHER")
+        self.change(self.spec, "TC_COL_VALID", ":verifies: IMP_PY", ":verifies: REQ_OTHER")
         self.build_and_audit(1, "TC_COL_VALID 検証対象が要求の本流にない")
         self.assert_table("検証対象が要求の本流にない", "TC_COL_VALID")
 
@@ -144,15 +174,15 @@ class CoverageTest(unittest.TestCase):
         self.change(self.results, "ER_ROWS_1000", "passed", "failed")
         self.build_and_audit(
             1, "TC_COL_VALID 結果なし", "TC_ROWS_1000 ER_ROWS_1000 実行結果 failed",
-            "UT_COLUMNS 未合格", "TS_IMPORT 未合格", "REQ_CSV_IMP 未完",
+            "UT_IMPORT 未合格", "TS_IMPORT 未合格", "REQ_CSV_IMP 未完",
         )
-        self.assert_table("テスト項目なし・結果なし・未合格", "UT_COLUMNS")
+        self.assert_table("テスト項目なし・結果なし・未合格", "UT_IMPORT")
         self.assert_table("テスト項目なし・結果なし・未合格", "TS_IMPORT")
         self.assert_table("失敗または実行エラー", "TC_ROWS_1000")
 
     def test_wrong_level_stale_skipped_and_duplicate_results(self):
         self.change(self.results, "UR_COL_VALID", "TC_COL_VALID", "TC_RECOVER")
-        self.change(self.results, "ER_ROWS_999", "spec_rev: S3", "spec_rev: S2")
+        self.change(self.results, "ER_ROWS_999", self.scope["spec_rev"], "stale")
         self.change(self.results, "ER_ROWS_1001", "passed", "skipped")
         self.change(self.results, "ER_MISSING_COL", "TC_MISSING_COL", "TC_ROWS_1000")
         self.build_and_audit(

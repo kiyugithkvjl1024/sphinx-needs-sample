@@ -7,6 +7,10 @@ from matrix import AXES, PLAN, input_conditions
 
 project = "信号定義 CSV 取込のテスト仕様"
 language = "ja"
+html_theme = "sphinx_rtd_theme"
+html_theme_options = {"navigation_depth": 3}
+html_static_path = ["_static"]
+html_css_files = ["review.css"]
 extensions = ["myst_parser", "sphinx_needs"]
 # 選択肢を計画から展開する。項目を削除しても節の対象範囲は変わらない。
 myst_enable_extensions = ["substitution"]
@@ -104,4 +108,8 @@ needs_schema_definitions = {"schemas": [
 def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
+    from review_tables import group_inputs
+
     add_dynamic_function(app, input_conditions)
+    # Sphinx-Needs が needtable を docutils の表に変換した後に実行する。
+    app.connect("doctree-resolved", group_inputs, priority=600)

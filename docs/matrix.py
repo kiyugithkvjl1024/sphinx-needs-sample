@@ -76,16 +76,15 @@ PLAN = {
 
 
 def select(needs, results, **kwargs):
-    """同一の項目集合を、節別の観点表と機能全体の項目表に投影する。"""
+    """同じ機能・節の観点表と項目表に共通の行を選ぶ。"""
     sid = kwargs["arg1"]
-    vid = kwargs.get("arg2")
+    vid = kwargs["arg2"]
     groups = {n["id"] for n in needs if n["type"] == "test_view" and n["in_spec"] == [sid]}
     for n in needs:
         if n["type"] != "test" or n["checks"] != [sid]:
             continue
-        if len(n["covers"]) == 1 and n["covers"][0] in groups:
-            if not vid or n["covers"] == [vid]:
-                results.append(n)
+        if vid in groups and n["covers"] == [vid]:
+            results.append(n)
 
 
 def condition_text(item, axes):

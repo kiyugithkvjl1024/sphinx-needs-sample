@@ -1,0 +1,97 @@
+/* RTD のナビゲーションを残し、幅のあるレビュー表に本文領域を使う。 */
+.wy-nav-content {
+    max-width: 1200px;
+    padding: 24px 40px;
+    --sn-color-need-border: #c6d5df;
+    --sn-color-need-bg: #fff;
+    --sn-color-need-bg-head: #edf4f8;
+    --sn-width-need-border-radius: 0;
+}
+.rst-content h1, .rst-content h2 { line-height: 1.4; margin-bottom: 16px; }
+.rst-content h2 { margin-top: 32px; }
+.rst-content table.need.need td { overflow-wrap: anywhere; }
+.rst-content table.need.need > tbody > tr > td { padding: 8px 16px; }
+.rst-content table.need.need td p { line-height: 1.6; }
+.rst-content table.needs_type_test_view.need {
+    border: 0;
+    background: transparent;
+}
+.rst-content table.needs_type_test_view.need > tbody > tr > td { padding: 0; }
+.rst-content p:has(+ .needstable_wrapper) { margin-bottom: 8px; }
+.rst-content .needstable_wrapper .wy-table-responsive { margin-bottom: 0; }
+.rst-content .needstable_wrapper { margin-bottom: 16px; }
+.rst-content table.NEEDS_TABLE {
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+}
+.rst-content .wy-table-responsive table.NEEDS_TABLE :is(th,td) {
+    padding: 8px 12px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-color: #c9d6df;
+}
+.rst-content table.NEEDS_TABLE :is(th,td) p { line-height: 1.5; }
+.rst-content table.NEEDS_TABLE thead th {
+    background: #e5eff6;
+    color: #1c4561;
+}
+.rst-content table.review-items thead tr:first-child th {
+    background: #215f86;
+    color: white;
+}
+.rst-content table.review-items { min-width: 760px; }
+.rst-content .wy-table-responsive table.review-items td:is(.needs_input_note,.needs_expected) {
+    text-align: left;
+}
+.rst-content table.review-items .needs_case_no a {
+    font-weight: 700;
+    color: #185a85;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.rst-content a:focus-visible { outline: 3px solid #b86200; outline-offset: 2px; }
+
+@media screen and (max-width: 1100px) {
+    .wy-nav-content { padding: 24px; }
+    .rst-content .wy-table-responsive table.NEEDS_TABLE :is(th,td) { padding: 8px; }
+    .rst-content table.review-items :is(thead tr:first-child th:first-child,td.needs_case_no) {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        box-shadow: 1px 0 #b7cbd9;
+    }
+    .rst-content table.review-items td.needs_case_no { background: #f0f6fa; }
+}
+@media screen and (max-width: 600px) {
+    .wy-nav-content { padding: 16px; }
+    .rst-content h1 { font-size: 1.45rem; }
+    .rst-content h2 { font-size: 1.25rem; }
+    .rst-content .wy-table-responsive table.review-matrix :is(th,td) { padding: 8px 4px; }
+}
+@media print {
+    .rst-content .wy-table-responsive, .rst-content .needstable_wrapper { overflow: visible; }
+    .rst-content table.review-items { min-width: 0; }
+    .rst-content table.NEEDS_TABLE tr { break-inside: avoid; }
+}
+
+/* 日本語の説明と列見出しが、RTD の狭い表用の行間にならないようにする。 */
+.rst-content .wy-table-responsive table.docutils:is(.need,.NEEDS_TABLE) td p {
+    line-height: 1.55;
+}
+.rst-content .wy-table-responsive table.needs_type_test_view td.content {
+    background: transparent;
+}
+.rst-content p:has(+ .review-matrix) strong { white-space: nowrap; }
+@media screen and (max-width: 768px) {
+    .wy-nav-content-wrap .wy-nav-content { padding: 16px; }
+    .rst-content p:has(+ .review-matrix) strong { display: block; }
+    .rst-content p:has(+ .review-items)::after {
+        content: "横にスクロールして期待値を確認 →";
+        color: #465f72;
+        font-size: 0.8rem;
+        padding-left: 12px;
+    }
+    .rst-content table.review-matrix { table-layout: auto; }
+}

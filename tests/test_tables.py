@@ -1,6 +1,7 @@
 """実際に生成したHTMLで観点表と項目表の一致と不一致を確認する。"""
 
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -39,17 +40,30 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("観点表・項目表の照合 OK", result.stdout)
 
-    def test_swapped_observation_values_with_same_row_count(self):
-        def swap(html):
-            without_bom = 'class="needs_csv_bom"><p>なし'
-            with_bom = 'class="needs_csv_bom"><p>あり'
-            self.assertIn(without_bom, html)
-            self.assertIn(with_bom, html)
-            return (html.replace(without_bom, "TEMPORARY_BOM", 1)
-                    .replace(with_bom, without_bom, 1)
-                    .replace("TEMPORARY_BOM", with_bom, 1))
+    def patch_review_table(self, role, change):
+        def change_table(html):
+            tables = list(re.finditer(r"<table\b[^>]*>.*?</table>", html, re.DOTALL))
+            matching = [
+                table for table in tables
+                if re.search(rf'\bclass="[^"]*\b{role}\b[^"]*"', table[0].split(">", 1)[0])
+            ]
+            self.assertEqual(len(matching), 1)
+            table = matching[0]
+            return html[:table.start()] + change(table[0]) + html[table.end():]
 
-        self.patch_page(swap)
+        self.patch_page(change_table)
+
+    def test_swapped_observation_values_with_same_row_count(self):
+        def swap(table):
+            def change_value(match):
+                cell = match[0]
+                return re.sub(r"(?<=>)\s*(なし|あり)(?=\s*<)",
+                              lambda value: {"なし": "あり", "あり": "なし"}[value[1]], cell)
+
+            return re.sub(r'<td\b[^>]*\bclass="[^"]*\bneeds_csv_bom\b[^"]*"[^>]*>.*?</td>',
+                          change_value, table, count=2, flags=re.DOTALL)
+
+        self.patch_review_table("review-matrix", swap)
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("UT_CSV TV_DOMAIN 観点表 No. U2-01", result.stderr)
@@ -57,14 +71,35 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertIn("期待 ['U2-01', 'なし', '3列']、表示 ['U2-01', 'あり', '3列']", result.stderr)
 
     def test_case_number_change_only_in_item_table(self):
-        def change_item_number(html):
-            cell = 'class="needs_case_no"><p>U2-01</p>'
-            self.assertEqual(html.count(cell), 2)
-            before, after = html.rsplit(cell, 1)
-            return before + cell.replace("U2-01", "U2-99") + after
+        def change_item_number(table):
+            return re.sub(r"(?<=>)(\s*)U2-01(\s*)(?=<)", r"\g<1>U2-99\g<2>", table, count=1)
 
-        self.patch_page(change_item_number)
+        self.patch_review_table("review-items", change_item_number)
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("UT_CSV 項目表 No. U2-01", result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 項目表 No. U2-01", result.stderr)
         self.assertIn("No. U2-99 の出現数が不一致。観点表 0、項目表 1", result.stderr)
+
+    def test_group_header_span_mismatch(self):
+        def change_colspan(table):
+            return re.sub(r'(<th\b[^>]*\bcolspan=")3(")', r"\g<1>2\g<2>", table, count=1)
+
+        self.patch_review_table("review-items", change_colspan)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 項目表 見出しが不一致", result.stderr)
+        self.assertIn("('入力・条件', '1', '2')", result.stderr)
+
+    def test_item_table_out_of_order(self):
+        def change_order(html):
+            # 最初の観点表と項目表を入れ替える。
+            pattern = (r'(<table\b[^>]*class="[^"]*\breview-matrix\b[^"]*"[^>]*>.*?</table>)'
+                       r'(.*?)'
+                       r'(<table\b[^>]*class="[^"]*\breview-items\b[^"]*"[^>]*>.*?</table>)')
+            return re.sub(pattern, r"\g<3>\g<2>\g<1>", html, count=1, flags=re.DOTALL)
+
+        self.patch_page(change_order)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 観点表 表の配置が不一致", result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 項目表 表の配置が不一致", result.stderr)

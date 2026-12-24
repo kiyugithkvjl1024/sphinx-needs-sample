@@ -2,6 +2,7 @@
 
 ```{external_spec} 取込コマンドの実行
 :id: TS_IMPORT
+:layout: focus
 :targets: REQ_CSV_IMP
 
 上限は1,000行、バックエンドは Python スタブです。Windows はバッチ経由、その他の環境は Python の入口を別プロセスで実行します。
@@ -11,6 +12,7 @@
 
 ```{test_view} 行数上限の境界
 :id: TV_LIMIT
+:layout: focus
 :in_spec: TS_IMPORT
 :viewpoint: boundary
 :technique: boundary_value
@@ -21,15 +23,29 @@
 **観点表**　{{ TV_LIMIT }}
 
 ```{needtable}
+:class: review-matrix
+:style: table
 :filter-func: matrix.select(TS_IMPORT,TV_LIMIT)
 :sort: case_no
 :columns: case_no as "No.";row_count as "入力行数";prior_output as "既存出力"
+```
+
+**項目表**
+
+```{needtable}
+:class: review-items
+:style: table
+:filter-func: matrix.select(TS_IMPORT,TV_LIMIT)
+:sort: case_no
+:colwidths: 9,13,13,29,36
+:columns: case_no as "No.";row_count as "入力行数";prior_output as "既存出力";input_note as "補足";expected as "期待値"
 ```
 
 ## 必須列欠落時の保護
 
 ```{test_view} 必須列欠落時の保護
 :id: TV_FAULT
+:layout: focus
 :in_spec: TS_IMPORT
 :viewpoint: fault_response
 :technique: equivalence_partition
@@ -40,15 +56,29 @@
 **観点表**　{{ TV_FAULT }}
 
 ```{needtable}
+:class: review-matrix
+:style: table
 :filter-func: matrix.select(TS_IMPORT,TV_FAULT)
 :sort: case_no
 :columns: case_no as "No.";csv_columns as "CSV列";prior_output as "既存出力"
+```
+
+**項目表**
+
+```{needtable}
+:class: review-items
+:style: table
+:filter-func: matrix.select(TS_IMPORT,TV_FAULT)
+:sort: case_no
+:colwidths: 9,13,13,29,36
+:columns: case_no as "No.";csv_columns as "CSV列";prior_output as "既存出力";input_note as "補足";expected as "期待値"
 ```
 
 ## 起動と終了コードの伝達
 
 ```{test_view} 起動と終了コードの伝達
 :id: TV_BATCH
+:layout: focus
 :in_spec: TS_IMPORT
 :viewpoint: interaction
 :technique: state_transition
@@ -59,17 +89,22 @@ Windows 専用です。同じバッチを上限設定 1000、続いて bad で�
 **観点表**　{{ TV_BATCH }}
 
 ```{needtable}
+:class: review-matrix
+:style: table
 :filter-func: matrix.select(TS_IMPORT,TV_BATCH)
 :sort: case_no
 :columns: case_no as "No.";launcher as "起動経路";limit_value as "上限設定"
 ```
 
-## 項目表
-
-各 No. の詳細手順と合否基準は {doc}`../items`、実行時の判定は {doc}`../results` に記録します。
+**項目表**
 
 ```{needtable}
-:filter-func: matrix.select(TS_IMPORT)
+:class: review-items
+:style: table
+:filter-func: matrix.select(TS_IMPORT,TV_BATCH)
 :sort: case_no
-:columns: case_no as "No.";stimulus as "入力・テスト条件";expected as "期待値"
+:colwidths: 9,13,13,29,36
+:columns: case_no as "No.";launcher as "起動経路";limit_value as "上限設定";input_note as "補足";expected as "期待値"
 ```
+
+項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

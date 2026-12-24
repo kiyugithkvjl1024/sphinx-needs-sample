@@ -2,6 +2,7 @@
 
 ```{unit_spec} INI 設定の解決
 :id: UT_CONFIG
+:layout: focus
 :targets: REQ_CSV_IMP
 
 起動元とは別のディレクトリに置いた INI を読み、パスの基準と上限の型を確認します。
@@ -11,6 +12,7 @@
 
 ```{test_view} 相対パスと上限の解釈
 :id: TV_CONFIG
+:layout: focus
 :in_spec: UT_CONFIG
 :viewpoint: interaction
 :technique: equivalence_partition
@@ -21,17 +23,22 @@
 **観点表**　{{ TV_CONFIG }}
 
 ```{needtable}
+:class: review-matrix
+:style: table
 :filter-func: matrix.select(UT_CONFIG,TV_CONFIG)
 :sort: case_no
 :columns: case_no as "No.";path_mode as "パス指定";limit_value as "上限設定"
 ```
 
-## 項目表
-
-各 No. の詳細手順と合否基準は {doc}`../items`、実行時の判定は {doc}`../results` に記録します。
+**項目表**
 
 ```{needtable}
-:filter-func: matrix.select(UT_CONFIG)
+:class: review-items
+:style: table
+:filter-func: matrix.select(UT_CONFIG,TV_CONFIG)
 :sort: case_no
-:columns: case_no as "No.";stimulus as "入力・テスト条件";expected as "期待値"
+:colwidths: 9,13,13,29,36
+:columns: case_no as "No.";path_mode as "パス指定";limit_value as "上限設定";input_note as "補足";expected as "期待値"
 ```
+
+項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

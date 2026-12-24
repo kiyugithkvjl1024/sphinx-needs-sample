@@ -2,6 +2,7 @@
 
 ```{unit_spec} CSV の列と文字コードの読取
 :id: UT_CSV
+:layout: focus
 :targets: REQ_CSV_IMP
 
 UTF-8 の CSV から信号を読み取ります。各入力には信号を1件用意します。
@@ -11,6 +12,7 @@ UTF-8 の CSV から信号を読み取ります。各入力には信号を1件�
 
 ```{test_view} BOM と必須列
 :id: TV_DOMAIN
+:layout: focus
 :in_spec: UT_CSV
 :viewpoint: domain
 :technique: decision_table
@@ -21,17 +23,22 @@ BOM が先頭の列名に影響しないか、Unit 列の欠落をどちらの�
 **観点表**　{{ TV_DOMAIN }}
 
 ```{needtable}
+:class: review-matrix
+:style: table
 :filter-func: matrix.select(UT_CSV,TV_DOMAIN)
 :sort: case_no
 :columns: case_no as "No.";csv_bom as "BOM";csv_columns as "CSV列"
 ```
 
-## 項目表
-
-各 No. の詳細手順と合否基準は {doc}`../items`、実行時の判定は {doc}`../results` に記録します。
+**項目表**
 
 ```{needtable}
-:filter-func: matrix.select(UT_CSV)
+:class: review-items
+:style: table
+:filter-func: matrix.select(UT_CSV,TV_DOMAIN)
 :sort: case_no
-:columns: case_no as "No.";stimulus as "入力・テスト条件";expected as "期待値"
+:colwidths: 9,13,13,29,36
+:columns: case_no as "No.";csv_bom as "BOM";csv_columns as "CSV列";input_note as "補足";expected as "期待値"
 ```
+
+項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

@@ -2,6 +2,7 @@
 
 ```{unit_spec} スタブの JSON 応答
 :id: UT_STUB
+:layout: focus
 :targets: REQ_CSV_IMP
 
 Python スタブに要求 JSON を渡し、信号数と応答配列が維持されることを確認します。
@@ -11,6 +12,7 @@ Python スタブに要求 JSON を渡し、信号数と応答配列が維持さ�
 
 ```{test_view} 信号数と配列の形
 :id: TV_STUB
+:layout: focus
 :in_spec: UT_STUB
 :viewpoint: boundary
 :technique: boundary_value
@@ -21,17 +23,22 @@ Python スタブに要求 JSON を渡し、信号数と応答配列が維持さ�
 **観点表**　{{ TV_STUB }}
 
 ```{needtable}
+:class: review-matrix
+:style: table
 :filter-func: matrix.select(UT_STUB,TV_STUB)
 :sort: case_no
 :columns: case_no as "No.";signal_count as "信号数";payload as "配列の形"
 ```
 
-## 項目表
-
-各 No. の詳細手順と合否基準は {doc}`../items`、実行時の判定は {doc}`../results` に記録します。
+**項目表**
 
 ```{needtable}
-:filter-func: matrix.select(UT_STUB)
+:class: review-items
+:style: table
+:filter-func: matrix.select(UT_STUB,TV_STUB)
 :sort: case_no
-:columns: case_no as "No.";stimulus as "入力・テスト条件";expected as "期待値"
+:colwidths: 9,13,13,29,36
+:columns: case_no as "No.";signal_count as "信号数";payload as "配列の形";input_note as "補足";expected as "期待値"
 ```
+
+項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

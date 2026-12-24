@@ -1,0 +1,220 @@
+"""観点カタログ、適用表、HTML と CLI で共用する網羅性監査。"""
+
+import argparse
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+
+# テスト観点の viewpoint は、このカタログのキーから選ぶ。
+VIEWS = {
+    "domain": "有効・無効の入力区分による応答差",
+    "boundary": "判定が切り替わるしきい値とその前後",
+    "state": "履歴や操作順による状態遷移と復帰",
+    "interaction": "複数条件や設定の組合せ",
+    "fault_response": "異常検出時の保護・安全中断・縮退",
+    "timing": "処理時間・期限・タイムアウトの挙動",
+    "security_behavior": "許可・拒否や外部入力の安全な扱い",
+}
+METHODS = [
+    "equivalence_partition",
+    "boundary_value",
+    "state_transition",
+    "decision_table",
+    "error_guessing",
+]
+
+# 要求レビュー時に確定する。作成済みのテスト項目から逆算しない。
+PLAN = {
+    "REQ_CSV_IMP": {
+        "unit_spec": {"domain": {"valid", "missing_unit"}},
+        "external_spec": {
+            "boundary": {"before", "at", "after"},
+            "fault_response": {"missing_col"},
+            "state": {"recover"},
+        },
+    }
+}
+
+# 結果ファイルとは独立して判定対象を決める。
+SCOPE = {
+    "tool_ver": "v1.4.0",
+    "spec_rev": "S3",
+    "env": "MATLAB-R2024b-Win11",
+    "run": "R12",
+}
+
+
+def differences(planned, actual):
+    counts = Counter(actual)
+    groups = (
+        ("不足", planned - counts.keys()),
+        ("余分", counts.keys() - planned),
+        ("重複", {key for key, count in counts.items() if count > 1}),
+    )
+    return " / ".join(
+        f"{label} {', '.join(sorted(values))}" for label, values in groups if values
+    )
+
+
+# 子から親へのリンクをたどり、正しい型の親にだけ子を集計する。
+MAIN_TYPES = ("req", "spec", "design", "impl")
+LEVELS = {"unit_spec": "unit_result", "external_spec": "external_result"}
+PARENTS = {
+    "spec": ("specifies", ("req",)),
+    "design": ("designs", ("spec",)),
+    "impl": ("implements", ("design",)),
+    "test_view": ("in_spec", tuple(LEVELS)),
+    "test": ("checks", tuple(LEVELS)),
+    **{kind: ("targets", ("req",)) for kind in LEVELS},
+    **{kind: ("records", ("test",)) for kind in LEVELS.values()},
+}
+NEXT = dict(zip(MAIN_TYPES, MAIN_TYPES[1:]))
+
+
+def root_of(nid, parent):
+    """型検査済みの親リンクだけをたどる。"""
+    while nid in parent:
+        nid = parent[nid]
+    return nid
+
+
+def check_spec(spec, plan, children, parent, rows, findings):
+    sid = spec["id"]
+    views = {n["id"]: n for n in children[sid] if n["type"] == "test_view"}
+    items = [n for n in children[sid] if n["type"] == "test"]
+    gap = differences(set(plan), (view["viewpoint"] for view in views.values()))
+    if gap:
+        findings["views"][sid] = f"必須観点の差分 {gap}"
+
+    # 同じテスト仕様の観点に一意に属する項目だけを充足数に含める。
+    assigned = defaultdict(list)
+    for item in items:
+        iid = item["id"]
+        covers = item["covers"]
+        if not covers:
+            findings["orphan"][iid] = "テスト観点に未所属"
+        elif len(covers) != 1 or covers[0] not in views:
+            findings["orphan"][iid] = f"所属観点が不正 {covers}"
+        else:
+            assigned[covers[0]].append(item["item"])
+
+        targets = item["verifies"]
+        if (len(targets) != 1 or targets[0] not in rows
+                or rows[targets[0]]["type"] not in MAIN_TYPES
+                or root_of(targets[0], parent) != parent[sid]):
+            findings["target"][iid] = f"検証対象が要求の本流にない {targets}"
+
+        check_results(iid, LEVELS[spec["type"]], children[iid], findings)
+        if iid in findings["unknown"] or iid in findings["failed"]:
+            findings["pending"][sid] = "未合格の項目あり"
+
+    if not items:
+        findings["pending"][sid] = "テスト項目なし"
+    for vid, view in views.items():
+        if not assigned[vid]:
+            findings["empty"][vid] = "テスト項目なし"
+        gap = differences(plan.get(view["viewpoint"], set()), assigned[vid])
+        if gap:
+            findings["items"][vid] = f"網羅項目 {gap}"
+
+
+def audit(needs):
+    rows = {n["id"]: n for n in needs if n.get("is_need", True)}
+    reqs = {key for key, n in rows.items() if n["type"] == "req"}
+    if PLAN.keys() - reqs:
+        raise ValueError(f"適用表にある要求が未定義 {sorted(PLAN.keys() - reqs)}")
+
+    findings = defaultdict(dict)
+    children = defaultdict(list)
+    parent = {}
+    for nid, node in rows.items():
+        kind = node["type"]
+        if kind not in PARENTS:
+            continue
+        link, allowed = PARENTS[kind]
+        ids = node[link]
+        if len(ids) != 1 or ids[0] not in rows or rows[ids[0]]["type"] not in allowed:
+            findings["links"][nid] = f"{link} の親が不正 {ids}"
+            continue
+        parent[nid] = ids[0]
+        children[ids[0]].append(node)
+
+    # 親があっても、次の工程へつながらない枝が一つでもあれば検出する。
+    for nid, node in rows.items():
+        expected = NEXT.get(node["type"])
+        if expected and not any(c["type"] == expected for c in children[nid]):
+            findings["chain"][nid] = f"本流の接続先なし {expected}"
+
+    for rid in sorted(reqs):
+        specs = [s for s in children[rid] if s["type"] in LEVELS]
+        if not specs:
+            findings["untested"][rid] = "テスト仕様なし"
+        if rid not in PLAN:
+            findings["levels"][rid] = "適用表にない要求"
+            continue
+        plan = PLAN[rid]
+        if plan.keys() != LEVELS.keys():
+            raise ValueError(f"適用表のテスト種別が不正 {rid}")
+        gap = differences(set(plan), (spec["type"] for spec in specs))
+        if gap:
+            findings["levels"][rid] = f"テスト仕様の種別 {gap}"
+        for kind, views in plan.items():
+            if not views or views.keys() - VIEWS.keys() or not all(views.values()):
+                raise ValueError(f"適用表が未確定 {rid} {kind}")
+        for spec in specs:
+            check_spec(spec, plan[spec["type"]], children, parent, rows, findings)
+
+    # どの枝の不備も、親をたどって該当する要求の未完一覧に反映する。
+    for nid in sorted(set().union(*findings.values())):
+        rid = root_of(nid, parent)
+        if rid in reqs:
+            findings["open"][rid] = "未完"
+    return rows, findings
+
+
+def check_results(cid, expected_type, results, findings):
+    matches = []
+    for result in results:
+        if result["type"] != expected_type:
+            findings["links"][result["id"]] = f"{cid} の結果種別が不正（期待 {expected_type}）"
+        elif all(result[key] == value for key, value in SCOPE.items()):
+            matches.append(result)
+
+    if not matches:
+        findings["unknown"][cid] = "対象の結果なし" if results else "結果なし"
+    elif len(matches) > 1:
+        findings["unknown"][cid] = "対象の結果が重複"
+    elif matches[0]["verdict"] != "passed":
+        verdict = matches[0]["verdict"]
+        mode = "failed" if verdict in ("failed", "error") else "unknown"
+        findings[mode][cid] = f"{matches[0]['id']} 実行結果 {verdict}"
+
+
+def find(needs, results, **kwargs):
+    """Sphinx-Needs の needtable フィルタ。"""
+    rows, findings = audit(needs)
+    results.extend(rows[nid] for nid in sorted(findings[kwargs["arg1"]]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="本流・テスト仕様・テスト結果を監査します")
+    parser.add_argument("needs_json", type=Path, help="今回のビルドが出力した needs.json")
+    args = parser.parse_args()
+    try:
+        data = json.loads(args.needs_json.read_text(encoding="utf-8"))
+        needs = data["versions"][data["current_version"]]["needs"]
+        _, findings = audit(needs.values())
+    except (OSError, KeyError, ValueError) as error:
+        print(f"監査エラー {error}")
+        return 1
+
+    problems = [f"{nid} {msg}" for group in findings.values() for nid, msg in group.items()]
+    if problems:
+        print("\n".join(problems))
+        return 1
+    print("本流・テスト仕様・テスト結果の監査 OK")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

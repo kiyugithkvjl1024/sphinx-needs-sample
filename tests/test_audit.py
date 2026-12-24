@@ -1,0 +1,163 @@
+"""原稿の一時コピーを変更し、ビルド後の HTML と監査結果を照合する。"""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CoverageTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        docs = self.work / "docs"
+        shutil.copytree(ROOT / "docs", docs, ignore=shutil.ignore_patterns("__pycache__", "_build"))
+        self.spec = docs / "spec.md"
+        self.results = docs / "results.md"
+
+    def omit(self, path, *ids):
+        text = path.read_text(encoding="utf-8")
+        for nid in ids:
+            marker = f":id: {nid}\n"
+            self.assertEqual(text.count(marker), 1)
+            pos = text.index(marker)
+            start = text.rindex("```{", 0, pos)
+            end = text.index("\n```", pos) + 4
+            text = text[:start] + text[end:]
+        path.write_text(text, encoding="utf-8")
+
+    def change(self, path, nid, before, after):
+        text = path.read_text(encoding="utf-8")
+        pos = text.index(f":id: {nid}\n")
+        end = text.index("\n```", pos)
+        self.assertIn(before, text[pos:end])
+        text = text[:pos] + text[pos:end].replace(before, after) + text[end:]
+        path.write_text(text, encoding="utf-8")
+
+    def build_and_audit(self, status, *messages, builder="html"):
+        subprocess.run(
+            [sys.executable, "-m", "sphinx", "-q", "-W", "-b", builder, "docs", "out"],
+            cwd=self.work, check=True,
+        )
+        result = subprocess.run(
+            [sys.executable, "docs/audit_cases.py", "out/needs.json"],
+            cwd=self.work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        self.assertEqual(result.returncode, status, result.stdout)
+        for message in messages:
+            self.assertIn(message, result.stdout)
+
+    def assert_table(self, heading, nid):
+        html = (self.work / "out/coverage.html").read_text(encoding="utf-8")
+        section = html.split(f"<h2>{heading}", 1)[1].split("</section>", 1)[0]
+        self.assertIn(f'#{nid}">', section)
+
+    def test_complete_chain_and_backlinks(self):
+        self.build_and_audit(0, "監査 OK")
+        data = json.loads((self.work / "out/needs.json").read_text(encoding="utf-8"))
+        rows = data["versions"][data["current_version"]]["needs"]
+        self.assertEqual(len(rows), 24)
+        for child, link, parent in [
+            ("SP_CSV", "specifies", "REQ_CSV_IMP"),
+            ("DS_CSV", "designs", "SP_CSV"),
+            ("IMP_CSV", "implements", "DS_CSV"),
+            ("UT_COLUMNS", "targets", "REQ_CSV_IMP"),
+            ("TV_DOMAIN", "in_spec", "UT_COLUMNS"),
+            ("TC_COL_VALID", "checks", "UT_COLUMNS"),
+            ("TC_COL_VALID", "covers", "TV_DOMAIN"),
+            ("TC_COL_VALID", "verifies", "DS_CSV"),
+            ("UR_COL_VALID", "records", "TC_COL_VALID"),
+            ("TS_IMPORT", "targets", "REQ_CSV_IMP"),
+            ("TV_LIMIT", "in_spec", "TS_IMPORT"),
+            ("TC_ROWS_1000", "checks", "TS_IMPORT"),
+            ("TC_ROWS_1000", "covers", "TV_LIMIT"),
+            ("TC_ROWS_1000", "verifies", "SP_CSV"),
+            ("ER_ROWS_1000", "records", "TC_ROWS_1000"),
+        ]:
+            self.assertEqual(rows[child][link], [parent])
+            self.assertIn(child, rows[parent][link + "_back"])
+
+    def test_incomplete_branches_and_unplanned_requirement(self):
+        # 正常な枝が残っていても、途中で止まっている別の枝を検出する。
+        with self.spec.open("a", encoding="utf-8") as spec:
+            spec.write("\n```{req} 追加要求\n:id: REQ_EXTRA\n```\n")
+            spec.write("\n```{spec} 追加仕様\n:id: SP_EXTRA\n:specifies: REQ_CSV_IMP\n```\n")
+        self.omit(self.spec, "IMP_CSV")
+        self.build_and_audit(
+            1, "REQ_EXTRA 適用表", "REQ_EXTRA 本流の接続先なし spec",
+            "SP_EXTRA 本流の接続先なし design", "DS_CSV 本流の接続先なし impl",
+        )
+        for nid in ("REQ_EXTRA", "SP_EXTRA", "DS_CSV"):
+            self.assert_table("本流の接続先", nid)
+
+    def test_no_test_specifications(self):
+        text = self.spec.read_text(encoding="utf-8").split("## 単体テスト仕様")[0]
+        self.spec.write_text(text, encoding="utf-8")
+        self.results.write_text("# 模擬テスト結果\n", encoding="utf-8")
+        self.build_and_audit(1, "REQ_CSV_IMP テスト仕様なし", "unit_spec", "external_spec")
+        self.assert_table("テスト仕様が一つもない要求", "REQ_CSV_IMP")
+
+    def test_missing_viewpoint(self):
+        self.omit(self.spec, "TV_STATE", "TC_RECOVER")
+        self.omit(self.results, "ER_RECOVER")
+        self.build_and_audit(1, "TS_IMPORT 必須観点の差分 不足 state")
+        self.assert_table("必須観点に不足", "TS_IMPORT")
+
+    def test_view_without_items(self):
+        self.omit(self.spec, "TC_RECOVER")
+        self.omit(self.results, "ER_RECOVER")
+        self.build_and_audit(1, "TV_STATE テスト項目なし", "TV_STATE 網羅項目 不足 recover")
+        self.assert_table("テスト項目がない観点", "TV_STATE")
+
+    def test_item_without_view(self):
+        self.change(self.spec, "TC_COL_VALID", ":covers: TV_DOMAIN\n", "")
+        self.build_and_audit(1, "TC_COL_VALID テスト観点に未所属", "TV_DOMAIN 網羅項目 不足 valid")
+        self.assert_table("観点に未所属", "TC_COL_VALID")
+
+    def test_cross_spec_and_multiple_views(self):
+        self.change(self.spec, "TC_COL_VALID", ":covers: TV_DOMAIN", ":covers: TV_LIMIT")
+        self.change(self.spec, "TC_ROWS_999", ":covers: TV_LIMIT", ":covers: TV_LIMIT, TV_STATE")
+        self.build_and_audit(1, "TC_COL_VALID 所属観点が不正", "TC_ROWS_999 所属観点が不正")
+        for nid in ("TC_COL_VALID", "TC_ROWS_999"):
+            self.assert_table("観点に未所属", nid)
+
+    def test_target_outside_requirement(self):
+        with self.spec.open("a", encoding="utf-8") as spec:
+            spec.write("\n```{req} 別の要求\n:id: REQ_OTHER\n```\n")
+        self.change(self.spec, "TC_COL_VALID", ":verifies: DS_CSV", ":verifies: REQ_OTHER")
+        self.build_and_audit(1, "TC_COL_VALID 検証対象が要求の本流にない")
+        self.assert_table("検証対象が要求の本流にない", "TC_COL_VALID")
+
+    def test_missing_boundary_case(self):
+        self.omit(self.spec, "TC_ROWS_1000")
+        self.omit(self.results, "ER_ROWS_1000")
+        self.build_and_audit(1, "TV_LIMIT 網羅項目 不足 at", builder="needs")
+
+    def test_missing_and_failed_results(self):
+        self.omit(self.results, "UR_COL_MISSING", "UR_COL_VALID")
+        self.change(self.results, "ER_ROWS_1000", "passed", "failed")
+        self.build_and_audit(
+            1, "TC_COL_VALID 結果なし", "TC_ROWS_1000 ER_ROWS_1000 実行結果 failed",
+            "UT_COLUMNS 未合格", "TS_IMPORT 未合格", "REQ_CSV_IMP 未完",
+        )
+        self.assert_table("テスト項目なし・結果なし・未合格", "UT_COLUMNS")
+        self.assert_table("テスト項目なし・結果なし・未合格", "TS_IMPORT")
+        self.assert_table("失敗または実行エラー", "TC_ROWS_1000")
+
+    def test_wrong_level_stale_skipped_and_duplicate_results(self):
+        self.change(self.results, "UR_COL_VALID", "TC_COL_VALID", "TC_RECOVER")
+        self.change(self.results, "ER_ROWS_999", "spec_rev: S3", "spec_rev: S2")
+        self.change(self.results, "ER_ROWS_1001", "passed", "skipped")
+        self.change(self.results, "ER_MISSING_COL", "TC_MISSING_COL", "TC_ROWS_1000")
+        self.build_and_audit(
+            1, "UR_COL_VALID TC_RECOVER の結果種別が不正", "TC_ROWS_999 対象の結果なし",
+            "TC_ROWS_1001 ER_ROWS_1001 実行結果 skipped", "TC_ROWS_1000 対象の結果が重複",
+        )
+        self.assert_table("親リンクや結果の種別が不正", "UR_COL_VALID")
+        self.assert_table("対象の結果がない", "TC_ROWS_999")

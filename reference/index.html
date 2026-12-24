@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sphinx-Needs テスト仕様管理ガイド — MATLAB/Simulink デスクトップツール向け</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --border: #dbe3ec;
+      --border-strong: #cbd5e1;
+
+      /* Calm primary & secondary accents */
+      --accent: #1b4d72;
+      --accent-soft: #edf5fb;
+      --accent-border: #bcd6ea;
+
+      --accent-2: #246854;
+      --accent-2-soft: #edf7f3;
+      --accent-2-border: #b5ddd0;
+
+      /* Layer 3 subtle warm tint & status tones */
+      --layer3-ink: #7c4a16;
+      --layer3-soft: #fdf6ec;
+      --layer3-border: #e8cfa9;
+
+      --warn-ink: #854d0e;
+      --warn-soft: #fefce8;
+      --warn-border: #e7d98b;
+
+      --code-bg: #f1f5f9;
+      --code-header: #e6edf5;
+      --code-text: #0f172a;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(27, 77, 114, 0.35);
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: #10324c;
+      text-decoration-color: currentColor;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 0.12em 0.38em;
+      border-radius: 4px;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, #163d5c 0%, #1f5a7a 60%, #246854 100%);
+      color: #ffffff;
+      padding: 2.5rem 1.25rem 2.25rem;
+      border-bottom: 4px solid #12314a;
+    }
+
+    .hero-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.8rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.6rem;
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      line-height: 1.3;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-lead {
+      margin: 0 0 1.2rem;
+      max-width: 52rem;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.98rem;
+      line-height: 1.7;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* Layout */
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 4rem;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* TOC */
+    .toc {
+      position: sticky;
+      top: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1rem;
+      box-shadow: var(--shadow);
+      font-size: 0.86rem;
+    }
+
+    .toc-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-light);
+      margin: 0 0 0.65rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.2rem;
+    }
+
+    .toc a {
+      display: flex;
+      gap: 0.45rem;
+      align-items: baseline;
+      padding: 0.32rem 0.45rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      text-decoration: none;
+      line-height: 1.45;
+    }
+
+    .toc a:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .toc .toc-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main {
+      min-width: 0;
+      display: grid;
+      gap: 1.75rem;
+    }
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem 2rem;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 1rem;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      margin: 0 0 1.1rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 2px solid var(--accent-soft);
+    }
+
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 2rem;
+      height: 2rem;
+      padding: 0 0.45rem;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .section h2 {
+      margin: 0;
+      font-size: 1.32rem;
+      line-height: 1.35;
+      color: var(--accent);
+    }
+
+    .section h3 {
+      margin: 1.65rem 0 0.65rem;
+      padding-left: 0.7rem;
+      border-left: 4px solid var(--accent-2);
+      font-size: 1.06rem;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .section h4 {
+      margin: 1.2rem 0 0.45rem;
+      font-size: 0.96rem;
+      color: var(--accent);
+    }
+
+    p {
+      margin: 0 0 0.95rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul, ol {
+      margin: 0 0 1rem;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.15rem;
+      margin: 1rem 0 1.25rem;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 0.35rem;
+      font-size: 0.96rem;
+    }
+
+    .callout-success {
+      border-color: var(--accent-2-border);
+      background: var(--accent-2-soft);
+    }
+
+    .callout-success .callout-title {
+      color: var(--accent-2);
+    }
+
+    .callout-warn {
+      border-color: var(--warn-border);
+      background: var(--warn-soft);
+    }
+
+    .callout-warn .callout-title {
+      color: var(--warn-ink);
+    }
+
+    /* Pillar / summary cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin: 1.1rem 0;
+    }
+
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+
+    .card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.05rem;
+    }
+
+    .card-accent {
+      border-top: 3px solid var(--accent);
+    }
+
+    .card-accent-2 {
+      border-top: 3px solid var(--accent-2);
+    }
+
+    .card-title {
+      margin: 0 0 0.45rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card p, .card ul {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    .card ul {
+      margin-top: 0.35rem;
+      padding-left: 1.15rem;
+    }
+
+    /* CSS-only Architecture Diagram */
+    .diagram {
+      margin: 1.25rem 0 1.4rem;
+      padding: 1.25rem;
+      background: #fafcff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .diagram-caption {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin: 0 0 1rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .diagram-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .diagram-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .diagram-zone-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 999px;
+      padding: 0.18rem 0.65rem;
+      align-self: flex-start;
+      margin-bottom: 0.75rem;
+    }
+
+    .diagram-zone-label.separate {
+      color: var(--text-muted);
+      background: #eef2f6;
+      border-color: var(--border-strong);
+    }
+
+    .layer-box {
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+    }
+
+    .layer-req {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .layer-spec {
+      background: var(--accent-2-soft);
+      border-color: var(--accent-2-border);
+    }
+
+    .layer-test {
+      background: var(--layer3-soft);
+      border-color: var(--layer3-border);
+    }
+
+    .layer-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .layer-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .layer-req .layer-name { color: var(--accent); }
+    .layer-spec .layer-name { color: var(--accent-2); }
+    .layer-test .layer-name { color: var(--layer3-ink); }
+
+    .layer-tag {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    .layer-desc {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .layer-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.42rem 0;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .arrow-shaft {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding-left: 1.25rem;
+      border-left: 2px dashed var(--border-strong);
+      height: 100%;
+      justify-content: space-between;
+    }
+
+    .side-box {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      padding: 0.85rem 1rem;
+    }
+
+    .side-box-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+      margin: 0 0 0.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .side-box p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    .side-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      background: #eef2f6;
+      color: var(--text-muted);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 1rem 0 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      min-width: 560px;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.68rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th {
+      background: #f1f5f9;
+      color: var(--text);
+      font-weight: 700;
+      border-bottom: 2px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fafcfd;
+    }
+
+    tr.row-highlight {
+      background: var(--accent-2-soft) !important;
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    /* Concept trio strip */
+    .trio {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin: 0.9rem 0 1.2rem;
+    }
+
+    .trio-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 0.95rem;
+      background: var(--surface-subtle);
+    }
+
+    .trio-label {
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .trio-term {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin: 0 0 0.3rem;
+    }
+
+    .trio-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin: 0 0 0.4rem;
+    }
+
+    .trio-ex {
+      font-size: 0.8rem;
+      color: var(--accent-2);
+      background: var(--accent-2-soft);
+      padding: 0.28rem 0.5rem;
+      border-radius: 4px;
+      margin: 0;
+    }
+
+    /* Code blocks */
+    .code-block {
+      margin: 1rem 0 1.35rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--code-bg);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.45rem 0.9rem;
+      background: var(--code-header);
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.82rem;
+    }
+
+    .code-file {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .code-role {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .code-block pre {
+      margin: 0;
+      padding: 0.95rem 1.05rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.6;
+      color: var(--code-text);
+      tab-size: 4;
+    }
+
+    .code-block pre code {
+      background: transparent;
+      padding: 0;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* File tree badge bar */
+    .file-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.75rem 0 1.1rem;
+    }
+
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      font-size: 0.82rem;
+    }
+
+    .file-pill code {
+      background: transparent;
+      padding: 0;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .file-pill span {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    /* Status chips */
+    .chip {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.12rem 0.48rem;
+      border-radius: 4px;
+      border: 1px solid transparent;
+    }
+
+    .chip-pass {
+      background: var(--accent-2-soft);
+      color: var(--accent-2);
+      border-color: var(--accent-2-border);
+    }
+
+    .chip-fail {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .chip-warn {
+      background: var(--warn-soft);
+      color: var(--warn-ink);
+      border-color: var(--warn-border);
+    }
+
+    .chip-neutral {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    /* Metrics formula list */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .metric-card {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 0.95rem;
+    }
+
+    .metric-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--accent);
+      margin: 0 0 0.35rem;
+    }
+
+    .metric-formula {
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.4rem 0.55rem;
+      margin: 0 0 0.4rem;
+      line-height: 1.5;
+    }
+
+    .metric-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* Step list */
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 0.9rem 0 1rem;
+      display: grid;
+      gap: 0.65rem;
+      counter-reset: step;
+    }
+
+    .steps li {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 1.8rem minmax(0, 1fr);
+      gap: 0.65rem;
+      align-items: start;
+      margin: 0;
+      padding: 0.65rem 0.85rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.65rem;
+      height: 1.65rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-top: 0.1rem;
+    }
+
+    /* Collapsible details (for compact standards reference) */
+    details.fold {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      margin: 1rem 0;
+      overflow: hidden;
+    }
+
+    details.fold summary {
+      cursor: pointer;
+      padding: 0.8rem 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: #f1f5f9;
+      font-size: 0.93rem;
+    }
+
+    details.fold summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.fold summary::after {
+      content: "開く ＋";
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 0.15rem 0.5rem;
+      flex-shrink: 0;
+    }
+
+    details.fold[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    details.fold[open] summary::after {
+      content: "閉じる −";
+    }
+
+    .fold-body {
+      padding: 1rem 1.1rem;
+      background: var(--surface);
+      font-size: 0.9rem;
+    }
+
+    .note-small {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1.25rem 2.5rem;
+      font-size: 0.82rem;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.25rem;
+        padding-top: 1.25rem;
+      }
+
+      .toc {
+        position: static;
+      }
+
+      .toc ol {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .hero {
+        padding: 1.85rem 1rem 1.65rem;
+      }
+
+      .layout {
+        padding: 1rem 0.85rem 3rem;
+      }
+
+      .section {
+        padding: 1.25rem 1.1rem;
+      }
+
+      .toc ol,
+      .card-grid,
+      .card-grid-2,
+      .trio,
+      .metric-grid,
+      .diagram-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .side-stack {
+        padding-left: 0;
+        padding-top: 1rem;
+        border-left: none;
+        border-top: 2px dashed var(--border-strong);
+      }
+
+      table {
+        font-size: 0.84rem;
+      }
+
+      th, td {
+        padding: 0.55rem 0.65rem;
+      }
+    }
+
+    /* Print */
+    @media print {
+      @page {
+        margin: 14mm;
+      }
+
+      body {
+        background: #ffffff;
+        color: #111827;
+        font-size: 10pt;
+        line-height: 1.55;
+      }
+
+      .hero {
+        background: #ffffff !important;
+        color: #111827 !important;
+        border-bottom: 2px solid #1b4d72;
+        padding: 0 0 0.8rem;
+      }
+
+      .hero-kicker {
+        color: #1b4d72;
+        border-color: #1b4d72;
+        background: transparent;
+      }
+
+      .hero-lead, .hero-meta {
+        color: #334155 !important;
+      }
+
+      .layout {
+        display: block;
+        padding: 0.8rem 0 0;
+        max-width: none;
+      }
+
+      .toc {
+        display: none;
+      }
+
+      .section {
+        box-shadow: none;
+        border: none;
+        border-bottom: 1px solid #cbd5e1;
+        border-radius: 0;
+        padding: 0.9rem 0;
+      }
+
+      .section:last-child {
+        border-bottom: none;
+      }
+
+      h2, h3, h4, .section-header, .code-header {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+
+      .callout, .card, .diagram, .trio-item, .metric-card, tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .table-wrap {
+        overflow: visible;
+        border: 1px solid #cbd5e1;
+      }
+
+      table {
+        min-width: 0;
+        font-size: 8.5pt;
+      }
+
+      .nowrap {
+        white-space: normal;
+      }
+
+      .code-block pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 8pt;
+      }
+
+      .diagram-grid {
+        grid-template-columns: 1.3fr 1fr;
+      }
+
+      a {
+        color: #1b4d72;
+        text-decoration: none;
+      }
+
+      footer {
+        padding-top: 0.8rem;
+        font-size: 8pt;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-kicker">実務ガイド・テンプレート集</div>
+      <h1>Sphinx-Needs でデスクトップツールのテスト仕様を管理する</h1>
+      <p class="hero-lead">
+        MATLAB/Simulink スクリプトなどのデスクトップツール開発で、仕様・設計を MyST（Markdown ベースの技術文書記法）と Sphinx-Needs（ドキュメント内の要件・テストを構造化管理する拡張）で扱うための実践ガイドです。
+        そのまま流用できる型定義・観点カタログ・網羅性チェックの仕組みをまとめています。
+      </p>
+      <div class="hero-meta">
+        <span>調査基準日: 2026-12-21</span>
+        <span>確認環境: Sphinx 8.2.3 / Sphinx-Needs 6.3.0 / MyST-Parser 4.0.1</span>
+        <span>単一HTML・印刷対応</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="目次">
+      <p class="toc-title">目次</p>
+      <ol>
+        <li><a href="#conclusion"><span class="toc-num">01</span><span>結論：先に型を固定する</span></a></li>
+        <li><a href="#architecture"><span class="toc-num">02</span><span>全体像：3層と結果の分離</span></a></li>
+        <li><a href="#viewpoints"><span class="toc-num">03</span><span>テスト観点の決め方</span></a></li>
+        <li><a href="#templates"><span class="toc-num">04</span><span>コピペ用テンプレート</span></a></li>
+        <li><a href="#coverage"><span class="toc-num">05</span><span>網羅性チェックと運用</span></a></li>
+        <li><a href="#done"><span class="toc-num">06</span><span>完了の定義と指標</span></a></li>
+        <li><a href="#reference"><span class="toc-num">07</span><span>参考：出典と規格対応</span></a></li>
+      </ol>
+    </nav>
+
+    <main class="main">
+
+      <!-- Section 1 -->
+      <section class="section" id="conclusion">
+        <div class="section-header">
+          <span class="section-num">01</span>
+          <h2>結論：定番テンプレートはないので、自分たちで型を固定するのが早い</h2>
+        </div>
+
+        <div class="callout">
+          <p class="callout-title">調査の結論</p>
+          <p>
+            公開ドキュメント・公式デモ・GitHub 上の実装を調べた範囲では、<strong>複数の独立したプロジェクトが共通で採用している「定番の Sphinx-Needs テスト仕様書テンプレート一式」は確認できませんでした。</strong>
+            参考になる部品や設定例はありますが、プロジェクトごとに型の名前・リンク先・本文の欄がばらばらです。
+          </p>
+        </div>
+
+        <p>
+          つまり、「どこかにある理想のひな形」を探し続けるより、<strong>チームの運用に合う最小の型を最初に固定してしまう</strong>のが一番早く、手戻りも少なくなります。
+          MATLAB/Simulink スクリプトのようなデスクトップツール開発では、重い安全規格の帳票を丸ごと持ち込む必要はありません。次の 3 点を押さえるだけで、Excel 管理の弱点（リンク切れ・観点漏れ・古い結果の上書き）を解消できます。
+        </p>
+
+        <div class="card-grid">
+          <div class="card card-accent">
+            <p class="card-title">1. 3層構造＋結果は別管理</p>
+            <p>「要求／設計 → テスト目標 → テストケース」の 3 層で仕様を書き、実行結果（合否）はツール版・環境ごとに別ファイルで管理します。</p>
+          </div>
+          <div class="card card-accent-2">
+            <p class="card-title">2. 観点カタログ＋適用表</p>
+            <p>確認したい切り口（観点）を語彙として固定し、要求ごとに「どの観点のどの項目が必須か」を適用表で先に決めます。</p>
+          </div>
+          <div class="card card-accent">
+            <p class="card-title">3. 予定と実績の差分チェック</p>
+            <p>「テストが 1 件あるか」だけでなく、予定した観点・項目の集合と実際のケース集合を突き合わせ、1 件の抜けも機械的に見つけます。</p>
+          </div>
+        </div>
+
+        <p class="note-small">
+          ※ 本ガイドは公開資料の調査事実をベースに、デスクトップツール実務でそのまま使えるよう構成した設計ガイドです。公開事例の事実と、本ガイド独自の推奨・テンプレート案を分けて記述しています。
+        </p>
+      </section>
+
+      <!-- Section 2 -->
+      <section class="section" id="architecture">
+        <div class="section-header">
+          <span class="section-num">02</span>
+          <h2>全体像：3層構造と「実行結果の別管理」</h2>
+        </div>
+
+        <p>
+          Sphinx-Needs では、文書中の要求やテストの 1 項目を <strong>need（ニード）</strong> と呼ぶブロックで管理します。
+          テスト仕様は、要求や設計に直接テストケースをぶら下げるのではなく、間に<strong>「テスト目標（何をどこまで確認できれば十分か）」</strong>を挟む 3 層構造にします。
+        </p>
+
+        <div class="diagram" role="region" aria-label="テスト仕様の3層構造と別管理データの全体図">
+          <div class="diagram-caption">
+            <span>Sphinx-Needs テスト仕様の全体像</span>
+            <span>矢印は need のリンク記述方向（子 → 親）</span>
+          </div>
+
+          <div class="diagram-grid">
+            <div class="diagram-col">
+              <span class="diagram-zone-label">ドキュメント側（仕様の正本・Git 管理）</span>
+
+              <div class="layer-box layer-req">
+                <div class="layer-head">
+                  <span class="layer-name">第1層：要求 ／ 設計</span>
+                  <span class="layer-tag">req / spec（REQ_...）</span>
+                </div>
+                <p class="layer-desc">ツールが満たすべき機能・制約・仕様。テストの対象になる親ブロック。</p>
+              </div>
+
+              <div class="layer-arrow">
+                <span class="arrow-shaft">↑</span>
+                <span><code>:targets:</code> で親を参照（逆リンク <code>targets_back</code> で集計）</span>
+              </div>
+
+              <div class="layer-box layer-spec">
+                <div class="layer-head">
+                  <span class="layer-name">第2層：テスト目標</span>
+                  <span class="layer-tag">test_spec（TS_...）</span>
+                </div>
+                <p class="layer-desc">
+                  「どの観点（<code>viewpoint</code>）を、どの技法（<code>technique</code>）で検証するか」と終了条件をまとめる中間層。
+                </p>
+              </div>
+
+              <div class="layer-arrow">
+                <span class="arrow-shaft">↑</span>
+                <span><code>:checks:</code> で目標を参照（逆リンク <code>checks_back</code> で集計）</span>
+              </div>
+
+              <div class="layer-box layer-test">
+                <div class="layer-head">
+                  <span class="layer-name">第3層：テストケース</span>
+                  <span class="layer-tag">test（TC_...）</span>
+                </div>
+                <p class="layer-desc">
+                  具体的な確認項目（<code>item</code>）と、前提・入力・手順・期待結果・合否基準の 6 欄を記述する実行単位。
+                </p>
+              </div>
+            </div>
+
+            <div class="side-stack">
+              <div>
+                <span class="diagram-zone-label separate">仕様の本文とは別管理</span>
+                <div class="side-box">
+                  <p class="side-box-title">
+                    <span>観点カタログと適用表</span>
+                    <span class="side-badge">audit_cases.py</span>
+                  </p>
+                  <p>
+                    使える観点の一覧（<code>VIEWS</code>）と、要求ごとに必須の観点・網羅項目を定義する適用表（<code>PLAN</code>）。
+                    仕様（<code>index.md</code>）と照合し、観点漏れや項目の欠落を自動検出します。
+                  </p>
+                </div>
+              </div>
+
+              <div class="side-box">
+                <p class="side-box-title">
+                  <span>実行結果・証跡</span>
+                  <span class="side-badge">run.json / JUnit XML</span>
+                </p>
+                <p>
+                  「どのツール版・仕様版・MATLAB 環境・実行回で、どの <code>TC_...</code> が合格したか」を記録。
+                  実行のたびに変わる情報なので、テストケースの <code>status</code> 欄には上書きしません。
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>この構造で守るべき 3 つのルール</h3>
+        <ul>
+          <li><strong>テスト目標は「束ねる単位」として使う：</strong> 複数の具体的な確認値（例：上限 999 行・1,000 行・1,001 行）を 1 つの目標にまとめます。テストケースを 1 対 1 で言い換えただけの目標は増やしません。</li>
+          <li><strong>リンクは子から親へ 1 方向に書く：</strong> 親（要求）側にケース ID を並べて書くと、テストを追加するたびに要求文書まで書き換えることになり差分が汚れます。子から親へリンクし、逆引き（<code>targets_back</code> / <code>checks_back</code>）は Sphinx-Needs に任せます。</li>
+          <li><strong>設計要素（<code>spec</code>）を直接テストするなら型を明示する：</strong> 内部設計の仕様を直接検証する場合は <code>spec</code> 型を追加し、スキーマ検証（書式ルール自動チェック）の親型リストと適用表を同時に拡張します。</li>
+        </ul>
+      </section>
+
+      <!-- Section 3 -->
+      <section class="section" id="viewpoints">
+        <div class="section-header">
+          <span class="section-num">03</span>
+          <h2>テスト観点の決め方：カタログ・適用表・技法の違い</h2>
+        </div>
+
+        <p>
+          テスト設計で「観点が抜けた」「タグがばらばらで集計できない」という問題は、<strong>観点・技法・網羅項目</strong>の 3 つが混ざることで起きます。最初に言葉の役割を分けます。
+        </p>
+
+        <div class="trio">
+          <div class="trio-item">
+            <div class="trio-label">viewpoint</div>
+            <p class="trio-term">テスト観点</p>
+            <p class="trio-desc">何を見落としたくないか（確認の切り口）。</p>
+            <p class="trio-ex">例：CSV 最大行数の境界（<code>boundary</code>）</p>
+          </div>
+          <div class="trio-item">
+            <div class="trio-label">technique</div>
+            <p class="trio-term">導出技法</p>
+            <p class="trio-desc">どうやってテストケースを導き出すか（設計手法）。</p>
+            <p class="trio-ex">例：境界値分析（<code>boundary_value</code>）</p>
+          </div>
+          <div class="trio-item">
+            <div class="trio-label">item</div>
+            <p class="trio-term">網羅項目</p>
+            <p class="trio-desc">具体的に何を押さえればテスト設計が終わるか。</p>
+            <p class="trio-ex">例：直前 999・一致 1,000・直後 1,001</p>
+          </div>
+        </div>
+
+        <h3>観点カタログ（7つの主観点）</h3>
+        <p>
+          テスト目標（<code>test_spec</code>）に付ける主観点（<code>viewpoint</code>）は、次の 7 つの語彙から選びます。
+          ※「同値クラス」は同じ振る舞いをする入力のまとまり、「境界値分析」はその境目の値を重点的に調べる技法のことです。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>主観点（ID）</th>
+                <th>要求レビュー時の問い</th>
+                <th>終了を判定できる項目の例</th>
+                <th>MATLAB/Simulink ツールでの例</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="nowrap"><code>domain</code></td>
+                <td>有効範囲・無効範囲で応答が変わるか？</td>
+                <td>有効な各同値クラス、予約値、範囲外、欠損。（正常／異常は入力クラスの属性として扱う）</td>
+                <td>対応する <code>.slx</code>／<code>.csv</code> 形式、空ファイル、未対応データ型の入力</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><code>boundary</code></td>
+                <td>件数・値・長さ・時刻に切替点があるか？</td>
+                <td>最小刻みを定めた直前・一致・直後。上下限があれば両端を分ける。</td>
+                <td>CSV 上限 1,000 行の 999／1,000／1,001 行、信号名の最大文字数</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><code>state</code></td>
+                <td>履歴や操作順に依存して挙動が変わるか？</td>
+                <td>許可遷移、禁止遷移、復帰。（状態遷移表の行 ID などを使う）</td>
+                <td>未読込 → 読込済 → エラー中断 → 再読込で正常状態に復帰するか</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><code>interaction</code></td>
+                <td>複数条件や設定の組合せで挙動が変わるか？</td>
+                <td>決定表の対象列、または組合せ強度と制約を定めた組集合。</td>
+                <td>「上書きモード × 参照モデルあり × 読取専用ファイル」の組合せ</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><code>fault_response</code></td>
+                <td>異常検出後に保護・安全な中断が必要か？</td>
+                <td>故障・エラー種別ごとの検出、保護動作（原状維持など）、解除条件。</td>
+                <td>必須列欠落 CSV を渡したとき既存 <code>.sldd</code> を壊さず中止しエラー通知</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><code>timing</code></td>
+                <td>処理時間の上限・タイムアウト・周期を保証するか？</td>
+                <td>起点・終点、負荷条件、最大遅延、許容差。論理の単体確認と実測を分ける。</td>
+                <td>1 万信号モデル処理の上限時間、外部プロセス待機のタイムアウト</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><code>security_behavior</code></td>
+                <td>許可・拒否や外部入力の安全な扱いが必要か？</td>
+                <td>許可・拒否、入力破損、権限外操作などの要求別シナリオ。</td>
+                <td>出力先パスへのパストラバーサル拒否、未許可スクリプト実行の抑止</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="note-small">
+          補足：「不正な形式の入力を受けたときにキャッシュを更新しない」のように複数軸にまたがるケースでは、テスト目標ごとに主観点を 1 つに絞り、入力の妥当性やエラー種別は本文（<code>pre</code>／<code>stimulus</code>）に明記します。
+        </p>
+
+        <h3>要求ごとに必須観点を決める「適用表」の考え方</h3>
+        <p>
+          観点の管理方法にはいくつか選択肢がありますが、<strong>「語彙カタログで入力値を制約しつつ、要求ごとの必須集合を適用表（<code>PLAN</code>）で別に持つ」</strong>方式が最も確実に漏れを防げます。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>管理方式</th>
+                <th>特徴・利点</th>
+                <th>弱点（なぜ単独では不十分か）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="nowrap">観点ごとに need を作る</td>
+                <td>観点自体の版や責任者を独立管理できる。</td>
+                <td>小〜中規模ではリンク数が増えすぎ、「要求ごとの充足」が直感的に追いにくい。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">自由タグ（<code>:tags:</code>）</td>
+                <td>横断検索やフィルタに便利。</td>
+                <td>表記揺れやレベルの混在が起きやすく、「誰も付けなかった観点」の漏れに気づけない。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">列挙値（enum）だけ</td>
+                <td>スキーマ検証で誤記や未指定を防げる。</td>
+                <td>有効な値を 1 つ書けば通るため、「<code>boundary</code> の他に <code>state</code> も必要」という抜けを防げない。</td>
+              </tr>
+              <tr class="row-highlight">
+                <td class="nowrap"><strong>カタログ＋要求別の適用表（推奨）</strong></td>
+                <td>語彙の正本と「この要求に何が必要か」の判断を分離でき、予定と実績の差集合を自動計算できる。</td>
+                <td>要求レビュー時に適用表自体をレビューする手間はかかる（ただし設計漏れ防止に直結する）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-success">
+          <p class="callout-title">要求レビューで先に決める手順</p>
+          <p>
+            要求に ID を付けたら、ケースを書き始める前に上の 7 観点を一巡します。
+            採用した観点には有限個の網羅項目（例：<code>before</code>, <code>at</code>, <code>after</code>）を割り当て、<strong>対象外にした観点には「理由」と「判断者」を残します</strong>。
+            「まだ考えていない（未判断）」を「対象外」に混ぜないのがポイントです。
+          </p>
+        </div>
+
+        <h3>テスト目標（<code>test_spec</code>）を分ける単位</h3>
+        <p>
+          「同じ対象要求・同じ検証レベル・同じ実行環境・同じ主観点・同じ終了条件」でまとめてレビューできる範囲を 1 つのテスト目標にします。
+          入力値が増えるたびに目標を増やすのではなく、目標配下のテストケースを増やします。
+          逆に、同じ観点でも「単体関数テスト」と「Simulink モデル結合テスト」で終了条件が違うなら、目標を分けてキーに環境・レベルを加えます。
+        </p>
+      </section>
+
+      <!-- Section 4 -->
+      <section class="section" id="templates">
+        <div class="section-header">
+          <span class="section-num">04</span>
+          <h2>コピペできるテンプレート（MATLAB/Simulink ツール例）</h2>
+        </div>
+
+        <p>
+          ここからは、そのままコピーして動かせる最小構成です。
+          架空の題材として、<strong>「信号定義 CSV（上限 1,000 行）を Simulink データディクショナリ（<code>.sldd</code>）へ取り込む MATLAB スクリプト」</strong>を使います。
+          入力ファイルの境界値（<code>boundary</code>）、不正ファイル時の安全な中断（<code>fault_response</code>）、エラー後の状態復帰（<code>state</code>）の 3 観点を 1 要求に配置しています。
+        </p>
+
+        <div class="file-pills" aria-label="構成ファイル一覧">
+          <div class="file-pill"><code>conf.py</code><span>型・リンク・スキーマ検証</span></div>
+          <div class="file-pill"><code>audit_cases.py</code><span>観点カタログ・適用表・差分抽出</span></div>
+          <div class="file-pill"><code>_templates/case.need</code><span>テストケース本文の 6 欄</span></div>
+          <div class="file-pill"><code>index.md</code><span>要求・目標・ケースと抽出表</span></div>
+          <div class="file-pill"><code>run.json</code><span>実行結果（任意・別管理）</span></div>
+        </div>
+
+        <p class="note-small">
+          ※ 設定・スキーマ・フィルタ関数の構文は Sphinx 8.2.3 / Sphinx-Needs 6.3.0 / MyST-Parser 4.0.1 の検証済み構成をベースに、MATLAB/Simulink ツール向けに題材を置き換えています。既存の <code>conf.py</code> に組み込む場合は、既存の型やリンク設定を残したまま統合してください。
+        </p>
+
+        <h3>4.1 <code>conf.py</code> — 型・必須欄・列挙値・リンク先を自動チェック</h3>
+        <p>
+          Sphinx-Needs のスキーマ検証（<code>needs_schema_definitions</code>）を使うと、必須項目の書き忘れ、観点の誤字、親の型の間違い（例：ケースから要求へ直接リンクしてしまうミス）をビルド時にエラーで止められます。
+        </p>
+
+        <figure class="code-block">
+          <figcaption class="code-header">
+            <span class="code-file">conf.py</span>
+            <span class="code-role">Python / Sphinx-Needs 6.3.0 設定</span>
+          </figcaption>
+          <pre><code>import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from audit_cases import VIEWS, METHODS
+
+project = "信号定義CSVインポート機能 テスト仕様"
+language = "ja"
+extensions = ["myst_parser", "sphinx_needs"]
+exclude_patterns = ["_build"]
+needs_template_folder = "_templates"
+needs_build_json = True
+needs_id_required = True
+
+needs_types = [
+    dict(directive=k, title=t, prefix=p, color=c, style="node")
+    for k, t, p, c in [
+        ("req", "要求", "REQ_", "#DCEFFD"),
+        ("test_spec", "テスト目標", "TS_", "#E6F1DE"),
+        ("test", "テストケース", "TC_", "#F8EBDD"),
+    ]
+]
+
+case_fields = ["item", "pre", "stimulus", "steps", "expected", "criterion"]
+needs_extra_options = ["viewpoint", "technique", *case_fields]
+needs_extra_links = [
+    dict(option="targets", incoming="テスト目標", outgoing="対象要求"),
+    dict(option="checks", incoming="ケース", outgoing="対象目標"),
+]
+
+
+def rule(kind, link, parent, fields):
+    return {
+        "id": "check-" + kind,
+        "severity": "violation",
+        "message": "項目の値、親の型、リンク数を確認してください",
+        "select": {"properties": {"type": {"const": kind}}},
+        "validate": {
+            "local": {
+                "required": [link, *fields],
+                "properties": {link: {"minItems": 1, "maxItems": 1}, **fields},
+            },
+            "network": {
+                link: {"items": {"local": {"properties": {"type": {"const": parent}}}}}
+            },
+        },
+    }
+
+
+needs_schema_definitions = {
+    "schemas": [
+        rule(
+            "test_spec",
+            "targets",
+            "req",
+            {
+                "viewpoint": {"enum": list(VIEWS)},
+                "technique": {"enum": METHODS},
+            },
+        ),
+        rule(
+            "test",
+            "checks",
+            "test_spec",
+            {k: {"minLength": 1} for k in case_fields},
+        ),
+    ]
+}</code></pre>
+        </figure>
+
+        <p class="note-small">
+          補足：実案件で「状態遷移と境界値分析を併用する」など複数技法を使いたい場合は、<code>technique</code> を複数選択できる形にするか、網羅項目ごとに導出理由を記載する運用に拡張してください。
+        </p>
+
+        <h3>4.2 <code>audit_cases.py</code> — 観点カタログ・適用表・網羅性チェック処理</h3>
+        <p>
+          観点の語彙（<code>VIEWS</code>）と要求ごとの必須計画（<code>PLAN</code>）を 1 か所にまとめ、HTML の抽出表（<code>needtable</code>）と CI（自動検査）の判定で同じロジックを共用します。
+          <code>PLAN</code> に載っていない要求が増えた場合はビルド時に例外で止まるため、評価漏れを防げます。
+        </p>
+
+        <figure class="code-block">
+          <figcaption class="code-header">
+            <span class="code-file">audit_cases.py</span>
+            <span class="code-role">Python / 適用表・フィルタ関数・CI検査</span>
+          </figcaption>
+          <pre><code>import json
+from pathlib import Path
+
+# 観点カタログ（語彙の正本）
+VIEWS = {
+    "domain": "有効・無効の入力区分による応答差",
+    "boundary": "判定が切り替わるしきい値とその前後",
+    "state": "履歴や操作順による状態遷移と復帰",
+    "interaction": "複数条件や設定の組合せ",
+    "fault_response": "異常検出時の保護・安全中断・縮退",
+    "timing": "処理時間・期限・タイムアウトの挙動",
+    "security_behavior": "許可・拒否や外部入力の安全な扱い",
+}
+
+METHODS = [
+    "equivalence_partition",
+    "boundary_value",
+    "state_transition",
+    "decision_table",
+    "error_guessing",
+]
+
+# 要求レビュー時に確定する適用表（ケース一覧から逆算しない）
+PLAN = {
+    "REQ_CSV_IMP": {
+        "boundary": {"before", "at", "after"},
+        "fault_response": {"missing_col"},
+        "state": {"recover"},
+    }
+}
+
+# 今回の判定対象とする実行スコープ（版・環境が違えば結果は無効扱い）
+SCOPE = {
+    "tool_ver": "v1.4.0",
+    "spec_rev": "S3",
+    "env": "MATLAB-R2024b-Win11",
+    "run": "R12",
+}
+
+
+def outcomes():
+    path = Path(__file__).with_name("run.json")
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data["results"] if data["scope"] == SCOPE else {}
+
+
+def find(needs, results, **kwargs):
+    mode = kwargs["arg1"]
+    rows = {n["id"]: n for n in needs if n.get("is_need", True)}
+    reqs = {i for i, n in rows.items() if n["type"] == "req"}
+    if reqs != set(PLAN):
+        raise ValueError(f"適用表と要求の差分 {reqs ^ set(PLAN)}")
+    run = outcomes()
+    for rid, plan in PLAN.items():
+        if not plan or set(plan) - VIEWS.keys() or not all(plan.values()):
+            raise ValueError(f"適用表が未確定 {rid}")
+        specs = [
+            n
+            for n in rows.values()
+            if n["type"] == "test_spec" and rid in n["targets"]
+        ]
+        views = [s["viewpoint"] for s in specs]
+        bad_views = set(views) != set(plan) or len(views) != len(set(views))
+        gap = bad_views
+        cases = []
+        for s in specs:
+            group = [
+                n
+                for n in rows.values()
+                if n["type"] == "test" and s["id"] in n["checks"]
+            ]
+            items = [c["item"] for c in group]
+            mismatch = set(items) != plan.get(s["viewpoint"], set()) or len(
+                items
+            ) != len(set(items))
+            if mode == "items" and mismatch:
+                results.append(s)
+            gap |= mismatch
+            cases.extend(group)
+        if mode == "views" and bad_views:
+            results.append(rows[rid])
+        if mode == "open" and (gap or any(run.get(c["id"]) != "passed" for c in cases)):
+            results.append(rows[rid])
+        for c in cases:
+            result = run.get(c["id"])
+            if mode == "unknown" and result not in ("passed", "failed", "error"):
+                results.append(c)
+            if mode == "failed" and result in ("failed", "error"):
+                results.append(c)
+
+
+if __name__ == "__main__":
+    doc = json.loads(Path("_build/html/needs.json").read_text(encoding="utf-8"))
+    records = doc["versions"][doc["current_version"]]["needs"]
+    pending = []
+    find(records.values(), pending, arg1="open")
+    if pending:
+        raise SystemExit("未完 " + ", ".join(n["id"] for n in pending))</code></pre>
+        </figure>
+
+        <h3>4.3 <code>_templates/case.need</code> — テストケース本文の 6 欄テンプレート</h3>
+        <p>
+          テストケースの本文は、<strong>「目的・前提／環境・入力／条件・手順・期待結果・合否基準」の 6 欄</strong>に統一します。
+          「入力」と「手順」を分け、「期待結果」と「合否基準（何を測り、どう一致すれば合格か）」を分けることで、誰が読んでも同じ判断ができます。
+          各オプション値から自動展開されるため、本文に同じ内容を二重入力する必要はありません。
+        </p>
+
+        <figure class="code-block">
+          <figcaption class="code-header">
+            <span class="code-file">_templates/case.need</span>
+            <span class="code-role">Jinja テンプレート / ケース本文の自動展開</span>
+          </figcaption>
+          <pre><code>**目的**　{{ title }}
+
+**前提・環境**　{{ pre }}
+
+**入力・条件**　{{ stimulus }}
+
+**手順**　{{ steps }}
+
+**期待結果**　{{ expected }}
+
+**合否基準**　{{ criterion }}</code></pre>
+        </figure>
+
+        <h3>4.4 <code>index.md</code> — 要求・目標・ケースの記述例と 7 つの抽出表</h3>
+        <p>
+          共通の実行条件（ツール版・MATLAB バージョン・初期化手順）はページの冒頭にまとめて書き、各ケースには差分だけを書きます。
+          後半の 7 つの <code>needtable</code>（条件に合う need を自動で表にする記法）が、レビュー用の網羅性ダッシュボードになります。
+        </p>
+
+        <figure class="code-block">
+          <figcaption class="code-header">
+            <span class="code-file">index.md</span>
+            <span class="code-role">MyST Markdown / テスト仕様本体＋抽出表</span>
+          </figcaption>
+          <pre><code># 信号定義CSVインポート機能
+
+共通条件：ツール版 v1.4.0、仕様版 S3、環境 MATLAB R2024b（Windows 11）。
+各ケースはテスト用の一時フォルダへ基準 `.sldd` をコピーして単独実行する。
+前提ファイルの配置に失敗した場合は中止し、一時フォルダを再作成してやり直す。
+
+```{req} 信号定義CSV（上限1,000行）をデータディクショナリへ取り込む
+:id: REQ_CSV_IMP
+
+インポート関数 `importSignalCsv(csvPath, slddPath)` は、ヘッダ行を除く
+データ行が 1,000 行以下の有効な CSV を `.sldd` へ反映し、反映件数を返す。
+1,001 行以上または必須列（Name, DataType, Unit）が欠落した CSV は
+`.sldd` を変更せずに中断し、エラー ID を返す。エラー後も次回実行へ影響を残さない。
+```
+
+```{test_spec} データ行数の上限境界（直前・一致・直後）を識別する
+:id: TS_LIMIT
+:targets: REQ_CSV_IMP
+:viewpoint: boundary
+:technique: boundary_value
+
+ヘッダを除いたデータ行数が 999・1,000・1,001 行の 3 点で受理／拒否の切替を確認する。
+```
+
+```{test_spec} 必須列欠落の不正CSVで既存データを壊さず中断する
+:id: TS_FAULT
+:targets: REQ_CSV_IMP
+:viewpoint: fault_response
+:technique: equivalence_partition
+
+必須列が欠けた CSV を渡したときにエラーを返し、対象 `.sldd` が変更されないことを確認する。
+```
+
+```{test_spec} エラー中断後に正常CSVで再インポートし復帰できる
+:id: TS_STATE
+:targets: REQ_CSV_IMP
+:viewpoint: state
+:technique: state_transition
+
+異常終了時にセッションロックや一時キャッシュが残留せず、次の正常実行が成功することを確認する。
+```
+
+```{test} 上限直前（999行）のCSVを正常に取り込む
+:id: TC_ROWS_999
+:checks: TS_LIMIT
+:item: before
+:template: case
+:pre: 共通条件で空の基準 `.sldd` を用意
+:stimulus: 必須3列を満たすデータ999行の CSV を指定
+:steps: `importSignalCsv` を実行し戻り値と `.sldd` 内の定義件数を取得
+:expected: エラーなしで終了し、戻り値と `.sldd` 内件数がともに 999
+:criterion: 戻り値・`.sldd` 内件数が期待値と完全一致し、保存可能であること
+```
+
+```{test} 上限ちょうど（1,000行）のCSVを正常に取り込む
+:id: TC_ROWS_1000
+:checks: TS_LIMIT
+:item: at
+:template: case
+:pre: 共通条件で空の基準 `.sldd` を用意
+:stimulus: 必須3列を満たすデータ1,000行の CSV を指定
+:steps: `importSignalCsv` を実行し戻り値と `.sldd` 内の定義件数を取得
+:expected: エラーなしで終了し、戻り値と `.sldd` 内件数がともに 1,000
+:criterion: 戻り値・`.sldd` 内件数が期待値と完全一致し、保存可能であること
+```
+
+```{test} 上限超過（1,001行）のCSVを拒否し反映しない
+:id: TC_ROWS_1001
+:checks: TS_LIMIT
+:item: after
+:template: case
+:pre: 共通条件で既存定義 5 件を含む基準 `.sldd` を用意
+:stimulus: 必須3列を満たすデータ1,001行の CSV を指定
+:steps: `importSignalCsv` を実行し例外 ID と実行後の `.sldd` 内容を比較
+:expected: 例外 `Tool:CsvRowLimitExceeded` を送出し、`.sldd` は既存 5 件のまま不変
+:criterion: 例外 ID が一致し、実行前後で `.sldd` のエントリ集合に差分がないこと
+```
+
+```{test} 必須列 Unit 欠落のCSVで原状を維持して中断する
+:id: TC_MISSING_COL
+:checks: TS_FAULT
+:item: missing_col
+:template: case
+:pre: 共通条件で既存定義 5 件を含む基準 `.sldd` を用意
+:stimulus: `Unit` 列を欠いたデータ 10 行の CSV を指定
+:steps: `importSignalCsv` を実行し例外 ID と実行後の `.sldd` 内容を比較
+:expected: 例外 `Tool:CsvMissingColumn` を送出し、`.sldd` は既存 5 件のまま不変
+:criterion: 例外 ID が一致し、実行前後で `.sldd` のエントリ集合に差分がないこと
+```
+
+```{test} エラー中断の直後に正常CSVを取り込んで復帰する
+:id: TC_RECOVER
+:checks: TS_STATE
+:item: recover
+:template: case
+:pre: 共通条件で既存定義 5 件の `.sldd` に対し、`TC_MISSING_COL` 相当の異常実行を1回行う
+:stimulus: 同一 MATLAB セッションのまま、正常なデータ 3 行の CSV を指定
+:steps: 再度 `importSignalCsv` を実行し戻り値と `.sldd` 内の定義を確認
+:expected: ロックエラー等が出ず正常終了し、3 件が反映される（計 8 件）
+:criterion: エラーなしで終了し、追加 3 件と既存 5 件がすべて `.sldd` に存在すること
+```
+
+## 目標が一つもない要求
+
+```{needtable}
+:filter: type == "req" and not targets_back
+:columns: id;title
+```
+
+## 必須観点の不足・余分・重複がある要求
+
+```{needtable}
+:filter-func: audit_cases.find(views)
+:columns: id;title;targets_back
+```
+
+## ケースが一つもない目標
+
+```{needtable}
+:filter: type == "test_spec" and not checks_back
+:columns: id;title;viewpoint
+```
+
+## 網羅項目の不足・余分・重複がある目標
+
+```{needtable}
+:filter-func: audit_cases.find(items)
+:columns: id;targets;viewpoint;checks_back
+```
+
+## 未実行または有効な結果なし
+
+```{needtable}
+:filter-func: audit_cases.find(unknown)
+:columns: id;checks;item
+```
+
+## 失敗または実行エラー
+
+```{needtable}
+:filter-func: audit_cases.find(failed)
+:columns: id;checks;item
+```
+
+## 設計または実行が未完の要求
+
+```{needtable}
+:filter-func: audit_cases.find(open)
+:columns: id;title
+```</code></pre>
+        </figure>
+      </section>
+
+      <!-- Section 5 -->
+      <section class="section" id="coverage">
+        <div class="section-header">
+          <span class="section-num">05</span>
+          <h2>網羅性チェック：漏れを機械的にあぶり出す</h2>
+        </div>
+
+        <p>
+          よくある失敗は「要求にテストが 1 件でもリンクされていれば OK」と判定してしまうことです。
+          例えば 999 行と 1,001 行のテストがあっても、1,000 行ちょうどが抜けていれば境界の検証は未完です。
+          上の <code>index.md</code> では、7 つの抽出表を組み合わせて<strong>「ゼロ件」と「一部だけ抜けた状態」の両方</strong>を機械的にあぶり出します。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>抽出表（切り口）</th>
+                <th>仕組み</th>
+                <th>何が見つかるか</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="nowrap">目標が一つもない要求</td>
+                <td><code>not targets_back</code></td>
+                <td>テスト目標が 0 件の要求（手つかずの要求）。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">必須観点の不一致がある要求</td>
+                <td><code>audit_cases.find(views)</code></td>
+                <td>適用表に対して、観点の不足・余分・重複がある要求。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">ケースが一つもない目標</td>
+                <td><code>not checks_back</code></td>
+                <td>配下のテストケースが 0 件のテスト目標。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">網羅項目の不一致がある目標</td>
+                <td><code>audit_cases.find(items)</code></td>
+                <td>予定項目の一部抜け（例：<code>at</code> 欠落）や重複がある目標。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">未実行・有効な結果なし</td>
+                <td><code>audit_cases.find(unknown)</code></td>
+                <td>結果がない、<code>skipped</code>、または版・環境が不一致のケース。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">失敗・実行エラー</td>
+                <td><code>audit_cases.find(failed)</code></td>
+                <td><code>failed</code> または <code>error</code> が記録されたケース。</td>
+              </tr>
+              <tr>
+                <td class="nowrap">設計または実行が未完の要求</td>
+                <td><code>audit_cases.find(open)</code></td>
+                <td>設計漏れまたは未合格ケースが 1 つでも残っている要求。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note-small">※ 同じ 1 件の欠落が複数の切り口に現れることがあるため、7 つの表の行数を単純合算しないでください。</p>
+
+        <h3>ビルドと CI 判定の実行</h3>
+        <p>
+          4 ファイルを置いたディレクトリで次のコマンドを実行します。<code>&amp;&amp;</code> でつなぐのは、Sphinx ビルドに失敗したときに古い <code>needs.json</code> で誤って合格判定するのを防ぐためです。
+        </p>
+
+        <figure class="code-block">
+          <figcaption class="code-header">
+            <span class="code-file">ビルド＆チェックコマンド</span>
+            <span class="code-role">Shell</span>
+          </figcaption>
+          <pre><code>python -m sphinx -E -a -W -b html . _build/html &amp;&amp; python audit_cases.py</code></pre>
+        </figure>
+
+        <ul>
+          <li><strong>設計レビュー段階：</strong> 前半の Sphinx ビルドだけ実行し、<code>_build/html/index.html</code> の抽出表を確認します（表に行が出てもビルド自体は止まりません）。</li>
+          <li><strong>初回実行の正常動作：</strong> まだ <code>run.json</code> がないため、前半は成功し、後半の <code>audit_cases.py</code> が「未完 REQ_CSV_IMP」で終了コード 1 を返すのが正しい挙動です。</li>
+          <li><strong>全件合格の動作確認用データ：</strong> 動作確認のために模擬するなら、同じディレクトリに次の <code>run.json</code> を置きます（実運用の証跡には使わないでください）。</li>
+        </ul>
+
+        <figure class="code-block">
+          <figcaption class="code-header">
+            <span class="code-file">run.json（動作確認用の模擬データ）</span>
+            <span class="code-role">JSON</span>
+          </figcaption>
+          <pre><code>{
+  "scope": {
+    "tool_ver": "v1.4.0",
+    "spec_rev": "S3",
+    "env": "MATLAB-R2024b-Win11",
+    "run": "R12"
+  },
+  "results": {
+    "TC_ROWS_999": "passed",
+    "TC_ROWS_1000": "passed",
+    "TC_ROWS_1001": "passed",
+    "TC_MISSING_COL": "passed",
+    "TC_RECOVER": "passed"
+  }
+}</code></pre>
+        </figure>
+
+        <h3>MATLAB テスト結果（JUnit XML 等）を取り込むときのポイント</h3>
+        <p>
+          MATLAB のユニットテストフレームワーク（<code>matlab.unittest</code>）などから出力した JUnit XML（標準的なテスト結果XML形式）をそのまま仕様に混ぜず、CI 上の変換スクリプトで <code>run.json</code> 形式へ整えてから取り込みます。
+        </p>
+        <ul>
+          <li><strong>安定したケース ID で紐付ける：</strong> テスト名の部分一致ではなく、テストコード側に <code>TC_ROWS_1000</code> のような固定 ID を持たせて 1 対 1 で照合します。</li>
+          <li><strong>変換段階で重複・欠損を検知する：</strong> 辞書に詰める前に、対象外 ID・重複 ID・曖昧な再試行記録をエラーにします。パラメータ違いや複数 MATLAB バージョンは別レコードで保持します。</li>
+          <li><strong>仕様変更で過去の合格を失効させる：</strong> 仕様を変えたら <code>spec_rev</code>（基準版）を進めます。<code>SCOPE</code> が一致しない古い <code>run.json</code> は自動で全件未確認になります。</li>
+          <li><strong>手動確認も同じ形式に揃える：</strong> GUI 操作など手動テストも、実施者・確認者・ログ保存先を含む実施記録から同じ JSON 形式へ変換します。</li>
+        </ul>
+
+        <h3>機械で検知できること・できない限界</h3>
+        <div class="card-grid-2">
+          <div class="card card-accent-2">
+            <p class="card-title">機械チェックで検知できる誤り</p>
+            <ul>
+              <li>ケースから要求への誤リンク、観点の誤字、合否基準の書き忘れ（スキーマ検証でビルド失敗）</li>
+              <li>適用表に載っていない要求の追加（差分エラーでビルド失敗）</li>
+              <li>必須観点の丸ごと抜け、網羅項目の 1 件だけの抜けや重複（抽出表に表示）</li>
+              <li>基準版や環境がずれた古い実行結果の混入（全件未確認に変化）</li>
+            </ul>
+          </div>
+          <div class="card" style="border-top: 3px solid var(--warn-ink);">
+            <p class="card-title">機械では判定できない限界（人が見る）</p>
+            <ul>
+              <li>適用表（<code>PLAN</code>）自体に大事な観点が抜けていること</li>
+              <li><code>item: at</code> と書きながら入力値に 999 行を書いてしまう意味の誤り</li>
+              <li>テストログや実行結果ファイル自体の信頼性</li>
+              <li>設計レビューや例外承認が完了しているかどうかの妥当性</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>小さく始める導入ステップ（既存 Excel からの移行）</h3>
+        <ol class="steps">
+          <li><strong>境界と復帰を含む 1 機能だけ選ぶ：</strong> いきなり全機能を移さず、代表的な 1 機能から始めます。既存の要求 ID があればそのまま引き継ぎます。</li>
+          <li><strong>ケースを書く前に適用表（<code>PLAN</code>）だけレビューする：</strong> 既存ケースから逆算すると、もともと抜けていた観点に気づけません。先に適用表を合意します。</li>
+          <li><strong>移行後、わざと 1 件消して検知を確認する：</strong> 境界の 1 ケース（例：<code>TC_ROWS_1000</code>）を削ってビルドし、抽出表に目標が出てくることを確かめます。</li>
+          <li><strong>最後に版を固定した実行結果を結ぶ：</strong> <code>SCOPE</code> と <code>run.json</code> をつなぎ、仕様版を上げたときに未確認へ戻ることを確認して運用開始します。</li>
+        </ol>
+      </section>
+
+      <!-- Section 6 -->
+      <section class="section" id="done">
+        <div class="section-header">
+          <span class="section-num">06</span>
+          <h2>完了の定義：「設計完了」と「実行完了・合格」を分ける</h2>
+        </div>
+
+        <p>
+          テスト仕様の進捗管理では、<strong>「テストを書けた（設計完了）」</strong>と<strong>「動かして通った（実行完了・合格）」</strong>を混ぜないことが重要です。
+          分けておけば、実装前の設計レビュー時点でも網羅性をチェックでき、リリース前には対象版での実行漏れだけを追えます。
+        </p>
+
+        <div class="card-grid-2">
+          <div class="card card-accent">
+            <p class="card-title">1. 設計完了（レビュー可能状態）</p>
+            <ul>
+              <li>対象要求と適用表（<code>PLAN</code>）が一致している</li>
+              <li>必須観点のテスト目標がすべて配置されている</li>
+              <li>予定した網羅項目がすべてテストケースに割り当てられている</li>
+              <li>誤リンク・書式違反・意図しない重複がない</li>
+              <li><strong>人手レビュー済み：</strong> 期待値の正しさ、分割の十分さ、対象外理由の妥当性</li>
+            </ul>
+          </div>
+          <div class="card card-accent-2">
+            <p class="card-title">2. 実行完了と合格（リリース判断材料）</p>
+            <ul>
+              <li>選択したツール版・仕様版・環境ごとに、全予定ケースの有効な結果が揃っている</li>
+              <li>対象ケースが全件 <code>passed</code>（合格）になっている</li>
+              <li>必要なログ・実測値・証跡の確認が終わっている</li>
+              <li>未実行・スキップ・版不一致の結果が残っていない</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>実行結果ステータスの区別</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>記録値</th>
+                <th>意味・扱い</th>
+                <th>リリース判定</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="nowrap"><span class="chip chip-pass">passed</span></td>
+                <td>対象版・環境で実行し、合否基準を満たした。</td>
+                <td>合格</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><span class="chip chip-fail">failed</span></td>
+                <td>実行記録はあるが、期待結果・合否基準を満たさなかった。</td>
+                <td>不合格（修正が必要）</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><span class="chip chip-fail">error</span></td>
+                <td>環境不備・スクリプト例外などで判定まで到達できなかった。</td>
+                <td>要調査（未完扱い）</td>
+              </tr>
+              <tr>
+                <td class="nowrap"><span class="chip chip-warn">skipped</span> / 記録なし</td>
+                <td>未実行、スキップ、または版・環境が一致しない古い結果。</td>
+                <td>未確認（未完扱い）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warn">
+          <p class="callout-title">例外承認（Waiver）は「合格」に上書きしない</p>
+          <p>
+            やむを得ず一部ケースを未実施や既知制限のままリリースする場合でも、実行結果を <code>passed</code> に書き換えてはいけません。
+            理由・期限・承認者を別の例外管理として記録し、テスト結果の事実と承認判断を分けて残します。
+          </p>
+        </div>
+
+        <h3>進捗を測る 3 つの指標</h3>
+        <p>
+          単一の消化率だけでは「目標はあるのに中身のケースが足りない」状態を見落とします。次の 3 指標を並べて見ます（欠落・重複は別掲し、分母ゼロは未定義とします）。
+        </p>
+
+        <div class="metric-grid">
+          <div class="metric-card">
+            <p class="metric-name">目標配置率</p>
+            <p class="metric-formula">配置済みの必須ペア数 ÷ 承認済みの「要求×観点」ペア数</p>
+            <p class="metric-note">必要な観点の目標が揃っているかを見る。</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-name">項目充足率</p>
+            <p class="metric-formula">ケースがある予定項目数 ÷ 予定項目数</p>
+            <p class="metric-note">例えば <code>TC_ROWS_1000</code> が抜けると目標配置 3/3 でも項目は 4/5 に落ちる。</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-name">実行合格率</p>
+            <p class="metric-formula">対象版で合格した予定ケース・環境の組数 ÷ 選択された全組数</p>
+            <p class="metric-note">対象版・対象 MATLAB 環境での実行完了度を見る。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 7 -->
+      <section class="section" id="reference">
+        <div class="section-header">
+          <span class="section-num">07</span>
+          <h2>参考：出典リンク集と規格対応の要点</h2>
+        </div>
+
+        <h3>7.1 公開実例と公式ドキュメント（出典リンク集）</h3>
+        <p>
+          本ガイドの設計判断の根拠にした公開資料です。公式機能の詳細は Sphinx-Needs 6.3.0 ドキュメント、実運用の書き方は useblocks・Eclipse S-CORE などの公開例を参照できます。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>資料・プロジェクト</th>
+                <th>確認できた内容</th>
+                <th>実務での活かし方</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Sphinx-Needs 6.3.0 公式</strong><br>
+                  <a href="https://sphinx-needs.readthedocs.io/en/6.3.0/configuration.html">設定</a> /
+                  <a href="https://sphinx-needs.readthedocs.io/en/6.3.0/schema/index.html">スキーマ</a> /
+                  <a href="https://sphinx-needs.readthedocs.io/en/6.3.0/directives/need.html#template">テンプレート</a> /
+                  <a href="https://sphinx-needs.readthedocs.io/en/6.3.0/filter.html#filter-function">フィルタ関数</a> /
+                  <a href="https://sphinx-needs.readthedocs.io/en/6.3.0/directives/needtable.html">needtable</a> /
+                  <a href="https://sphinx-needs.readthedocs.io/en/6.3.0/builders.html">JSON出力</a>
+                </td>
+                <td>型定義、スキーマ検証、テンプレート展開、Python フィルタ関数、<code>needs.json</code> 出力の公式仕様。</td>
+                <td>第 4〜5 節のテンプレートをチーム向けにカスタマイズする際の一次リファレンス。</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>useblocks X as Code</strong><br>
+                  <a href="https://x-as-code.useblocks.com/how-to-guides/testing/index.html">テスト管理ガイド</a> /
+                  <a href="https://x-as-code.useblocks.com/faq/index.html">運用指針 (FAQ)</a>
+                </td>
+                <td>要求 → テスト仕様 → テスト実行結果の分離、ビルド前の外部テスト実行、用途ごとの型分離を推奨。</td>
+                <td>3 層構造と「仕様ビルド前に外部でテスト実行し結果だけ取り込む」設計の起点。</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>useblocks デモ・雛形群</strong><br>
+                  <a href="https://github.com/useblocks/demo_park_assist/blob/29f6baf4824468a89084261e9573076b4b8d64b0/docs/test_cases.rst#L1-L34">実機向け手動ケース例</a> /
+                  <a href="https://github.com/useblocks/sphinx-needs/blob/f9797badab55e37f243205a8a9897d7d5da9f330/packages/sphinx-needs/docs/tutorial.rst">チュートリアル</a> /
+                  <a href="https://github.com/useblocks/sphinx-needs/tree/f9797badab55e37f243205a8a9897d7d5da9f330/packages/sphinx-needs/docs/needs_templates">templates一覧</a> /
+                  <a href="https://github.com/useblocks/sphinx-needs-demo/blob/3c602bfedf710d2304d22a93049d7233bba93285/docs/coffee-machine/testing.rst">コーヒーマシン例</a> /
+                  <a href="https://github.com/useblocks/spec-kit-preset-useblocks-vmodel/blob/20bcef2c27b5f6483654e5df172da07be8f7ae8b/templates/spec-template.rst#L93-L106">Vモデル雛形</a>
+                </td>
+                <td>人が実行できる手動ケースの書き方、タグ・リンクの基本例、<code>verifies</code> を使う RST 雛形。</td>
+                <td>同じ提供元のデモ間でも様式が統一されていないことの裏付け。手動手順の書き方の参考になる。</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>結果取込・設定共有</strong><br>
+                  <a href="https://sphinx-test-reports.readthedocs.io/en/latest/directives/test_results.html">Sphinx-Test-Reports 結果取込</a> /
+                  <a href="https://sphinx-test-reports.readthedocs.io/en/latest/functions.html">tr_link</a> /
+                  <a href="https://x-as-code.useblocks.com/tutorials/sphinx-needs-setup.html">ubCode設定ガイド</a> /
+                  <a href="https://github.com/useblocks/sphinx-needs-demo/blob/3c602bfedf710d2304d22a93049d7233bba93285/docs/ubproject.toml">ubproject.toml例</a>
+                </td>
+                <td>JUnit XML 等のテスト結果取り込み、<code>tr_link</code> による ID 照合、ツール間設定共有の例。</td>
+                <td>CI から実行結果を取り込む際の連携パターン参考（ID の厳密一致が前提）。</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Eclipse S-CORE</strong><br>
+                  <a href="https://github.com/eclipse-score/process_description/blob/2d56850b67e9fc79ec46301ad8ee677845d2ebfb/process/process_areas/verification/guidance/verification_specification.rst">検証仕様ガイド</a> /
+                  <a href="https://github.com/eclipse-score/process_description/blob/2d56850b67e9fc79ec46301ad8ee677845d2ebfb/process/process_areas/verification/guidance/verification_templates.rst">テンプレート指針</a> /
+                  <a href="https://github.com/eclipse-score/docs-as-code/blob/6c41ed1bb0df9c0ee4d37faa6e919e4febcf1d28/src/extensions/score_metamodel/metamodel.yaml#L1006-L1047">メタモデルYAML</a> /
+                  <a href="https://github.com/eclipse-score/baselibs/blob/0919f8c355c0c9c3b013eb394e3740d7fc3b0d65/docs/verification_report/module_verification_report.rst#L15-L35">検証報告例</a>
+                </td>
+                <td>一意なケース ID の維持、部分／完全検証の区別、複数技法、<code>test.xml</code> 由来の <code>testcase</code> と別型の検証報告。</td>
+                <td>複数ケースの組合せで完全検証を表す考え方や、複数技法の持ち方の参考。</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>その他の公開実装</strong><br>
+                  <a href="https://github.com/vtz/opensomeip/blob/ef725e148455e6fed1e85fbcfcc711e52872bb09/docs/requirements/conf.py#L44-L103">opensomeip conf.py</a> /
+                  <a href="https://github.com/vtz/opensomeip/blob/ef725e148455e6fed1e85fbcfcc711e52872bb09/docs/requirements/TRACEABILITY_GUIDE.md#L79-L105">テスト注釈ガイド</a> /
+                  <a href="https://github.com/eclipse-hephaestus/hephaestus/blob/6933c816cc79db4e444bd09847280790fc5f43ce/ubproject.toml#L343-L365">Hephaestus設定</a>
+                </td>
+                <td>要求文書に検証意図を書く例、テストコード注釈、設計要素（<code>arch</code>）を直接 <code>verifies</code> する例。</td>
+                <td>プロジェクトごとの型・リンク設計の違いを確認できる実例。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>7.2 （参考）規格・プロセス対応が必要になったときの拡張要点</h3>
+        <p class="note-small">
+          デスクトップツールの通常開発では必須ではありません。将来、社内の品質保証基準や車載プロセス（ISO/IEC/IEEE 29119-3、IEEE 829、ISO 26262、Automotive SPICE など）との整合を求められた際に、本ガイドの型へ何を足せばよいかを畳んでまとめています。
+        </p>
+
+        <details class="fold">
+          <summary>規格項目と本ガイドの型・拡張項目の対応表を開く（参考）</summary>
+          <div class="fold-body">
+            <p class="note-small">
+              ※ ★印は第 4 節の最小テンプレートに含めていない拡張項目です。正式な適合判断では契約上の適用版・テーラリング・規格原本を確認してください。
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>規格・参照箇所</th>
+                    <th>主な要求項目</th>
+                    <th>本ガイドの型への割当・拡張案</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <a href="https://www.iso.org/standard/79429.html">ISO/IEC/IEEE 29119-3:2021</a><br>
+                      <span class="note-small"><a href="https://cdn.standards.iteh.ai/samples/79429/27623aa24dba41a2876884c0ec57f5d7/ISO-IEC-IEEE-29119-3-2021.pdf#page=4">目次 §8.2–8.10</a> / <a href="https://www.normsplash.com/Samples/BSI/178579133/BS-ISO-IEC-IEEE-29119-3-2021-en-2.pdf#page=2">§8.3詳細</a></span>
+                    </td>
+                    <td>テストモデル、網羅項目とケースの区別、手順の開始・順序・終了、データ／環境、実測・ログ。</td>
+                    <td>モデルは <code>test_spec</code> 本文または共有リンク、網羅項目は <code>PLAN</code>＋<code>test.item</code>（独立管理なら ★<code>coverage_item</code>）、順序依存は ★<code>procedure</code>、実測・ログは版付き証跡で別管理。</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <a href="https://people.eecs.ku.edu/~hossein/Teaching/Stds/829-1998.pdf#page=14">IEEE 829-1998</a> /
+                      <a href="https://personalpages.bradley.edu/~young/CS390SP18old/IEEE_STD.pdf#page=68">2008</a><br>
+                      <span class="note-small"><a href="https://standards.ieee.org/ieee/1187/3787/">IEEE置換記録</a></span>
+                    </td>
+                    <td>設計・ケース・手順の分離、ケース ID・対象・入力・出力・環境・特別手続き・依存関係（2008 はレベル別）。</td>
+                    <td>設計は <code>test_spec</code>、ケースは <code>id</code>・6 欄・★<code>depends_on</code>・★<code>level</code>。旧 Excel 帳票との項目対応付けに使える。</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <a href="https://www.iso.org/standard/68390.html">ISO 26262-8:2018</a> /
+                      <a href="https://www.iso.org/standard/68388.html">26262-6:2018</a><br>
+                      <span class="note-small"><a href="https://public-docs.ferrocene.dev/main/certification/library/norm-mapping/iso-26262/iso-26262-6-method-tables.html">導出技法例</a> / <a href="https://eclipse-score.github.io/process_description/v2.2.4/process_areas/verification/guidance/verification_methods.html">S-CORE方法一覧</a></span>
+                    </td>
+                    <td>検証方法、対象版、環境条件、入力と時系列、期待出力・許容差、合否基準、導出技法の選定理由、構造カバレッジ。</td>
+                    <td>検証方法は ★<code>method</code>（導出技法 <code>technique</code> と分離）、★<code>level</code>・選定理由・構造カバレッジ証跡を追加。観点が埋まっても構造カバレッジの代わりにはならない点に注意。</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <a href="https://vda-qmc.de/wp-content/uploads/2023/12/Automotive-SPICE-PAM-v40.pdf#page=51">Automotive SPICE 4.0 PAM</a><br>
+                      <span class="note-small">SWE.4 / SWE.5 / SWE.6、08-60 / 08-58 / 03-50</span>
+                    </td>
+                    <td>層別の検証対象（詳細設計／アーキテクチャ／要求）、選択集合、実行データ、双方向追跡、変更時の整合性確認。</td>
+                    <td>必要な層へ <code>targets</code> を向け、★回帰選択集合と実行ログを別保存。1 情報項目を 1 文書にする必要はない。</td>
+                  </tr>
+                  <tr>
+                    <td>コーディング規約（MISRA / CERT 等）</td>
+                    <td>規約遵守の検証、静的解析・レビュー証跡、逸脱承認。</td>
+                    <td>規約は <code>rule</code> 型に置き、静的解析設定・診断・逸脱承認を規約側へ結ぶ。規約ごとに空の動的テストケースを量産すると未検証の分母を誤る。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </section>
+
+    </main>
+  </div>
+
+  <footer>
+    Sphinx-Needs テスト仕様管理ガイド — 単一 HTML（外部依存なし）
+  </footer>
+
+</body>
+</html>

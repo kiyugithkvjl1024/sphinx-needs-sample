@@ -1,0 +1,88 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS
+
+project = "信号定義 CSV 取込のテスト仕様"
+language = "ja"
+extensions = ["myst_parser", "sphinx_needs"]
+exclude_patterns = ["_build"]
+needs_template_folder = "_templates"
+needs_build_json = True
+needs_id_required = True
+needs_types = [
+    dict(directive=kind, title=title, prefix=prefix, color=color, style="node")
+    for kind, title, prefix, color in [
+        ("req", "要求", "REQ_", "#DCEFFD"),
+        ("spec", "仕様", "SP_", "#DCEFFD"),
+        ("design", "設計", "DS_", "#DCEFFD"),
+        ("impl", "実装", "IMP_", "#DCEFFD"),
+        ("unit_spec", "単体テスト仕様", "UT_", "#E6F1DE"),
+        ("external_spec", "外部テスト仕様", "TS_", "#E6F1DE"),
+        ("test_view", "テスト観点", "TV_", "#E6F1DE"),
+        ("test", "テスト項目", "TC_", "#F8EBDD"),
+        ("unit_result", "単体テスト結果", "UR_", "#F1E5F5"),
+        ("external_result", "外部テスト結果", "ER_", "#F1E5F5"),
+    ]
+]
+case_fields = ["item", "pre", "stimulus", "steps", "expected", "criterion"]
+scope_fields = list(SCOPE)
+needs_extra_options = ["viewpoint", "technique", *case_fields, *scope_fields, "verdict"]
+needs_extra_links = [
+    # 本流だけを標準の links / links_back にも集め、一覧で前後の工程をたどる。
+    dict(option="specifies", incoming="対応仕様", outgoing="対象要求", copy=True),
+    dict(option="designs", incoming="対応設計", outgoing="対象仕様", copy=True),
+    dict(option="implements", incoming="対応実装", outgoing="対象設計", copy=True),
+    dict(option="targets", incoming="テスト仕様", outgoing="対象要求"),
+    dict(option="in_spec", incoming="所属する観点", outgoing="所属テスト仕様"),
+    dict(option="checks", incoming="所属するテスト項目", outgoing="所属テスト仕様"),
+    dict(option="covers", incoming="対応テスト項目", outgoing="対応観点"),
+    dict(option="verifies", incoming="検証するテスト項目", outgoing="検証対象"),
+    dict(option="records", incoming="テスト結果", outgoing="対象テスト項目"),
+]
+
+
+def rule(kind, fields, extra_links=None):
+    link, parent_types = PARENTS[kind]
+    links = {link: parent_types, **(extra_links or {})}
+    return {
+        "id": "check-" + kind,
+        "severity": "violation",
+        "message": "項目の値、親の型、リンク数を確認してください",
+        "select": {"properties": {"type": {"const": kind}}},
+        "validate": {
+            "local": {
+                "required": [*links, *fields],
+                "properties": {
+                    **{link: {"minItems": 1, "maxItems": 1} for link in links},
+                    **fields,
+                },
+            },
+            "network": {
+                link: {
+                    "items": {"local": {"properties": {"type": {"enum": list(parent_types)}}}}
+                }
+                for link, parent_types in links.items()
+            },
+        },
+    }
+
+
+view_fields = {"viewpoint": {"enum": list(VIEWS)}, "technique": {"enum": METHODS}}
+result_fields = {
+    **{field: {"minLength": 1} for field in scope_fields},
+    "verdict": {"enum": ["passed", "failed", "error", "skipped"]},
+}
+needs_schema_definitions = {"schemas": [
+    rule("spec", {}),
+    rule("design", {}),
+    rule("impl", {}),
+    rule("unit_spec", {}),
+    rule("external_spec", {}),
+    rule("test_view", view_fields),
+    # covers の未設定・複数・誤所属は audit_cases.py の監査結果に表示する。
+    rule("test", {field: {"minLength": 1} for field in case_fields}, {"verifies": MAIN_TYPES}),
+    rule("unit_result", result_fields),
+    rule("external_result", result_fields),
+]}

@@ -1,0 +1,7 @@
+.venv/
+venv/
+_build/
+__pycache__/
+*.py[cod]
+docs/run.json
+README.local.md

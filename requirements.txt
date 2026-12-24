@@ -1,0 +1,3 @@
+Sphinx==8.2.3
+sphinx-needs==6.3.0
+myst-parser==4.0.1

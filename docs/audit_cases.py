@@ -6,7 +6,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from matrix import AXES, PLAN
+from matrix import AXES, PLAN, condition_text
 
 # テスト観点の viewpoint は、このカタログのキーから選ぶ。
 VIEWS = {
@@ -145,6 +145,8 @@ def check_spec(spec, feature, children, findings, portable):
                 findings["values"][iid] = f"観点値が不正 {invalid + extra}"
             else:
                 assigned[covers[0]].append(combination(values))
+                if item["stimulus"] != condition_text(item, axes):
+                    findings["condition"][iid] = f"{number} 観点値と入力条件が不一致"
 
         check_results(iid, LEVELS[spec["type"]], children[iid], findings, portable)
         if iid in findings["unknown"] or iid in findings["failed"]:

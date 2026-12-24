@@ -14,7 +14,8 @@
 :verifies: IMP_INI, DS_CSV
 :template: case
 :pre: カレントディレクトリと別のディレクトリへテスト用 INI を置く
-:stimulus: INI に入出力の相対パス、max_rows=1000、backend=stub を設定する
+:input_note: 起動元とは別の場所に置いた INI を読み、backend は stub とする。
+:stimulus: [[input_conditions()]]
 :steps: load_config に INI パスを渡し、入出力パス、行数上限とバックエンドを確認する
 :expected: INI 基準で入出力パスを解決し、行数上限を整数1000、バックエンドを stub として読み込む
 :criterion: 入出力パス、上限の値と型、バックエンドが設定と一致すること
@@ -30,7 +31,8 @@
 :verifies: IMP_INI
 :template: case
 :pre: 行数上限以外は有効なテスト用 INI を用意する
-:stimulus: 入出力の相対パスと backend=stub を設定し、max_rows=ten にする
+:input_note: 起動元とは別の場所に置いた INI を読み、backend は stub とする。
+:stimulus: [[input_conditions()]]
 :steps: load_config に INI パスを渡し、例外を確認する
 :expected: ConfigError が発生する
 :criterion: 例外が不正な設定を示すこと
@@ -48,7 +50,8 @@
 :verifies: IMP_PY
 :template: case
 :pre: 一時ディレクトリと行数上限1,000を用意する
-:stimulus: UTF-8 BOM なしで必須3列と信号1件を含む CSV
+:input_note: UTF-8 の CSV に信号を1件入れる。
+:stimulus: [[input_conditions()]]
 :steps: CSV パスと上限を指定し、read_signals を呼ぶ
 :expected: 信号1件を読み込み、Name、DataType、Unit を保持する
 :criterion: 読み込んだ1件の全項目が入力と一致すること
@@ -64,7 +67,8 @@
 :verifies: IMP_PY
 :template: case
 :pre: 一時ディレクトリと正の行数上限を用意する
-:stimulus: UTF-8 BOM 付きで、必須3列と信号1件を含む CSV
+:input_note: UTF-8 の CSV に信号を1件入れる。
+:stimulus: [[input_conditions()]]
 :steps: CSV パスと上限を指定し、read_signals を呼ぶ
 :expected: 信号1件を読み込み、Name、DataType、Unit を保持する
 :criterion: 件数が1で、Name、DataType、Unit が入力とすべて一致すること
@@ -80,7 +84,8 @@
 :verifies: IMP_PY
 :template: case
 :pre: 一時ディレクトリと正の行数上限を用意する
-:stimulus: UTF-8 BOM なしで Name と DataType のみを持つ CSV 1行
+:input_note: UTF-8 の CSV に信号を1件入れる。
+:stimulus: [[input_conditions()]]
 :steps: CSV パスと上限を指定して read_signals を呼び、例外を確認する
 :expected: CsvMissingColumn が発生する
 :criterion: 例外が必須列欠落を示すこと
@@ -96,7 +101,8 @@
 :verifies: IMP_PY
 :template: case
 :pre: 一時ディレクトリと行数上限1,000を用意する
-:stimulus: UTF-8 BOM 付きで Name と DataType のみを持つ CSV 1行
+:input_note: UTF-8 の CSV に信号を1件入れる。
+:stimulus: [[input_conditions()]]
 :steps: CSV パスと上限を指定し、read_signals を呼ぶ
 :expected: CsvMissingColumn で Unit 列の欠落を報告する
 :criterion: 例外メッセージが CsvMissingColumn: Unit と一致すること
@@ -114,7 +120,8 @@
 :verifies: IMP_MATLAB
 :template: case
 :pre: 一時ディレクトリに要求パスと応答パスを用意する
-:stimulus: signals が空配列の要求 JSON
+:input_note: 要求 JSON の signals をスタブに渡す。
+:stimulus: [[input_conditions()]]
 :steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読む
 :expected: 応答の count が0で、signals は空配列となる
 :criterion: 件数0と空配列を持つ応答 JSON と一致すること
@@ -130,7 +137,8 @@
 :verifies: IMP_MATLAB
 :template: case
 :pre: 一時ディレクトリに要求パスと応答パスを用意する
-:stimulus: signals に Name、DataType、Unit を持つ信号1件を含む JSON
+:input_note: 要求 JSON の signals をスタブに渡す。
+:stimulus: [[input_conditions()]]
 :steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読む
 :expected: 応答の count が1で、signals に要求と同じ信号が1件含まれる
 :criterion: 応答の件数と信号の値が要求と完全一致すること
@@ -146,7 +154,8 @@
 :verifies: IMP_MATLAB
 :template: case
 :pre: 一時ディレクトリに要求パスと応答パスを用意する
-:stimulus: signals に異なる名前の信号3件を含む要求 JSON
+:input_note: 要求 JSON の signals をスタブに渡す。
+:stimulus: [[input_conditions()]]
 :steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読む
 :expected: 応答の count が3で、signals に入力順の全件を含む
 :criterion: 件数と信号の順序・全項目が入力と一致すること
@@ -164,7 +173,8 @@
 :verifies: SP_CSV
 :template: case
 :pre: 上限1,000とバックエンド stub を指定した INI と入力 CSV を用意する
-:stimulus: 上限1,000、既存出力なし。必須3列を備えたデータ999行の CSV
+:input_note: 上限は1,000行。必須3列を備えた CSV を取り込む。
+:stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準出力、出力 JSON を確認する
 :expected: 終了コード0、標準出力の count=999 と backend=stub、同件数の信号データが出力される
 :criterion: 標準出力の件数とバックエンド、JSON の count と全件の信号データが期待値と一致すること
@@ -180,7 +190,8 @@
 :verifies: SP_CSV
 :template: case
 :pre: 上限1,000とバックエンド stub を指定した INI と入力 CSV を用意する
-:stimulus: 上限1,000、既存出力なし。必須3列を備えたデータ1,000行の CSV
+:input_note: 上限は1,000行。必須3列を備えた CSV を取り込む。
+:stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準出力、出力 JSON を確認する
 :expected: 終了コード0、標準出力の count=1000 と backend=stub、同件数の信号データが出力される
 :criterion: 標準出力の件数とバックエンド、JSON の count と全件の信号データが期待値と一致すること
@@ -196,7 +207,8 @@
 :verifies: SP_CSV
 :template: case
 :pre: 上限1,000とバックエンド stub を指定した INI と信号5件の既存出力を用意する
-:stimulus: 上限1,000、既存の信号5件あり。必須3列を備えたデータ1,001行の CSV
+:input_note: 上限は1,000行。必須3列を備えた CSV を取り込む。
+:stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準エラー出力、出力ファイルを確認する
 :expected: 終了コード1、標準エラー出力に CsvRowLimitExceeded、既存出力は不変
 :criterion: 終了コードとエラー名が一致し、出力ファイルが実行前とバイト単位で一致すること
@@ -212,7 +224,8 @@
 :verifies: SP_CSV
 :template: case
 :pre: 上限1,000とバックエンド stub を指定した INI と信号5件の既存出力を用意する
-:stimulus: 既存の信号5件あり。Unit 列がないデータ10行の CSV
+:input_note: 上限は1,000行。データ10行の CSV を取り込む。
+:stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準エラー出力、出力ファイルを確認する
 :expected: 終了コード1、標準エラー出力に CsvMissingColumn、既存出力は不変
 :criterion: 終了コードとエラー名が一致し、出力ファイルが実行前とバイト単位で一致すること
@@ -228,7 +241,8 @@
 :verifies: IMP_BATCH, SP_CSV
 :template: case
 :pre: Windows 上で run.bat を起動でき、信号1件を含む正常 CSV を用意する
-:stimulus: Windows で信号1件の CSV を設定した run.bat を起動し、max_rows を1000から bad に変更して再実行する
+:input_note: Windows で信号1件の CSV を使い、設定変更前後に起動する。
+:stimulus: [[input_conditions()]]
 :steps: cmd.exe から --config で設定を渡して実際の run.bat を起動し、正常時と設定変更後の終了コード・出力を確認する
 :expected: 正常時は終了コード0と1件の JSON、設定変更後は終了コード1と ConfigError が得られ、JSON は不変
 :criterion: 終了コードと出力が契約に一致し、不正な設定で既存出力をバイト単位で保持すること
@@ -247,7 +261,8 @@
 :verifies: SP_CSV
 :template: case
 :pre: 信号5件の既存出力を用意する
-:stimulus: 直前の実行なし。既存5件と異なる名前の信号3件を含む正常な CSV
+:input_note: 既存と異なる信号名の正常な CSV を取り込む。
+:stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準出力、出力 JSON を確認する
 :expected: 終了コード0で既存出力を全置換し、入力の新しい3件だけを出力する
 :criterion: 標準出力の count=3 と backend=stub、JSON の件数と全件が期待値に一致すること
@@ -264,7 +279,8 @@
 :verifies: REQ_CSV_IMP, SP_RECOVER
 :template: case
 :pre: 上限1,000とバックエンド stub を指定した INI と信号5件の既存出力を用意する
-:stimulus: 既存の信号5件あり。Unit 列がない CSV 10行を渡し、その後で正常な CSV 3行を渡す
+:input_note: Unit 列を欠く10行の CSV で異常終了させ、同じ出力先で正常入力を再実行する。
+:stimulus: [[input_conditions()]]
 :steps: 同じ出力先に対して取込を別プロセスで順に実行し、各回の終了コードと出力を読む
 :expected: 1回目は終了コード1で既存5件を保持し、2回目は終了コード0で正常入力の3件に全置換する
 :criterion: 異常実行後に既存出力が変化せず、正常実行後の count が3で信号内容が正常入力と一致すること

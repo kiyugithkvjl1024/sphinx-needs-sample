@@ -166,6 +166,17 @@
 :columns: id;case_no;covers
 ```
 
+## 観点値と入力条件が一致しない項目
+
+項目表の入力条件は、観点表の選択値と各項目の補足から作ります。
+選択値の転記が残っていないかを確認します。期待値の妥当性はレビューの対象です。
+
+```{needtable}
+:filter-func: audit_cases.find(condition)
+:columns: id;case_no as "No.";covers as "観点グループ";stimulus as "入力・テスト条件"
+:filter_warning: 観点値と入力条件の不一致はありません。
+```
+
 ## 項目No.の重複・書式不備
 
 ```{needtable}

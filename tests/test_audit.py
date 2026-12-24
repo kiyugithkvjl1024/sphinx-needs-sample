@@ -269,6 +269,13 @@ class CoverageTest(unittest.TestCase):
         self.build_and_audit(1, "TC_COL_VALID 観点値が不正", "TV_DOMAIN 組み合わせ 不足 (あり, 3列)")
         self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_DOMAIN")
 
+    def test_stale_condition_despite_complete_combinations(self):
+        self.change(self.items, "TC_ROWS_1000", ":stimulus: [[input_conditions()]]",
+                    ":stimulus: 入力行数＝999、既存出力＝なし。上限は1,000行。必須3列を備えた CSV を取り込む。")
+        self.build_and_audit(1, "TC_ROWS_1000 E1-02 観点値と入力条件が不一致",
+                             absent=("TV_LIMIT 組み合わせ 不足",))
+        self.assert_table("観点値と入力条件が一致しない項目", "TC_ROWS_1000")
+
     def test_duplicate_case_number(self):
         self.change(self.items, "TC_COL_VALID", ":case_no: U2-02", ":case_no: U2-01")
         self.build_and_audit(1, "TC_COL_VALID 項目No.が不正")

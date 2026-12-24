@@ -2,7 +2,7 @@
 
 **前提・環境**　{{ pre }}
 
-**入力・時系列**　{{ stimulus }}
+**入力・時系列**　{ndf}`input_conditions()`
 
 **手順**　{{ steps }}
 

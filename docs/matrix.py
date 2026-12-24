@@ -86,3 +86,19 @@ def select(needs, results, **kwargs):
         if len(n["covers"]) == 1 and n["covers"][0] in groups:
             if not vid or n["covers"] == [vid]:
                 results.append(n)
+
+
+def condition_text(item, axes):
+    """観点値を列順に記載し、項目固有の条件だけを末尾に補う。"""
+    fields = [f"{AXES[key][0]}＝{item[key] or '未設定'}" for key in axes]
+    return "、".join(fields) + "。" + item["input_note"]
+
+
+def input_conditions(app, need, needs):
+    """Sphinx-Needs の動的関数。所属不備は audit_cases.py が報告する。"""
+    for features in PLAN.values():
+        for feature in features.values():
+            for vid, section in feature.sections.items():
+                if need["covers"] == [vid]:
+                    return condition_text(need, section.axes)
+    return need["input_note"]

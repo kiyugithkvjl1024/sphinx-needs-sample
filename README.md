@@ -83,12 +83,26 @@ cat tool/output/signals.json
 :case_no: E1-02
 :row_count: 1000
 :prior_output: なし
+:input_note: 上限は1,000行。必須3列を備えた CSV を取り込む。
+:stimulus: [[input_conditions()]]
 ```
 
 - **節の観点表**は `matrix.select(TS_IMPORT,TV_LIMIT)` で抽出し、`case_no` と選択した観点値を列にします。
 - **末尾の項目表**は `matrix.select(TS_IMPORT)` で同じ機能の全節を集め、`case_no`、`stimulus`（入力・テスト条件）、`expected`（期待値）を列にします。
 
-両方とも Sphinx-Needs の `needtable` です。共通の抽出関数が、同一機能の観点グループに一意に属する項目を選びます。No. や行を別々に転記する箇所はありません。未所属・誤所属は監査で検出します。[表の照合テスト](tests/test_tables.py)は HTML を読み、全節の No. と末尾の No. が過不足なく一致すること、各セルが JSON の元の値と一致することを確認します。自由記述の期待値が妥当かは人がレビューします。
+両方とも Sphinx-Needs の `needtable` です。共通の抽出関数が同じ機能・節の項目を選ぶため、項目No.と行を二重に管理せずに済みます。未所属・誤所属は監査で検出します。
+
+**入力条件にも観点表の選択値を使います。** E1-02 では `row_count` と `prior_output` を使い、動的関数 `input_conditions()` が「入力行数＝1000、既存出力＝なし。」を作ります。続けて `input_note` の補足を表示します。選択値を変更すると観点表・項目表・項目詳細に同じ変更が反映されます。
+
+### 抜けと食い違いをどこで見つけるか
+
+| 問題 | 検出方法 |
+| --- | --- |
+| 必須の組に項目がない、別の組が重複している | 計画の組み合わせと各節の割り当てを比較 |
+| 観点表は 1,000 行なのに、項目表の入力欄に 999 行と手書きされている | 観点値と補足から組み立てた条件を `stimulus` と照合 |
+| 表の列指定や絞り込みが誤っている、出力時に No. や選択値が入れ替わった | [HTML 照合](docs/check_tables.py)で各節と末尾の No. を突き合わせ、列名・全セルを計画と `needs.json` に照合 |
+
+両表を同じ項目から出しても、元の項目で選んだ値が正しいとは限りません。補足文や期待値の意味、実際のテストコードがその入力を使っているかはレビューで確認します。[照合テスト](tests/test_tables.py)では行数を変えずに観点値を入れ替えた場合と、項目表だけの No. を変えた場合を再現します。
 
 ### どの組み合わせを必須にするか
 
@@ -166,6 +180,7 @@ python tests/record_results.py --check
 sphinx-build -E -a -W -b html docs _build/html
 sphinx-build -E -a -W -b needs docs _build/needs
 python docs/audit_cases.py _build/needs/needs.json --portable
+python docs/check_tables.py _build/html
 ```
 
 各コマンドが成功してから次へ進みます。ビルド失敗時に古い JSON を監査しないでください。`_build/html/index.html` を開くと、要求から実装ファイル、テスト観点、項目、結果までたどれます。出力は10型・53件です。
@@ -233,6 +248,7 @@ docs/
 ├── results.md         単体・外部テストの実行結果（自動生成）
 ├── run_scope.json     採用する実行条件（自動生成）
 ├── coverage.md        適用表と needtable の抽出例
+├── check_tables.py    生成した HTML の両表と項目データを照合
 ├── _templates/case.need  テスト項目の本文テンプレート
 └── audit_cases.py      観点カタログ、適用表、HTML・CLI 共通の監査
 tests/                 test_tool.py、record_results.py、test_audit.py、test_tables.py
@@ -240,7 +256,7 @@ deploy/                再公開スクリプトと systemd ユニット
 reference/             先行調査時点の REPORT.md と要約版 index.html
 ```
 
-1. 新規なら `docs/`、`tool/`、`tests/`、`requirements.txt` をコピーします。既存プロジェクトでは [conf.py](docs/conf.py) の型・リンク・スキーマを既存設定に統合し、目次に本流・機能別仕様・項目・結果・網羅性の各ページを追加します。
+1. 新規なら `docs/`、`tool/`、`tests/`、`requirements.txt` をコピーします。既存プロジェクトでは [conf.py](docs/conf.py) の型・リンク・スキーマを既存設定に統合します。`setup(app)` 内の動的関数の登録も取り込み、目次に本流・機能別仕様・項目・結果・網羅性の各ページを追加します。
 2. 仕様を個別に検証できる単位で分け、外部テスト項目の `verifies` に直接検証する仕様と要求を記載します。各設計の要否と根拠、本流と実ファイルのリンク、`IMPLEMENTATIONS` を更新します。
 3. 機能を追加する際は `matrix.py` に機能・節・必須の組を登録し、`features/` の類似ページを複製して ID、列、抽出先を変更します。既存の節に項目を追加するだけなら、計画に必要な組を加え、`items.md` に機能内で一意の No. と値を記述します。表の行を追加する作業は不要です。
 4. 自分のテスト項目と実行コードを対応付け、取込処理の版計算対象、監査の実行範囲、再現テストを合わせます。結果を再取得してからビルドと監査を実行します。
@@ -268,7 +284,7 @@ tailnet の端末
 sh deploy/publish.sh --portable
 ```
 
-[公開スクリプト](deploy/publish.sh)は新しい `release.*` ディレクトリに HTML と `needs.json` を生成します。上の例は Python 経路を対象にします。全件合格を要求するときは `--portable` を外します。記録の版照合、警告なしのビルド、指定した監査がすべて成功したときだけ `current` を差し替えます。再起動や Serve の再設定は不要です。通常の `_build/html` を更新しても配信中の版は変わりません。
+[公開スクリプト](deploy/publish.sh)は新しい `release.*` ディレクトリに HTML と `needs.json` を生成します。上の例は Python 経路を対象にします。全件合格を要求するときは `--portable` を外します。記録の版照合、警告なしのビルド、指定した監査、配信する HTML の観点表と項目表の照合がすべて成功したときだけ `current` を差し替えます。再起動や Serve の再設定は不要です。通常の `_build/html` を更新しても配信中の版は変わりません。
 
 配信には Sphinx が出力するツールのダウンロード用ファイル（`_downloads/`）、原稿のコピー（`_sources/`）、 `needs.json` も含まれます。自分の資料へ置き換える際は公開範囲を確認してください。旧版と失敗時の作業ディレクトリは残るので、整理する際は `readlink -f ~/.local/share/sphinx-needs-sample/current` で使用中の版を確認します。
 

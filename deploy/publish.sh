@@ -15,6 +15,7 @@ release=$(mktemp -d "$base/release.XXXXXXXX")
 
 .venv/bin/sphinx-build -E -a -W -b html -d "$release/doctrees" docs "$release/html"
 .venv/bin/python docs/audit_cases.py "$release/html/needs.json" "$@"
+.venv/bin/python docs/check_tables.py "$release/html"
 test -s "$release/html/index.html"
 if [ -n "$(find "$release/html" -type l -print -quit)" ]; then
     echo "公開先にシンボリックリンクを含められません" >&2

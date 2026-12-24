@@ -2,8 +2,8 @@
 
 **合格 15件** / **不合格 0件** / **実行エラー 0件** / **未実施 1件**
 
-実行環境は `Linux-Python3.11.15-stub`、実行回は `20261224T144037.362479Z`（UTC）です。
-ツール版は `6ba79f0b71b0`、仕様版は `ab3deeae1c57` です。
+実行環境は `Linux-Python3.11.15-stub`、実行回は `20261224T144900.915934Z`（UTC）です。
+ツール版は `6ba79f0b71b0`、仕様版は `dc636c11410f` です。
 
 外部テストの経路は **main.py を直接起動（バッチ相当）** です。変換には Python スタブを使いました。
 MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
@@ -21,9 +21,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_COL_BOM_MISSING
 :records: TC_COL_BOM_MISSING
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　BOM付きでもUnit列を欠くCSVは必須列欠落として拒否する。
@@ -35,9 +35,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_COL_MISSING
 :records: TC_COL_MISSING
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　Unit列を欠くCSVを必須列欠落として拒否する。
@@ -49,9 +49,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_COL_PLAIN
 :records: TC_COL_PLAIN
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　BOMなしの正常なCSVを読み込み、全項目を保持する。
@@ -63,9 +63,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_COL_VALID
 :records: TC_COL_VALID
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　BOM付きの正常なCSVを読み込み、全項目を保持する。
@@ -77,9 +77,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_INI
 :records: TC_INI
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　iniから設定値の型と設定ファイル基準の相対パスを得る。
@@ -91,9 +91,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_INI_BAD
 :records: TC_INI_BAD
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　整数として解釈できないmax_rowsを設定不備として拒否する。
@@ -105,9 +105,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_STUB
 :records: TC_STUB
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　スタブが1件のJSON要求へ件数と配列を含む応答を返す。
@@ -119,9 +119,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_STUB_EMPTY
 :records: TC_STUB_EMPTY
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　スタブが0件のJSON要求へ件数0と空配列を返す。
@@ -133,9 +133,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: UR_STUB_MULTI
 :records: TC_STUB_MULTI
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　スタブが3件のJSON要求へ件数と入力順の全件を返す。
@@ -149,9 +149,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: ER_BATCH
 :records: TC_BATCH
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: skipped
 
 検証内容　cmd.exeでバッチを起動し、設定引数と正常・異常の終了コードを渡す。
@@ -163,9 +163,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: ER_MISSING_COL
 :records: TC_MISSING_COL
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　必須列欠落を拒否し、既存出力をバイト単位で保持する。
@@ -177,9 +177,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: ER_RECOVER
 :records: TC_RECOVER
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　異常終了後に同じ出力先へ正常データ3件を取り込んで全置換する。
@@ -191,9 +191,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: ER_REPLACE
 :records: TC_REPLACE
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　正常なCSVを取り込み、既存の5件を新しい3件で全置換する。
@@ -205,9 +205,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: ER_ROWS_1000
 :records: TC_ROWS_1000
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　上限ちょうどの1000件を取り込み、出力全体を照合する。
@@ -219,9 +219,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: ER_ROWS_1001
 :records: TC_ROWS_1001
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　上限超過を拒否し、既存出力をバイト単位で保持する。
@@ -233,9 +233,9 @@ MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。
 :id: ER_ROWS_999
 :records: TC_ROWS_999
 :tool_ver: 6ba79f0b71b0
-:spec_rev: ab3deeae1c57
+:spec_rev: dc636c11410f
 :env: Linux-Python3.11.15-stub
-:run: 20261224T144037.362479Z
+:run: 20261224T144900.915934Z
 :verdict: passed
 
 検証内容　上限直前の999件を起動経路から取り込み、出力全体を照合する。

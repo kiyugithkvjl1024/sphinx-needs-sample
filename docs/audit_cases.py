@@ -6,7 +6,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from matrix import AXES, PLAN, condition_text
+from matrix import AXES, EXPECTATIONS, EXPECTATION_FIELDS, PLAN, condition_text
 
 # テスト観点の viewpoint は、このカタログのキーから選ぶ。
 VIEWS = {
@@ -131,6 +131,18 @@ def check_spec(spec, feature, children, findings, portable):
         number = item["case_no"]
         if not re.fullmatch(re.escape(feature.prefix) + r"-[0-9]{2,}", number) or numbers[number] != 1:
             findings["number"][iid] = f"項目No.が不正 {number}"
+        required = EXPECTATIONS[sid]
+        present = {key for key in EXPECTATION_FIELDS if (item.get(key) or "").strip()}
+        issue = differences(set(required), present)
+        # バッチの設定変更と異常からの復帰は、各観測点に2回分の値を持つ。
+        runs = 2 if item["covers"] == ["TV_BATCH"] or item["previous_run"] == "必須列エラー" else 1
+        for key in required:
+            if key in present:
+                values = item[key].split(" → ")
+                if len(values) != runs or any(not v.strip() or "→" in v for v in values):
+                    issue += f" {key} は{runs}回分必要"
+        if issue:
+            findings["expectations"][iid] = f"{number} 期待値の不備 {issue.strip()}"
         covers = item["covers"]
         if not covers:
             findings["orphan"][iid] = "テスト観点に未所属"

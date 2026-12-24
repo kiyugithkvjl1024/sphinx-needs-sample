@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS
-from matrix import AXES, PLAN, input_conditions
+from matrix import AXES, EXPECTATION_FIELDS, PLAN, input_conditions, expected_observations
 
 project = "信号定義 CSV 取込のテスト仕様"
 language = "ja"
@@ -38,10 +38,10 @@ needs_types = [
         ("external_result", "外部テスト結果", "ER_", "#F1E5F5"),
     ]
 ]
-case_fields = ["case_no", "input_note", "pre", "stimulus", "steps", "expected", "criterion"]
+case_fields = ["case_no", "input_note", "pre", "stimulus", "steps", "criterion"]
 scope_fields = list(SCOPE)
 needs_extra_options = [
-    "design_test", "test_reason", "viewpoint", "technique", *AXES, *case_fields, *scope_fields, "verdict",
+    "design_test", "test_reason", "viewpoint", "technique", *AXES, *EXPECTATION_FIELDS, *case_fields, *scope_fields, "verdict",
 ]
 needs_extra_links = [
     # 本流だけを標準の links / links_back にも集め、一覧で前後の工程をたどる。
@@ -108,8 +108,9 @@ needs_schema_definitions = {"schemas": [
 def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
-    from review_tables import group_inputs
+    from review_tables import group_columns
 
     add_dynamic_function(app, input_conditions)
+    add_dynamic_function(app, expected_observations)
     # Sphinx-Needs が needtable を docutils の表に変換した後に実行する。
-    app.connect("doctree-resolved", group_inputs, priority=600)
+    app.connect("doctree-resolved", group_columns, priority=600)

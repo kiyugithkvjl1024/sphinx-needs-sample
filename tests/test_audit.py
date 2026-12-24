@@ -302,3 +302,15 @@ class CoverageTest(unittest.TestCase):
         )
         self.assert_table("親リンクや結果の種別に不備がある要素", "UR_COL_VALID")
         self.assert_table("対象の結果がない", "TC_ROWS_999")
+
+    def test_missing_extra_and_incomplete_expectations(self):
+        self.change(self.items, "TC_ROWS_1000", ":exp_exit: 0\n", "")
+        self.change(self.items, "TC_STUB", ":exp_count: 1", ":exp_count: 1\n:exp_exit: 0")
+        self.change(self.items, "TC_BATCH", ":exp_exit: 0 → 1", ":exp_exit: 0")
+        self.build_and_audit(
+            1, "TC_ROWS_1000 E1-02 期待値の不備 不足 exp_exit",
+            "TC_STUB U3-02 期待値の不備 余分 exp_exit",
+            "TC_BATCH E1-05 期待値の不備 exp_exit は2回分必要",
+        )
+        for nid in ["TC_ROWS_1000", "TC_STUB", "TC_BATCH"]:
+            self.assert_table("観測点別の期待値に不備がある項目", nid)

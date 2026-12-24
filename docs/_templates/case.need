@@ -6,6 +6,6 @@
 
 **手順**　{{ steps }}
 
-**期待結果**　{{ expected }}
+**期待値**　{ndf}`expected_observations()`
 
 **合否基準**　{{ criterion }}

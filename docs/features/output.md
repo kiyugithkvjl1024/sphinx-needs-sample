@@ -37,8 +37,10 @@
 :style: table
 :filter-func: matrix.select(TS_OUTPUT,TV_STATE)
 :sort: case_no
-:colwidths: 9,13,12,11,24,31
-:columns: case_no as "No.";previous_run as "直前の処理";prior_output as "既存出力";row_count as "入力行数";input_note as "補足";expected as "期待値"
+:colwidths: 8,10,9,9,15,9,13,14,13
+:columns: case_no as "No.";previous_run as "直前の処理";prior_output as "既存出力";row_count as "入力行数";input_note as "補足";exp_exit as "終了コード";exp_stdout as "標準出力";exp_stderr as "標準エラー";exp_json as "出力 JSON"
 ```
+
+「空」は出力なしを表します。矢印の左が1回目、右が2回目の期待値です。
 
 項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

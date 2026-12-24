@@ -13,7 +13,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from test_tool import ExternalTests, UnitTests
+from test_tool import ITEMS, ExternalTests, UnitTests, read_expectations
 
 DOCS = ROOT / "docs"
 GROUPS = {
@@ -43,7 +43,8 @@ class Recorder(unittest.TextTestResult):
 
     def addFailure(self, test, err):
         super().addFailure(test, err)
-        self.outcomes[test] = ("failed", err[0].__name__)
+        # 本体の実行エラーを、後続の tearDown による未照合の指摘で上書きしない。
+        self.outcomes.setdefault(test, ("failed", err[0].__name__))
 
     def addError(self, test, err):
         super().addError(test, err)
@@ -113,6 +114,10 @@ def main():
     ids = [test.id().split(".")[-1] for test in tests]
     if not ids or len(set(ids)) != len(ids) or not all(i.startswith("test_TC_") for i in ids):
         raise SystemExit("テスト項目 ID の欠落または重複")
+    cases = set(read_expectations(ITEMS))
+    methods = {name.removeprefix("test_") for name in ids}
+    if cases != methods:
+        raise SystemExit(f"項目とテストの ID が一致しません {sorted(cases ^ methods)}")
     result = unittest.TextTestRunner(verbosity=2, resultclass=Recorder).run(unittest.TestSuite(tests))
     if set(result.outcomes) != set(tests):
         raise SystemExit("全テストの判定を取得できませんでした")

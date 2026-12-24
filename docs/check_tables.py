@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import sys
 
-from matrix import AXES, PLAN
+from matrix import AXES, EXPECTATIONS, PLAN
 
 
 @dataclass
@@ -83,6 +83,8 @@ def check_feature(html, cases, sid, feature):
     parser.feed(html)
     parser.close()
     sections = feature.sections
+    expectations = EXPECTATIONS[sid]
+    expectation_headers = [header(title) for title in expectations.values()]
     tables = parser.tables
     if len(tables) != 2 * len(sections):
         yield f"{sid} 表の数が不一致。期待 {2 * len(sections)}、表示 {len(tables)}"
@@ -104,7 +106,7 @@ def check_feature(html, cases, sid, feature):
         group = [item for item in cases if item["covers"] == [vid]]
         matrix = [[item["case_no"], *(item[key] for key in axes)] for item in group]
         expected_items = [
-            [*row, item["input_note"], item["expected"]]
+            [*row, item["input_note"], *(item[key] for key in expectations)]
             for row, item in zip(matrix, group, strict=True)
         ]
         yield from compare_table(
@@ -114,7 +116,8 @@ def check_feature(html, cases, sid, feature):
         yield from compare_table(
             f"{label} 項目表", item_table, "review-items",
             [[header("No.", rows=2), header("入力・条件", cols=len(axes) + 1),
-              header("期待値", rows=2)], [*axis_headers, header("補足")]],
+              header("期待値", cols=len(expectations))],
+             [*axis_headers, header("補足"), *expectation_headers]],
             expected_items,
         )
         observations = Counter(row[0] for row in observation.rows if row)

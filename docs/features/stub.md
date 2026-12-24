@@ -37,8 +37,8 @@ Python スタブに要求 JSON を渡し、信号数と配列の形が維持さ�
 :style: table
 :filter-func: matrix.select(UT_STUB,TV_STUB)
 :sort: case_no
-:colwidths: 9,13,13,29,36
-:columns: case_no as "No.";signal_count as "信号数";payload as "配列の形";input_note as "補足";expected as "期待値"
+:colwidths: 9,11,14,25,14,27
+:columns: case_no as "No.";signal_count as "信号数";payload as "配列の形";input_note as "補足";exp_count as "count";exp_signals as "signals"
 ```
 
 項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

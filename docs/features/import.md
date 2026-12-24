@@ -37,8 +37,8 @@
 :style: table
 :filter-func: matrix.select(TS_IMPORT,TV_LIMIT)
 :sort: case_no
-:colwidths: 9,13,13,29,36
-:columns: case_no as "No.";row_count as "入力行数";prior_output as "既存出力";input_note as "補足";expected as "期待値"
+:colwidths: 8,9,9,17,10,15,17,15
+:columns: case_no as "No.";row_count as "入力行数";prior_output as "既存出力";input_note as "補足";exp_exit as "終了コード";exp_stdout as "標準出力";exp_stderr as "標準エラー";exp_json as "出力 JSON"
 ```
 
 ## 必須列欠落時の保護
@@ -70,8 +70,8 @@
 :style: table
 :filter-func: matrix.select(TS_IMPORT,TV_FAULT)
 :sort: case_no
-:colwidths: 9,13,13,29,36
-:columns: case_no as "No.";csv_columns as "CSV列";prior_output as "既存出力";input_note as "補足";expected as "期待値"
+:colwidths: 8,9,9,17,10,15,17,15
+:columns: case_no as "No.";csv_columns as "CSV列";prior_output as "既存出力";input_note as "補足";exp_exit as "終了コード";exp_stdout as "標準出力";exp_stderr as "標準エラー";exp_json as "出力 JSON"
 ```
 
 ## 起動と終了コードの伝達
@@ -103,8 +103,10 @@ Windows 専用です。同じバッチを上限設定 1000、続けて bad で�
 :style: table
 :filter-func: matrix.select(TS_IMPORT,TV_BATCH)
 :sort: case_no
-:colwidths: 9,13,13,29,36
-:columns: case_no as "No.";launcher as "起動経路";limit_value as "上限設定";input_note as "補足";expected as "期待値"
+:colwidths: 8,9,9,17,10,15,17,15
+:columns: case_no as "No.";launcher as "起動経路";limit_value as "上限設定";input_note as "補足";exp_exit as "終了コード";exp_stdout as "標準出力";exp_stderr as "標準エラー";exp_json as "出力 JSON"
 ```
+
+「空」は出力なしを表します。矢印の左が1回目、右が2回目の期待値です。
 
 項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

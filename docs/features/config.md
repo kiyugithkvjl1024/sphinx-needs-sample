@@ -37,8 +37,8 @@
 :style: table
 :filter-func: matrix.select(UT_CONFIG,TV_CONFIG)
 :sort: case_no
-:colwidths: 9,13,13,29,36
-:columns: case_no as "No.";path_mode as "パス指定";limit_value as "上限設定";input_note as "補足";expected as "期待値"
+:colwidths: 8,9,9,18,10,10,10,12,14
+:columns: case_no as "No.";path_mode as "パス指定";limit_value as "上限設定";input_note as "補足";exp_input as "入力パス";exp_output as "出力パス";exp_limit as "上限（整数）";exp_backend as "バックエンド";exp_error as "例外"
 ```
 
 項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

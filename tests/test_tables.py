@@ -90,6 +90,27 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertIn("UT_CSV TV_DOMAIN 項目表 見出しが不一致", result.stderr)
         self.assertIn("('入力・条件', '1', '2')", result.stderr)
 
+    def test_expectations_header_span_mismatch(self):
+        def change_colspan(table):
+            return re.sub(r'(<th\b[^>]*\bcolspan=")2("[^>]*>\s*<p>期待値</p>)',
+                          r"\g<1>1\g<2>", table, count=1)
+
+        self.patch_review_table("review-items", change_colspan)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 項目表 見出しが不一致", result.stderr)
+        self.assertIn("('期待値', '1', '1')", result.stderr)
+
+    def test_expectation_cell_mismatch(self):
+        self.patch_review_table(
+            "review-items", lambda table: table.replace("入力と一致（1件）", "入力と一致（2件）", 1),
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 項目表 No. U2-01", result.stderr)
+        self.assertIn("'入力と一致（1件）'", result.stderr)
+        self.assertIn("'入力と一致（2件）'", result.stderr)
+
     def test_item_table_out_of_order(self):
         def change_order(html):
             # 最初の観点表と項目表を入れ替える。

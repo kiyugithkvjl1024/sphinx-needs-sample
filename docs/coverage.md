@@ -177,6 +177,17 @@
 :filter_warning: 観点値と入力条件の不一致はありません。
 ```
 
+## 観測点別の期待値に不備がある項目
+
+テスト仕様で定めた期待値欄の不足、別の仕様の欄の混入、実行回数と値の数の不一致を検出します。
+CLI では項目 No. とフィールド名を確認できます。
+
+```{needtable}
+:filter-func: audit_cases.find(expectations)
+:columns: id;case_no as "No.";checks;covers
+:filter_warning: 期待値の欄と実行回数に過不足はありません。
+```
+
 ## 項目 No. の重複・書式不備
 
 ```{needtable}

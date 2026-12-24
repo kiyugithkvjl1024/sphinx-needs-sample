@@ -4,6 +4,24 @@ from dataclasses import dataclass
 from itertools import product
 
 
+# 仕様ごとに項目表で読む順序と、全項目で照合する観測点を共通化する。
+PROCESS = {
+    "exp_exit": "終了コード", "exp_stdout": "標準出力",
+    "exp_stderr": "標準エラー", "exp_json": "出力 JSON",
+}
+EXPECTATIONS = {
+    "UT_CONFIG": {
+        "exp_input": "入力パス", "exp_output": "出力パス", "exp_limit": "上限（整数）",
+        "exp_backend": "バックエンド", "exp_error": "例外",
+    },
+    "UT_CSV": {"exp_rows": "読取結果", "exp_error": "例外"},
+    "UT_STUB": {"exp_count": "count", "exp_signals": "signals"},
+    "TS_IMPORT": PROCESS,
+    "TS_OUTPUT": PROCESS,
+}
+EXPECTATION_FIELDS = {k: v for fields in EXPECTATIONS.values() for k, v in fields.items()}
+
+
 # フィールド名 → (観点名, 選択肢)。同じ観点は複数の節で再利用できる。
 AXES = {
     "path_mode": ("パス指定", ("相対", "絶対")),
@@ -101,3 +119,9 @@ def input_conditions(app, need, needs):
                 if need["covers"] == [vid]:
                     return condition_text(need, section.axes)
     return need["input_note"]
+
+
+def expected_observations(app, need, needs):
+    """項目詳細にも、項目表と同じ順で期待値を表示する。"""
+    fields = EXPECTATIONS.get(need["checks"][0], {}) if need["checks"] else {}
+    return " ／ ".join(f"{label}＝{need[key] or '未設定'}" for key, label in fields.items())

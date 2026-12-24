@@ -37,8 +37,8 @@ BOM が先頭の列名に影響しないか、また BOM の有無にかかわ�
 :style: table
 :filter-func: matrix.select(UT_CSV,TV_DOMAIN)
 :sort: case_no
-:colwidths: 9,13,13,29,36
-:columns: case_no as "No.";csv_bom as "BOM";csv_columns as "CSV列";input_note as "補足";expected as "期待値"
+:colwidths: 9,10,11,25,20,25
+:columns: case_no as "No.";csv_bom as "BOM";csv_columns as "CSV列";input_note as "補足";exp_rows as "読取結果";exp_error as "例外"
 ```
 
 項目表の No. から手順と合否基準を開けます。判定は {doc}`../results` で確認できます。

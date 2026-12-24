@@ -62,10 +62,10 @@ def render(scope, tests, outcomes):
         " / ".join(f"**{title} {counts[key]}件**" for key, title in LABELS.items()), "",
         f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）です。",
         f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` です。", "",
-        f"外部テストの経路は **{route}** です。変換には Python スタブを使いました。",
-        "MATLAB 本体と `importSignals.m` の動作はこの試験の対象外です。", "",
+        f"外部テストの経路は **{route}** です。変換には Python スタブを使用しました。",
+        "MATLAB 本体と `importSignals.m` の動作はこのテストの対象外です。", "",
         "`python tests/record_results.py` が実行した unittest の結果です。"
-        "対象版はツール一式、仕様版は仕様原稿とテストコードの内容から算出します。", "",
+        "ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出します。", "",
         "```{needtable}", ':filter: type in ("unit_result", "external_result")',
         ':columns: id;records as "項目";type_name as "種別";verdict as "判定"', "```", "",
     ]

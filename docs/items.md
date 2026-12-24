@@ -4,7 +4,7 @@
 
 ## 設定読込
 
-```{test} 行数上限を整数として読み、INI を基準に相対パスを解決する
+```{test} 行数上限を整数として読み込み、INI を基準に相対パスを解決する
 :id: TC_INI
 :checks: UT_CONFIG
 :covers: TV_CONFIG
@@ -13,10 +13,10 @@
 :limit_value: 1000
 :verifies: IMP_INI, DS_CSV
 :template: case
-:pre: カレントディレクトリと別のディレクトリへテスト用 INI を置く
-:input_note: 起動元とは別の場所に置いた INI を読み、backend は stub とする。
+:pre: カレントディレクトリとは別のディレクトリにテスト用 INI を配置する
+:input_note: 起動元とは別の場所に配置した INI を読み込み、backend は stub とする。
 :stimulus: [[input_conditions()]]
-:steps: load_config に INI パスを渡し、入出力パス、行数上限とバックエンドを確認する
+:steps: load_config に INI パスを渡し、入出力パス、行数上限、バックエンドを確認する
 :expected: INI 基準で入出力パスを解決し、行数上限を整数1000、バックエンドを stub として読み込む
 :criterion: 入出力パス、上限の値と型、バックエンドが設定と一致すること
 ```
@@ -31,7 +31,7 @@
 :verifies: IMP_INI
 :template: case
 :pre: 行数上限以外は有効なテスト用 INI を用意する
-:input_note: 起動元とは別の場所に置いた INI を読み、backend は stub とする。
+:input_note: 起動元とは別の場所に配置した INI を読み込み、backend は stub とする。
 :stimulus: [[input_conditions()]]
 :steps: load_config に INI パスを渡し、例外を確認する
 :expected: ConfigError が発生する
@@ -52,7 +52,7 @@
 :pre: 一時ディレクトリと行数上限1,000を用意する
 :input_note: UTF-8 の CSV に信号を1件入れる。
 :stimulus: [[input_conditions()]]
-:steps: CSV パスと上限を指定し、read_signals を呼ぶ
+:steps: CSV パスと上限を指定して read_signals を呼び出す
 :expected: 信号1件を読み込み、Name、DataType、Unit を保持する
 :criterion: 読み込んだ1件の全項目が入力と一致すること
 ```
@@ -69,7 +69,7 @@
 :pre: 一時ディレクトリと正の行数上限を用意する
 :input_note: UTF-8 の CSV に信号を1件入れる。
 :stimulus: [[input_conditions()]]
-:steps: CSV パスと上限を指定し、read_signals を呼ぶ
+:steps: CSV パスと上限を指定して read_signals を呼び出す
 :expected: 信号1件を読み込み、Name、DataType、Unit を保持する
 :criterion: 件数が1で、Name、DataType、Unit が入力とすべて一致すること
 ```
@@ -86,7 +86,7 @@
 :pre: 一時ディレクトリと正の行数上限を用意する
 :input_note: UTF-8 の CSV に信号を1件入れる。
 :stimulus: [[input_conditions()]]
-:steps: CSV パスと上限を指定して read_signals を呼び、例外を確認する
+:steps: CSV パスと上限を指定して read_signals を呼び出し、例外を確認する
 :expected: CsvMissingColumn が発生する
 :criterion: 例外が必須列欠落を示すこと
 ```
@@ -103,14 +103,14 @@
 :pre: 一時ディレクトリと行数上限1,000を用意する
 :input_note: UTF-8 の CSV に信号を1件入れる。
 :stimulus: [[input_conditions()]]
-:steps: CSV パスと上限を指定し、read_signals を呼ぶ
+:steps: CSV パスと上限を指定して read_signals を呼び出す
 :expected: CsvMissingColumn で Unit 列の欠落を報告する
 :criterion: 例外メッセージが CsvMissingColumn: Unit と一致すること
 ```
 
 ## バックエンドの JSON 応答
 
-```{test} Python スタブが空の信号配列を応答へ反映する
+```{test} Python スタブが空の信号配列を応答に反映する
 :id: TC_STUB_EMPTY
 :checks: UT_STUB
 :covers: TV_STUB
@@ -122,12 +122,12 @@
 :pre: 一時ディレクトリに要求パスと応答パスを用意する
 :input_note: 要求 JSON の signals をスタブに渡す。
 :stimulus: [[input_conditions()]]
-:steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読む
+:steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読み込む
 :expected: 応答の count が0で、signals は空配列となる
 :criterion: 件数0と空配列を持つ応答 JSON と一致すること
 ```
 
-```{test} Python スタブが1件の要求 JSON を応答へ反映する
+```{test} Python スタブが1件の要求 JSON を応答に反映する
 :id: TC_STUB
 :checks: UT_STUB
 :covers: TV_STUB
@@ -139,9 +139,9 @@
 :pre: 一時ディレクトリに要求パスと応答パスを用意する
 :input_note: 要求 JSON の signals をスタブに渡す。
 :stimulus: [[input_conditions()]]
-:steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読む
+:steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読み込む
 :expected: 応答の count が1で、signals に要求と同じ信号が1件含まれる
-:criterion: 応答の件数と信号の値が要求と完全一致すること
+:criterion: 応答の件数と信号の値が要求と完全に一致すること
 ```
 
 ```{test} Python スタブが複数件の入力順と内容を保持する
@@ -156,14 +156,14 @@
 :pre: 一時ディレクトリに要求パスと応答パスを用意する
 :input_note: 要求 JSON の signals をスタブに渡す。
 :stimulus: [[input_conditions()]]
-:steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読む
-:expected: 応答の count が3で、signals に入力順の全件を含む
+:steps: import_signals に要求パスと応答パスを渡し、応答 JSON を読み込む
+:expected: 応答の count が3で、signals に入力順で全件が含まれる
 :criterion: 件数と信号の順序・全項目が入力と一致すること
 ```
 
 ## 取込コマンドの起動と終了
 
-```{test} 999 行の CSV を取り込む
+```{test} 999行の CSV を取り込む
 :id: TC_ROWS_999
 :checks: TS_IMPORT
 :covers: TV_LIMIT
@@ -176,11 +176,11 @@
 :input_note: 上限は1,000行。必須3列を備えた CSV を取り込む。
 :stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準出力、出力 JSON を確認する
-:expected: 終了コード0、標準出力の count=999 と backend=stub、同件数の信号データが出力される
+:expected: 終了コード0を返し、標準出力に count=999 と backend=stub、JSON に同件数の信号データが出力される
 :criterion: 標準出力の件数とバックエンド、JSON の count と全件の信号データが期待値と一致すること
 ```
 
-```{test} 1,000 行の CSV を取り込む
+```{test} 1,000行の CSV を取り込む
 :id: TC_ROWS_1000
 :checks: TS_IMPORT
 :covers: TV_LIMIT
@@ -193,7 +193,7 @@
 :input_note: 上限は1,000行。必須3列を備えた CSV を取り込む。
 :stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準出力、出力 JSON を確認する
-:expected: 終了コード0、標準出力の count=1000 と backend=stub、同件数の信号データが出力される
+:expected: 終了コード0を返し、標準出力に count=1000 と backend=stub、JSON に同件数の信号データが出力される
 :criterion: 標準出力の件数とバックエンド、JSON の count と全件の信号データが期待値と一致すること
 ```
 
@@ -210,7 +210,7 @@
 :input_note: 上限は1,000行。必須3列を備えた CSV を取り込む。
 :stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準エラー出力、出力ファイルを確認する
-:expected: 終了コード1、標準エラー出力に CsvRowLimitExceeded、既存出力は不変
+:expected: 終了コード1を返し、標準エラー出力に CsvRowLimitExceeded を出力して、既存出力は保持する
 :criterion: 終了コードとエラー名が一致し、出力ファイルが実行前とバイト単位で一致すること
 ```
 
@@ -227,7 +227,7 @@
 :input_note: 上限は1,000行。データ10行の CSV を取り込む。
 :stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準エラー出力、出力ファイルを確認する
-:expected: 終了コード1、標準エラー出力に CsvMissingColumn、既存出力は不変
+:expected: 終了コード1を返し、標準エラー出力に CsvMissingColumn を出力して、既存出力は保持する
 :criterion: 終了コードとエラー名が一致し、出力ファイルが実行前とバイト単位で一致すること
 ```
 
@@ -240,11 +240,11 @@
 :limit_value: 1000→bad
 :verifies: IMP_BATCH, SP_CSV
 :template: case
-:pre: Windows 上で run.bat を起動でき、信号1件を含む正常 CSV を用意する
+:pre: Windows 上で run.bat を起動できる環境と、信号1件を含む正常な CSV を用意する
 :input_note: Windows で信号1件の CSV を使い、設定変更前後に起動する。
 :stimulus: [[input_conditions()]]
 :steps: cmd.exe から --config で設定を渡して実際の run.bat を起動し、正常時と設定変更後の終了コード・出力を確認する
-:expected: 正常時は終了コード0と1件の JSON、設定変更後は終了コード1と ConfigError が得られ、JSON は不変
+:expected: 正常時は終了コード0と1件の JSON を出力し、設定変更後は終了コード1と ConfigError を返して既存 JSON は保持する
 :criterion: 終了コードと出力が契約に一致し、不正な設定で既存出力をバイト単位で保持すること
 ```
 
@@ -265,10 +265,10 @@
 :stimulus: [[input_conditions()]]
 :steps: 取込を別プロセスで実行し、終了コード、標準出力、出力 JSON を確認する
 :expected: 終了コード0で既存出力を全置換し、入力の新しい3件だけを出力する
-:criterion: 標準出力の count=3 と backend=stub、JSON の件数と全件が期待値に一致すること
+:criterion: 標準出力の count=3 と backend=stub、および JSON の件数と全件が期待値と一致すること
 ```
 
-```{test} 異常終了の次に正常入力を取り込んで出力を置き換える
+```{test} 異常終了後に正常入力を取り込んで出力を置き換える
 :id: TC_RECOVER
 :checks: TS_OUTPUT
 :covers: TV_STATE
@@ -281,7 +281,7 @@
 :pre: 上限1,000とバックエンド stub を指定した INI と信号5件の既存出力を用意する
 :input_note: Unit 列を欠く10行の CSV で異常終了させ、同じ出力先で正常入力を再実行する。
 :stimulus: [[input_conditions()]]
-:steps: 同じ出力先に対して取込を別プロセスで順に実行し、各回の終了コードと出力を読む
+:steps: 同じ出力先に対して取込を別プロセスで順に実行し、各回の終了コードと出力を確認する
 :expected: 1回目は終了コード1で既存5件を保持し、2回目は終了コード0で正常入力の3件に全置換する
-:criterion: 異常実行後に既存出力が変化せず、正常実行後の count が3で信号内容が正常入力と一致すること
+:criterion: 異常終了後に既存出力が変化せず、正常終了後の count が3で信号内容が正常入力と一致すること
 ```

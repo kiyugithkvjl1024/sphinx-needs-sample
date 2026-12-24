@@ -128,7 +128,7 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(rows["DS_CSV"]["design_test"], "required")
         self.assertEqual(rows["DS_SAVE"]["design_test"], "optional")
         self.assertEqual(rows["DS_SAVE"]["verifies_back"], [])
-        self.assert_table("テストが必要な設計に項目がない", "DS_SAVE", present=False)
+        self.assert_table("テストが必要だが項目がない設計", "DS_SAVE", present=False)
 
     def test_specification_requires_its_own_external_test_link(self):
         self.change(self.items, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
@@ -157,7 +157,7 @@ class CoverageTest(unittest.TestCase):
     def test_required_design_requires_its_own_test_link(self):
         self.change(self.items, "TC_INI", ":verifies: IMP_INI, DS_CSV", ":verifies: IMP_INI")
         self.build_and_audit(1, "DS_CSV テストが必要な設計に項目がない")
-        self.assert_table("テストが必要な設計に項目がない", "DS_CSV")
+        self.assert_table("テストが必要だが項目がない設計", "DS_CSV")
 
     def test_missing_all_targets_exposes_both_gaps(self):
         self.change(self.items, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER\n", "")
@@ -175,8 +175,8 @@ class CoverageTest(unittest.TestCase):
             1, "DS_SAVE テストが必要な設計に項目がない", "要テスト設計（単体・外部） 1/2",
             absent=("DS_CSV テストが必要な設計に項目がない",),
         )
-        self.assert_table("テストが必要な設計に項目がない", "DS_SAVE")
-        self.assert_table("テストが必要な設計に項目がない", "DS_CSV", present=False)
+        self.assert_table("テストが必要だが項目がない設計", "DS_SAVE")
+        self.assert_table("テストが必要だが項目がない設計", "DS_CSV", present=False)
 
     def test_incomplete_branches_and_unplanned_requirement(self):
         # 正常な枝が残っていても、途中で止まっている別の枝を検出する。
@@ -214,7 +214,7 @@ class CoverageTest(unittest.TestCase):
         self.items.write_text(heading + "\n", encoding="utf-8")
         self.results.write_text("# テスト実行結果\n", encoding="utf-8")
         self.build_and_audit(1, "REQ_CSV_IMP テスト仕様なし", "UT_CSV", "TS_IMPORT")
-        self.assert_table("テスト仕様が一つもない要求", "REQ_CSV_IMP")
+        self.assert_table("テスト仕様が1つもない要求", "REQ_CSV_IMP")
 
     def test_missing_viewpoint(self):
         self.omit(self.features / "output.md", "TV_STATE")
@@ -300,5 +300,5 @@ class CoverageTest(unittest.TestCase):
             1, "UR_COL_VALID TC_RECOVER の結果種別が不正", "TC_ROWS_999 対象の結果なし",
             "TC_ROWS_1001 ER_ROWS_1001 実行結果 skipped", "TC_ROWS_1000 対象の結果が重複",
         )
-        self.assert_table("親リンクや結果の種別が不正", "UR_COL_VALID")
+        self.assert_table("親リンクや結果の種別に不備がある要素", "UR_COL_VALID")
         self.assert_table("対象の結果がない", "TC_ROWS_999")

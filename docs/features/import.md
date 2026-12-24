@@ -5,7 +5,7 @@
 :layout: focus
 :targets: REQ_CSV_IMP
 
-上限は1,000行、バックエンドは Python スタブです。Windows はバッチ経由、その他の環境は Python の入口を別プロセスで実行します。
+上限は1,000行、バックエンドは Python スタブです。Windows ではバッチ経由、その他の環境では Python 本体を別プロセスで実行します。
 ```
 
 ## 行数上限の境界
@@ -17,7 +17,7 @@
 :viewpoint: boundary
 :technique: boundary_value
 
-上限直前と一致では新規作成、超過では既存出力を保護する動作を確認します。正常時の既存出力の置換は出力更新の仕様で扱います。
+上限直前と上限一致では新規作成を、上限超過では既存出力を保護する動作を確認します。正常時の既存出力の置換は、出力更新の仕様で扱います。
 ```
 
 **観点表**　{{ TV_LIMIT }}
@@ -50,7 +50,7 @@
 :viewpoint: fault_response
 :technique: equivalence_partition
 
-行数は上限内に固定します。Unit 列の欠落だけで取込が中断し、既存の5件が維持されるかを確認します。
+行数は上限内に固定します。Unit 列の欠落により取込が中断し、既存の5件が維持されるかを確認します。
 ```
 
 **観点表**　{{ TV_FAULT }}
@@ -83,7 +83,7 @@
 :viewpoint: interaction
 :technique: state_transition
 
-Windows 専用です。同じバッチを上限設定 1000、続いて bad で起動し、正常・異常の終了コードを照合します。
+Windows 専用です。同じバッチを上限設定 1000、続けて bad で起動し、正常・異常の終了コードを照合します。
 ```
 
 **観点表**　{{ TV_BATCH }}

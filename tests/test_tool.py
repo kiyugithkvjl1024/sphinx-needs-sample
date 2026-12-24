@@ -58,31 +58,31 @@ class ToolTestCase(unittest.TestCase):
 
 class UnitTests(ToolTestCase):
     def test_TC_COL_VALID(self):
-        """BOM付きの正常なCSVを読み込み、全項目を保持する。"""
+        """BOM 付きの正常な CSV を読み込み、全項目を保持する。"""
         rows = signals(1)
         self.write_csv(rows, encoding="utf-8-sig")
         self.assertEqual(read_signals(self.source, 1000), rows)
 
     def test_TC_COL_PLAIN(self):
-        """BOMなしの正常なCSVを読み込み、全項目を保持する。"""
+        """BOM なしの正常な CSV を読み込み、全項目を保持する。"""
         rows = signals(1)
         self.write_csv(rows)
         self.assertEqual(read_signals(self.source, 1000), rows)
 
     def test_TC_COL_MISSING(self):
-        """Unit列を欠くCSVを必須列欠落として拒否する。"""
+        """Unit 列を欠く CSV を必須列欠落として拒否する。"""
         self.write_csv(signals(1), columns=("Name", "DataType"))
         with self.assertRaisesRegex(ValueError, "CsvMissingColumn"):
             read_signals(self.source, 1000)
 
     def test_TC_COL_BOM_MISSING(self):
-        """BOM付きでもUnit列を欠くCSVは必須列欠落として拒否する。"""
+        """BOM 付きでも Unit 列を欠く CSV は必須列欠落として拒否する。"""
         self.write_csv(signals(1), columns=("Name", "DataType"), encoding="utf-8-sig")
         with self.assertRaisesRegex(ValueError, r"^CsvMissingColumn: Unit$"):
             read_signals(self.source, 1000)
 
     def test_TC_INI(self):
-        """iniから設定値の型と設定ファイル基準の相対パスを得る。"""
+        """INI から設定値の型と、設定ファイル基準の相対パスを取得する。"""
         self.write_ini()
         config = load_config(self.config)
         self.assertEqual(config.input, self.source)
@@ -92,7 +92,7 @@ class UnitTests(ToolTestCase):
         self.assertEqual(config.backend, "stub")
 
     def test_TC_INI_BAD(self):
-        """整数として解釈できないmax_rowsを設定不備として拒否する。"""
+        """整数として解釈できない max_rows を設定不備として拒否する。"""
         self.write_ini(max_rows="ten")
         with self.assertRaisesRegex(ValueError, "ConfigError"):
             load_config(self.config)
@@ -105,15 +105,15 @@ class UnitTests(ToolTestCase):
         self.assertEqual(json.loads(result.read_text(encoding="utf-8")), response(rows))
 
     def test_TC_STUB_EMPTY(self):
-        """スタブが0件のJSON要求へ件数0と空配列を返す。"""
+        """スタブが0件の JSON 要求に対し、件数0と空配列を返す。"""
         self.assert_stub_response([])
 
     def test_TC_STUB(self):
-        """スタブが1件のJSON要求へ件数と配列を含む応答を返す。"""
+        """スタブが1件の JSON 要求に対し、件数と配列を含む応答を返す。"""
         self.assert_stub_response(signals(1))
 
     def test_TC_STUB_MULTI(self):
-        """スタブが3件のJSON要求へ件数と入力順の全件を返す。"""
+        """スタブが3件の JSON 要求に対し、件数と入力順の全件を返す。"""
         self.assert_stub_response(signals(3))
 
 
@@ -174,7 +174,7 @@ class ExternalTests(ToolTestCase):
         self.assert_rejected(b"CsvMissingColumn", original)
 
     def test_TC_RECOVER(self):
-        """異常終了後に同じ出力先へ正常データ3件を取り込んで全置換する。"""
+        """異常終了後に同じ出力先へ正常データ3件を取り込み、出力を全置換する。"""
         original = self.seed_output()
         self.write_csv(signals(10), columns=("Name", "DataType"))
         self.assert_rejected(b"CsvMissingColumn", original)
@@ -183,7 +183,7 @@ class ExternalTests(ToolTestCase):
         self.assert_success(rows)
 
     def test_TC_REPLACE(self):
-        """正常なCSVを取り込み、既存の5件を新しい3件で全置換する。"""
+        """正常な CSV を取り込み、既存の5件を新しい3件で全置換する。"""
         self.seed_output()
         rows = signals(3)
         for row in rows:
@@ -191,9 +191,9 @@ class ExternalTests(ToolTestCase):
         self.write_csv(rows)
         self.assert_success(rows)
 
-    @unittest.skipUnless(os.name == "nt", "Windowsのcmd.exeとバッチ実行が必要")
+    @unittest.skipUnless(os.name == "nt", "Windows の cmd.exe とバッチ実行が必要")
     def test_TC_BATCH(self):
-        """cmd.exeでバッチを起動し、設定引数と正常・異常の終了コードを渡す。"""
+        """cmd.exe でバッチを起動し、設定引数の受け渡しと正常・異常の終了コードの伝達を確認する。"""
         rows = signals(1)
         self.write_csv(rows)
         self.assert_success(rows)

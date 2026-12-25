@@ -239,6 +239,17 @@ def audit(needs, *, portable=False):
     return rows, findings
 
 
+def platform_skip(cid, env):
+    """監査を実行中のホストではなく、テストの記録環境で判定する。"""
+    if cid == "TC_BATCH":
+        return not env.startswith("Windows-")
+    if cid == "TC_MATLAB":
+        return "-no-matlab" in env
+    if cid in {"TC_INPUT_DENIED", "TC_OUTPUT_DENIED", "TC_OUTPUT_PARENT_DENIED"}:
+        return env.endswith("-no-posix-dac")
+    return False
+
+
 def check_results(cid, expected_type, results, findings, portable):
     matches = []
     for result in results:
@@ -254,8 +265,7 @@ def check_results(cid, expected_type, results, findings, portable):
     elif matches[0]["verdict"] != "passed":
         verdict = matches[0]["verdict"]
         # Python 経路の監査でも結果の欠落・重複や実際の失敗は除外しない。
-        if (portable and cid == "TC_BATCH" and verdict == "skipped"
-                and not SCOPE["env"].startswith("Windows-")):
+        if portable and verdict == "skipped" and platform_skip(cid, SCOPE["env"]):
             return
         mode = "failed" if verdict in ("failed", "error") else "unknown"
         findings[mode][cid] = f"{matches[0]['id']} 実行結果 {verdict}"
@@ -271,7 +281,7 @@ def main():
     parser = argparse.ArgumentParser(description="本流・テスト仕様・テスト結果を監査します")
     parser.add_argument("needs_json", type=Path, help="今回のビルドが出力した needs.json")
     parser.add_argument("--portable", action="store_true",
-                        help="非Windowsで明記された TC_BATCH のスキップのみ対象外")
+                        help="記録環境で実施できないバッチ・MATLAB・権限テストの明示的なスキップを除外")
     args = parser.parse_args()
     try:
         data = json.loads(args.needs_json.read_text(encoding="utf-8"))
@@ -297,10 +307,13 @@ def main():
     if problems:
         print("\n".join(problems))
         return 1
-    if args.portable and not SCOPE["env"].startswith("Windows-"):
-        print("Python 経路の監査 OK（Windows バッチの起動は判定対象外）")
-    else:
-        print("本流・テスト仕様・テスト結果の監査 OK")
+    print("本流・テスト仕様・テスト結果の監査 OK")
+    if args.portable:
+        excluded = sorted(n["records"][0] for n in rows.values()
+                          if n["type"] in LEVELS.values() and n["verdict"] == "skipped"
+                          and all(n[key] == value for key, value in SCOPE.items()))
+        if excluded:
+            print("環境による未実施（合格には含めません）", ", ".join(excluded))
     return 0
 
 

@@ -79,12 +79,16 @@ class CoverageTest(unittest.TestCase):
         )
         data = json.loads((self.work / "out/needs.json").read_text(encoding="utf-8"))
         rows = data["versions"][data["current_version"]]["needs"]
-        self.assertEqual(len(rows), 53)
-        if self.scope["env"].startswith("Windows-"):
-            self.audit(0, "監査 OK")
+        self.assertEqual(len(rows), 102)
+        skipped = {row["records"][0]: row["id"] for row in rows.values()
+                   if row.get("verdict") == "skipped"}
+        if skipped:
+            self.audit(1, "REQ_CSV_IMP 未完", *(f"{cid} {rid} 実行結果 skipped"
+                                              for cid, rid in skipped.items()))
+            for cid in skipped:
+                self.assert_table("対象の結果がない", cid)
         else:
-            self.audit(1, "TC_BATCH ER_BATCH 実行結果 skipped", "REQ_CSV_IMP 未完")
-            self.assert_table("対象の結果がない", "TC_BATCH")
+            self.audit(0, "監査 OK")
         for child, link, *parents in [
             ("SP_CSV", "specifies", "REQ_CSV_IMP"),
             ("DS_CSV", "designs", "SP_CSV"),
@@ -194,9 +198,24 @@ class CoverageTest(unittest.TestCase):
         for nid in ("REQ_EXTRA", "SP_EXTRA", "DS_EXTRA"):
             self.assert_table("本流の接続先", nid)
 
-    def test_portable_still_requires_a_batch_record(self):
-        self.omit(self.results, "ER_BATCH")
-        self.build_and_audit(1, "TC_BATCH 結果なし", builder="needs")
+    def test_portable_still_requires_platform_records(self):
+        self.omit(self.results, "ER_BATCH", "ER_MATLAB", "ER_INPUT_DENIED")
+        self.build_and_audit(1, "TC_BATCH 結果なし", "TC_MATLAB 結果なし",
+                             "TC_INPUT_DENIED 結果なし", builder="needs")
+
+    def test_portable_rejects_failure_and_unjustified_skip(self):
+        # 指定環境で検証可能な権限テストと、依存がなくても除外できない失敗。
+        scope = self.work / "docs/run_scope.json"
+        for path in (scope, self.results):
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace(self.scope["env"], "Linux-Python3.11-stub-no-matlab"),
+                            encoding="utf-8")
+        for rid, status in (("ER_MATLAB", "failed"), ("ER_OUTPUT_DENIED", "skipped")):
+            text = self.results.read_text(encoding="utf-8").split(f":id: {rid}\n")[1]
+            old = text.split(":verdict: ")[1].splitlines()[0]
+            self.change(self.results, rid, f":verdict: {old}", f":verdict: {status}")
+        self.build_and_audit(1, "TC_MATLAB ER_MATLAB 実行結果 failed",
+                             "TC_OUTPUT_DENIED ER_OUTPUT_DENIED 実行結果 skipped", builder="needs")
 
     def test_missing_component(self):
         self.omit(self.spec, "IMP_INI")
@@ -254,14 +273,30 @@ class CoverageTest(unittest.TestCase):
         self.build_and_audit(1, "TV_LIMIT 組み合わせ 不足 (1000, なし)")
         self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_LIMIT")
 
+    def test_inventory_gaps(self):
+        gaps = [
+            ("ROWS_1000_EXISTING", "TV_LIMIT", "1000, 5件"),
+            ("INPUT_DENIED", "TV_INPUT", "読取不可, 5件"),
+            ("CSV_DUP_NAME", "TV_CONTENT", "Name重複, 2"),
+            ("LIMIT_ONE_OVER", "TV_INI", "1, 2"),
+            ("MATLAB", "TV_BACKEND", "matlab, 1"),
+            ("OUTPUT_PARENT_DENIED", "TV_DEST", "新規作成不可, なし"),
+        ]
+        for name, _, _ in gaps:
+            self.omit(self.items, "TC_" + name)
+            self.omit(self.results, "ER_" + name)
+        self.build_and_audit(1, *(f"{vid} 組み合わせ 不足 ({values})" for _, vid, values in gaps))
+        for _, vid, _ in gaps:
+            self.assert_table("組み合わせに不足・余分・重複がある観点", vid)
+
     def test_duplicate_combination_does_not_fill_missing_combination(self):
         self.change(self.items, "TC_COL_VALID", ":csv_bom: あり", ":csv_bom: なし")
         self.build_and_audit(1, "TV_DOMAIN 組み合わせ 不足 (あり, 3列)", "重複 (なし, 3列)")
         self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_DOMAIN")
 
     def test_allowed_values_do_not_make_every_combination_required(self):
-        self.change(self.items, "TC_ROWS_1000", ":prior_output: なし", ":prior_output: 5件")
-        self.build_and_audit(1, "TV_LIMIT 組み合わせ 不足 (1000, なし)", "余分 (1000, 5件)")
+        self.change(self.items, "TC_ROWS_1001", ":prior_output: 5件", ":prior_output: なし")
+        self.build_and_audit(1, "TV_LIMIT 組み合わせ 不足 (1001, 5件)", "余分 (1001, なし)")
         self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_LIMIT")
 
     def test_missing_viewpoint_value(self):

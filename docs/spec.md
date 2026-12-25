@@ -19,16 +19,21 @@ Windows では `tool/run.bat` から起動する。Python のエントリポイ�
 
 `[import]` の既定値は `input=signals.csv`、`output=output/signals.json`、
 `max_rows=1000`、`backend=stub` とする。相対パスは INI ファイルを配置したディレクトリを基準とする。
-`max_rows` は 1 から 1,000 までの整数とする。
-入力は UTF-8（BOM 付きも可）の CSV で、`Name`、`DataType`、`Unit` を必須列とする。
+`max_rows` は 1 から 1,000 までの整数とする。0、負数、整数に変換できない文字列、INI ファイルの欠落は設定不正とする。
+
+入力は拡張子を問わず UTF-8（BOM 付きも可）の CSV として読む。`Name`、`DataType`、`Unit` を列名で特定し、列の並び順は問わず、ほかの名前の列は出力しない。
+必須3列のヘッダーだけなら0件の空配列を返す。列数がそろっていれば空セルは空文字のまま、同じ `Name` の行もまとめず入力順に残す。
+列名の重複やヘッダーとデータの列数の不一致は `CsvInvalidRow` とする。
 ヘッダーを除くデータ行数が `max_rows` 以下であれば、
 件数を `count` に、各信号の `Name`、`DataType`、`Unit` を持つ全件の配列を `signals` に格納する。
 1件の場合の出力例は `{"count": 1, "signals": [{"Name": "信号_1", "DataType": "double", "Unit": "V"}]}`
-とする。既存の JSON があれば全体を置き換える。
+とする。出力フォルダがなければ作成し、既存の JSON があれば全体を置き換える。
 
-成功時は終了コード 0 を返し、Python スタブ利用時は標準出力に `count=N` と `backend=stub` を出力する。
+成功時は終了コード 0 を返し、標準出力に件数と選択したバックエンドを `count=N backend=stub` または `count=N backend=matlab` の形式で出力する。標準エラー出力は空とする。
 設定不正、必須列欠落、上限超過の際は、それぞれ `ConfigError`、`CsvMissingColumn`、
-`CsvRowLimitExceeded` を標準エラー出力に出力する。終了コードは 1 とし、既存の JSON は保持する。
+`CsvRowLimitExceeded` を標準エラー出力に出力する。
+入力ファイルがない場合は `ENOENT`、入力の読み取り、出力先への書き込み、出力フォルダの作成を拒否された場合は `EACCES` に対応する OS エラーを標準エラー出力に出す。
+これらの異常時は終了コード 1 を返し、標準出力は空とする。既存の JSON はバイト単位で保持し、なければ作成しない。
 
 `backend=stub` では Python スタブを使用し、`backend=matlab` では `matlab -batch` で同梱の MATLAB スタブを起動する。
 出力先は JSON とし、Simulink データディクショナリ（`.sldd`）への書き込みは対象外とする。

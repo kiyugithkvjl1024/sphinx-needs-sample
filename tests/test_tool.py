@@ -1,10 +1,14 @@
 """題材ツールの単体検証とプロセスを起動する外部検証。"""
 
+from contextlib import contextmanager
 import csv
+import errno
 import json
 import os
 import re
 from pathlib import Path
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -18,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "tool"
 ITEMS = ROOT / "docs" / "items.md"
 COLUMNS = ("Name", "DataType", "Unit")
+POSIX_PERMISSIONS = os.name == "posix" and os.geteuid() != 0
+HAS_MATLAB = shutil.which("matlab") is not None
 
 
 def signals(count):
@@ -88,12 +94,12 @@ class ToolTestCase(unittest.TestCase):
         for field, expected_value in item.items():
             self.assertEqual(observed[field], expected_value, f"{item_id} {field}")
 
-    def write_ini(self, max_rows="1000"):
+    def write_ini(self, max_rows="1000", backend="stub"):
         self.config.write_text(
             "[import]\n"
             f"input={self.source.name}\n"
             f"output={self.output.relative_to(self.project).as_posix()}\n"
-            f"max_rows={max_rows}\nbackend=stub\n",
+            f"max_rows={max_rows}\nbackend={backend}\n",
             encoding="utf-8",
         )
 
@@ -187,13 +193,13 @@ class ExternalTests(ToolTestCase):
         super().setUp()
         self.write_ini()
 
-    def run_tool(self):
+    def run_tool(self, timeout=30):
         if os.name == "nt":
             # /s は /c 引数を包む外側の引用符だけを外す。
             command = f'cmd.exe /d /v:off /s /c ""{TOOL / "run.bat"}" --config "{self.config}""'
         else:
             command = [sys.executable, str(TOOL / "main.py"), "--config", str(self.config)]
-        return subprocess.run(command, cwd=self.cwd, capture_output=True, timeout=30)
+        return subprocess.run(command, cwd=self.cwd, capture_output=True, timeout=timeout)
 
     def seed_output(self):
         self.output.parent.mkdir()
@@ -203,15 +209,19 @@ class ExternalTests(ToolTestCase):
 
     def observe_process(self, result, json_observation):
         stdout = result.stdout.decode("ascii", errors="replace")
+        stderr = result.stderr.partition(b":")[0].decode("ascii", errors="replace")
+        os_error = re.match(r"^\[Errno ([0-9]+)\]", stderr)
+        if os_error:
+            stderr = errno.errorcode.get(int(os_error[1]), stderr)
         return {
             "exp_exit": str(result.returncode),
             "exp_stdout": stdout.removesuffix("\n").removesuffix("\r") or "空",
-            "exp_stderr": result.stderr.partition(b":")[0].decode("ascii", errors="replace") or "空",
+            "exp_stderr": stderr or "空",
             "exp_json": json_observation,
         }
 
-    def observe_success(self, rows):
-        result = self.run_tool()
+    def observe_success(self, rows, timeout=30):
+        result = self.run_tool(timeout=timeout)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, b"")
         actual = json.loads(self.output.read_text(encoding="utf-8"))
@@ -223,8 +233,24 @@ class ExternalTests(ToolTestCase):
         result = self.run_tool()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertEqual(result.stdout, b"")
+        if original is None:
+            self.assertFalse(self.output.exists())
+            return self.observe_process(result, "未作成")
         self.assertEqual(self.output.read_bytes(), original)
         return self.observe_process(result, "バイト単位で保持")
+
+    @contextmanager
+    def remove_permission(self, path, bits, access_mode):
+        mode = stat.S_IMODE(path.stat().st_mode)
+        path.chmod(mode & ~bits)
+        try:
+            if os.access(path, access_mode):
+                # 特権などで拒否を再現できない場合は照合の対象外。
+                self.observations_checked = True
+                self.skipTest("現在の実行権限ではアクセス拒否を再現できない")
+            yield
+        finally:
+            path.chmod(mode)
 
     def test_TC_ROWS_999(self):
         """上限直前の999件を起動経路から取り込み、出力全体を照合する。"""
@@ -277,3 +303,150 @@ class ExternalTests(ToolTestCase):
         original = self.output.read_bytes()
         self.write_ini(max_rows="bad")
         self.assert_observations(**combine_observations(first, self.observe_rejection(original)))
+
+    def test_TC_ROWS_999_EXISTING(self):
+        """上限直前の999件で既存の5件を全置換する。"""
+        self.seed_output()
+        rows = signals(999)
+        self.write_csv(rows)
+        self.assert_observations(**self.observe_success(rows))
+
+    def test_TC_ROWS_1000_EXISTING(self):
+        """上限ちょうどの1000件で既存の5件を全置換する。"""
+        self.seed_output()
+        rows = signals(1000)
+        self.write_csv(rows)
+        self.assert_observations(**self.observe_success(rows))
+
+    def test_TC_INPUT_MISSING(self):
+        """存在しない入力を指定すると取込を中止し、既存出力を保持する。"""
+        original = self.seed_output()
+        self.assert_observations(**self.observe_rejection(original))
+
+    def test_TC_INPUT_TXT(self):
+        """拡張子が .txt でも CSV として成立する入力を取り込む。"""
+        self.source = self.source.with_suffix(".txt")
+        self.write_ini()
+        rows = signals(1)
+        self.write_csv(rows)
+        self.assert_observations(**self.observe_success(rows))
+
+    @unittest.skipUnless(POSIX_PERMISSIONS, "POSIX の一般ユーザーによる権限検証が必要")
+    def test_TC_INPUT_DENIED(self):
+        """読取権限のない入力で取込を中止し、既存出力を保持する。"""
+        self.write_csv(signals(1))
+        original = self.seed_output()
+        with self.remove_permission(self.source, 0o444, os.R_OK):
+            self.assert_observations(**self.observe_rejection(original))
+
+    def test_TC_CSV_HEADER(self):
+        """ヘッダーのみの CSV から件数0と空配列を生成する。"""
+        self.write_csv([])
+        self.assert_observations(**self.observe_success([]))
+
+    def assert_empty_cell(self, column):
+        rows = signals(1)
+        rows[0][column] = ""
+        self.write_csv(rows)
+        self.assert_observations(**self.observe_success(rows))
+
+    def test_TC_CSV_EMPTY_NAME(self):
+        """Name の空セルを空文字のまま出力する。"""
+        self.assert_empty_cell("Name")
+
+    def test_TC_CSV_EMPTY_TYPE(self):
+        """DataType の空セルを空文字のまま出力する。"""
+        self.assert_empty_cell("DataType")
+
+    def test_TC_CSV_EMPTY_UNIT(self):
+        """Unit の空セルを空文字のまま出力する。"""
+        self.assert_empty_cell("Unit")
+
+    def test_TC_CSV_DUP_NAME(self):
+        """Name が同じ信号2件を入力順のまま出力する。"""
+        rows = signals(2)
+        rows[1].update(Name=rows[0]["Name"], Unit="A")
+        self.write_csv(rows)
+        self.assert_observations(**self.observe_success(rows))
+
+    def test_TC_CSV_EXTRA(self):
+        """余分な Comment 列を出力に含めず、必須3列を保持する。"""
+        rows = signals(1)
+        self.write_csv([dict(rows[0], Comment="補足")], columns=(*COLUMNS, "Comment"))
+        self.assert_observations(**self.observe_success(rows))
+
+    def test_TC_CSV_ORDER(self):
+        """列順が異なる CSV を列名で読み取り、同じ信号を出力する。"""
+        rows = signals(1)
+        self.write_csv(rows, columns=("Unit", "Name", "DataType"))
+        self.assert_observations(**self.observe_success(rows))
+
+    def assert_invalid_limit(self, value):
+        self.write_ini(max_rows=value)
+        self.write_csv(signals(1))
+        original = self.seed_output()
+        self.assert_observations(**self.observe_rejection(original))
+
+    def test_TC_LIMIT_ZERO(self):
+        """上限0を設定エラーとして扱い、既存出力を保持する。"""
+        self.assert_invalid_limit("0")
+
+    def test_TC_LIMIT_NEGATIVE(self):
+        """上限-1を設定エラーとして扱い、既存出力を保持する。"""
+        self.assert_invalid_limit("-1")
+
+    def test_TC_LIMIT_TEXT(self):
+        """上限の文字列 ten を設定エラーとして扱い、既存出力を保持する。"""
+        self.assert_invalid_limit("ten")
+
+    def test_TC_INI_MISSING(self):
+        """存在しない INI を設定エラーとして扱い、既存出力を保持する。"""
+        self.config.unlink()
+        self.write_csv(signals(1))
+        original = self.seed_output()
+        self.assert_observations(**self.observe_rejection(original))
+
+    def test_TC_LIMIT_ONE(self):
+        """上限を最小の1に設定し、データ1行を取り込む。"""
+        self.write_ini(max_rows="1")
+        rows = signals(1)
+        self.write_csv(rows)
+        self.assert_observations(**self.observe_success(rows))
+
+    def test_TC_LIMIT_ONE_OVER(self):
+        """上限1に対して2行を拒否し、既存出力を保持する。"""
+        self.write_ini(max_rows="1")
+        self.write_csv(signals(2))
+        original = self.seed_output()
+        self.assert_observations(**self.observe_rejection(original))
+
+    def test_TC_OUTPUT_CREATE(self):
+        """出力フォルダがなければ作成し、信号1件を出力する。"""
+        rows = signals(1)
+        self.write_csv(rows)
+        self.assertFalse(self.output.parent.exists())
+        self.assert_observations(**self.observe_success(rows))
+
+    @unittest.skipUnless(POSIX_PERMISSIONS, "POSIX の一般ユーザーによる権限検証が必要")
+    def test_TC_OUTPUT_DENIED(self):
+        """出力フォルダに書き込めない場合は既存出力を保持する。"""
+        self.write_csv(signals(1))
+        original = self.seed_output()
+        with self.remove_permission(self.output.parent, 0o222, os.W_OK):
+            self.assert_observations(**self.observe_rejection(original))
+
+    @unittest.skipUnless(POSIX_PERMISSIONS, "POSIX の一般ユーザーによる権限検証が必要")
+    def test_TC_OUTPUT_PARENT_DENIED(self):
+        """親に作成権限がない場合は出力フォルダもファイルも作成されない。"""
+        self.write_csv(signals(1))
+        with self.remove_permission(self.output.parent.parent, 0o222, os.W_OK):
+            self.assert_observations(**self.observe_rejection(None))
+            self.assertFalse(self.output.parent.exists())
+
+    @unittest.skipUnless(HAS_MATLAB, "PATH 上に MATLAB が必要")
+    def test_TC_MATLAB(self):
+        """MATLAB 経由で信号1件を取り込み、出力全体を照合する。"""
+        self.write_ini(backend="matlab")
+        rows = signals(1)
+        self.write_csv(rows)
+        self.assert_observations(**self.observe_success(rows, timeout=150))

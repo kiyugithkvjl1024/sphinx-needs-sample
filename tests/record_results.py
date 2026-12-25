@@ -13,7 +13,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from test_tool import ITEMS, ExternalTests, UnitTests, read_expectations
+from test_tool import HAS_MATLAB, ITEMS, POSIX_PERMISSIONS, ExternalTests, UnitTests, read_expectations
 
 DOCS = ROOT / "docs"
 GROUPS = {
@@ -63,8 +63,9 @@ def render(scope, tests, outcomes):
         " / ".join(f"**{title} {counts[key]}件**" for key, title in LABELS.items()), "",
         f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）です。",
         f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` です。", "",
-        f"外部テストの経路は **{route}** です。変換には Python スタブを使用しました。",
-        "MATLAB 本体と `importSignals.m` の動作はこのテストの対象外です。", "",
+        f"外部テストの経路は **{route}** です。変換には原則として Python スタブを使います。",
+        "`TC_MATLAB` だけは MATLAB で `importSignals.m` を呼び出します。"
+        "未実施の理由は各結果に記載しています。", "",
         "`python tests/record_results.py` が実行した unittest の結果です。"
         "ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出します。", "",
         "```{needtable}", ':filter: type in ("unit_result", "external_result")',
@@ -101,7 +102,9 @@ def main():
             "docs/spec.md", "docs/items.md", "docs/matrix.py", "tests/test_tool.py",
             *(path.relative_to(ROOT).as_posix() for path in sorted((DOCS / "features").glob("*.md"))),
         ]),
-        "env": f"{platform.system()}-Python{platform.python_version()}-stub",
+        "env": (f"{platform.system()}-Python{platform.python_version()}-stub"
+                + ("-matlab" if HAS_MATLAB else "-no-matlab")
+                + ("" if POSIX_PERMISSIONS else "-no-posix-dac")),
         "run": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ"),
     }
     if args.check:

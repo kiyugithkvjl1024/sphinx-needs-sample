@@ -278,6 +278,386 @@
 :criterion: 終了コードと出力が契約に一致し、不正な設定で既存出力をバイト単位で保持すること
 ```
 
+```{test} 999行の CSV で既存出力を全置換する
+:id: TC_ROWS_999_EXISTING
+:checks: TS_IMPORT
+:covers: TV_LIMIT
+:case_no: E1-06
+:row_count: 999
+:prior_output: 5件
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力先に信号5件の JSON を配置する
+:input_note: 必須3列を備えた999行の CSV を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=999 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（999件）
+:criterion: 終了コードと標準出力が期待値と一致し、既存の5件を入力の全件で置き換えること
+```
+
+```{test} 1,000行の CSV で既存出力を全置換する
+:id: TC_ROWS_1000_EXISTING
+:checks: TS_IMPORT
+:covers: TV_LIMIT
+:case_no: E1-07
+:row_count: 1000
+:prior_output: 5件
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力先に信号5件の JSON を配置する
+:input_note: 必須3列を備えた1,000行の CSV を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1000 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1000件）
+:criterion: 終了コードと標準出力が期待値と一致し、既存の5件を入力の全件で置き換えること
+```
+
+```{test} 存在しない入力ファイルを指定する
+:id: TC_INPUT_MISSING
+:checks: TS_IMPORT
+:covers: TV_INPUT
+:case_no: E1-08
+:file_state: なし
+:prior_output: 5件
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力先に信号5件の JSON を配置する
+:input_note: INI の入力先にファイルを置かずに取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: ENOENT
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} 拡張子が .txt の CSV を読み込む
+:id: TC_INPUT_TXT
+:checks: TS_IMPORT
+:covers: TV_INPUT
+:case_no: E1-09
+:file_state: 異拡張子
+:prior_output: なし
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 必須3列と信号1件を備えた CSV を .txt として保存し、入力先に指定する。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の件数と全信号が入力と一致すること
+```
+
+```{test} 読み取り権限のない入力を指定する
+:id: TC_INPUT_DENIED
+:checks: TS_IMPORT
+:covers: TV_INPUT
+:case_no: E1-10
+:file_state: 読取不可
+:prior_output: 5件
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力先に信号5件の JSON を配置する
+:input_note: 一時領域に信号1件の CSV を配置し、実行ユーザーの読み取りを拒否する。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: EACCES
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} 必須列のヘッダーだけの CSV を取り込む
+:id: TC_CSV_HEADER
+:checks: TS_IMPORT
+:covers: TV_CONTENT
+:case_no: E1-11
+:csv_pattern: ヘッダーのみ
+:row_count: 0
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 必須3列をヘッダーに記載し、データ行を置かない。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=0 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（0件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の count が0で、signals が空配列であること
+```
+
+```{test} Name の空セルを保持する
+:id: TC_CSV_EMPTY_NAME
+:checks: TS_IMPORT
+:covers: TV_CONTENT
+:case_no: E1-12
+:csv_pattern: Name空
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 信号1件の Name を空セルにして取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の Name が空文字で、ほかの列の値が入力と一致すること
+```
+
+```{test} DataType の空セルを保持する
+:id: TC_CSV_EMPTY_TYPE
+:checks: TS_IMPORT
+:covers: TV_CONTENT
+:case_no: E1-13
+:csv_pattern: DataType空
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 信号1件の DataType を空セルにして取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の DataType が空文字で、ほかの列の値が入力と一致すること
+```
+
+```{test} Unit の空セルを保持する
+:id: TC_CSV_EMPTY_UNIT
+:checks: TS_IMPORT
+:covers: TV_CONTENT
+:case_no: E1-14
+:csv_pattern: Unit空
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 信号1件の Unit を空セルにして取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の Unit が空文字で、ほかの列の値が入力と一致すること
+```
+
+```{test} Name が重複する信号を両方保持する
+:id: TC_CSV_DUP_NAME
+:checks: TS_IMPORT
+:covers: TV_CONTENT
+:case_no: E1-15
+:csv_pattern: Name重複
+:row_count: 2
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: Name が同じで、ほかの列に異なる値を持つ2件を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=2 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（2件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の件数が2で、2件とも各列の値と入力順を保持すること
+```
+
+```{test} 追加した Comment 列を出力から除く
+:id: TC_CSV_EXTRA
+:checks: TS_IMPORT
+:covers: TV_CONTENT
+:case_no: E1-16
+:csv_pattern: Comment列追加
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 必須3列に値の入った Comment 列を加え、信号1件を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の信号に必須3列の値がそろい、Comment が含まれないこと
+```
+
+```{test} 必須列の順序を変えて取り込む
+:id: TC_CSV_ORDER
+:checks: TS_IMPORT
+:covers: TV_CONTENT
+:case_no: E1-17
+:csv_pattern: 列順変更
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 列順が Unit、Name、DataType の CSV から信号1件を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の信号1件の各値が列名に対応し、入力値と一致すること
+```
+
+```{test} 上限0を設定不正として扱う
+:id: TC_LIMIT_ZERO
+:checks: TS_IMPORT
+:covers: TV_INI
+:case_no: E1-18
+:limit_value: 0
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 信号1件の正常な CSV と信号5件の既存出力を用意する
+:input_note: max_rows に 0 を指定した INI を読み込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: ConfigError
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} 負の上限を設定不正として扱う
+:id: TC_LIMIT_NEGATIVE
+:checks: TS_IMPORT
+:covers: TV_INI
+:case_no: E1-19
+:limit_value: -1
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 信号1件の正常な CSV と信号5件の既存出力を用意する
+:input_note: max_rows に -1 を指定した INI を読み込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: ConfigError
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} 整数に変換できない上限を設定不正として扱う
+:id: TC_LIMIT_TEXT
+:checks: TS_IMPORT
+:covers: TV_INI
+:case_no: E1-20
+:limit_value: ten
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 信号1件の正常な CSV と信号5件の既存出力を用意する
+:input_note: max_rows に ten を指定した INI を読み込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: ConfigError
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} 指定した INI が無い場合は設定不正として扱う
+:id: TC_INI_MISSING
+:checks: TS_IMPORT
+:covers: TV_INI
+:case_no: E1-21
+:limit_value: INIなし
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: 信号1件の正常な CSV と信号5件の既存出力を用意する
+:input_note: 存在しない INI を --config で指定する。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: ConfigError
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} 下限の設定値1で1行を取り込む
+:id: TC_LIMIT_ONE
+:checks: TS_IMPORT
+:covers: TV_INI
+:case_no: E1-22
+:limit_value: 1
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: バックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: max_rows を1として、必須列と信号1件を備えた CSV を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の件数と全信号が入力と一致すること
+```
+
+```{test} 上限1で2行を指定すると拒否する
+:id: TC_LIMIT_ONE_OVER
+:checks: TS_IMPORT
+:covers: TV_INI
+:case_no: E1-23
+:limit_value: 1
+:row_count: 2
+:verifies: SP_CSV
+:template: case
+:pre: バックエンド stub を指定した INI と信号5件の既存出力を用意する
+:input_note: max_rows を1として、必須列と信号2件を備えた CSV を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: CsvRowLimitExceeded
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} MATLAB バックエンドの応答を出力する
+:id: TC_MATLAB
+:checks: TS_IMPORT
+:covers: TV_BACKEND
+:case_no: E1-24
+:backend_mode: matlab
+:row_count: 1
+:verifies: SP_CSV
+:template: case
+:pre: PATH 上で MATLAB を起動できる環境と INI を用意する。出力ファイルは未作成とする
+:input_note: backend=matlab で信号1件を取り込み、同梱の MATLAB スタブを呼び出す。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=matlab
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、JSON の件数と全信号が入力と一致すること
+```
+
 ## 既存 JSON の全置換と復帰
 
 ```{test} 正常な入力で既存出力を全置換する
@@ -320,4 +700,64 @@
 :exp_stderr: CsvMissingColumn → 空
 :exp_json: バイト単位で保持 → 入力と一致（3件）
 :criterion: 異常終了後に既存出力が変化せず、正常終了後の count が3で信号内容が正常入力と一致すること
+```
+
+```{test} 出力先のフォルダが無い場合に新規作成する
+:id: TC_OUTPUT_CREATE
+:checks: TS_OUTPUT
+:covers: TV_DEST
+:case_no: E2-03
+:output_dir: 新規作成可
+:prior_output: なし
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 作成権限のある親の下に存在しないフォルダを出力先に指定し、信号1件を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 0
+:exp_stdout: count=1 backend=stub
+:exp_stderr: 空
+:exp_json: 入力と一致（1件）
+:criterion: 終了コードと標準出力が期待値と一致し、指定先のフォルダと入力に一致する JSON が作成されること
+```
+
+```{test} 出力先のフォルダに書き込めないときに既存出力を保持する
+:id: TC_OUTPUT_DENIED
+:checks: TS_OUTPUT
+:covers: TV_DEST
+:case_no: E2-04
+:output_dir: 書込不可
+:prior_output: 5件
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力先に信号5件の JSON を配置する
+:input_note: 信号5件の出力先フォルダへの書き込みを拒否し、信号1件を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: EACCES
+:exp_json: バイト単位で保持
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力ファイルが実行前とバイト単位で一致すること
+```
+
+```{test} 出力先のフォルダを作成できない場合は中断する
+:id: TC_OUTPUT_PARENT_DENIED
+:checks: TS_OUTPUT
+:covers: TV_DEST
+:case_no: E2-05
+:output_dir: 新規作成不可
+:prior_output: なし
+:verifies: SP_CSV
+:template: case
+:pre: 上限1,000とバックエンド stub を指定した INI を用意する。出力ファイルは未作成とする
+:input_note: 書き込みを拒否した親の下に存在しないフォルダを出力先に指定し、信号1件を取り込む。
+:stimulus: [[input_conditions()]]
+:steps: 取込を別プロセスで実行し、終了コード、標準出力、標準エラー出力、出力ファイルを確認する
+:exp_exit: 1
+:exp_stdout: 空
+:exp_stderr: EACCES
+:exp_json: 未作成
+:criterion: 終了コードとエラーの種類が期待値と一致し、出力先フォルダも出力ファイルも作成されないこと
 ```

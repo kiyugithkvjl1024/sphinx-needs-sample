@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,22 +54,70 @@ class FeatureTablesTest(unittest.TestCase):
 
         self.patch_page(change_table)
 
-    def test_swapped_observation_values_with_same_row_count(self):
-        def swap(table):
-            def change_value(match):
-                cell = match[0]
-                return re.sub(r"(?<=>)\s*(なし|あり)(?=\s*<)",
-                              lambda value: {"なし": "あり", "あり": "なし"}[value[1]], cell)
-
-            return re.sub(r'<td\b[^>]*\bclass="[^"]*\bneeds_csv_bom\b[^"]*"[^>]*>.*?</td>',
-                          change_value, table, count=2, flags=re.DOTALL)
-
-        self.patch_review_table("review-matrix", swap)
+    def test_missing_mark(self):
+        self.patch_review_table("review-matrix", lambda table: table.replace("○", "", 1))
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("UT_CSV TV_DOMAIN 観点表 No. U2-01", result.stderr)
-        self.assertIn("UT_CSV TV_DOMAIN 観点表 No. U2-02", result.stderr)
-        self.assertIn("期待 ['U2-01', 'なし', '3列']、表示 ['U2-01', 'あり', '3列']", result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 観点表 行 BOM", result.stderr)
+        self.assertIn("期待 ['BOM', 'なし', '○', '', '○', '']、表示 ['BOM', 'なし', '', '', '○', '']",
+                      result.stderr)
+
+    def test_moved_mark_with_same_count(self):
+        def move_mark(table):
+            pattern = r'(<td\b[^>]*>\s*(?:<p>)?)○((?:</p>)?\s*</td>\s*<td\b[^>]*>).*?(</td>)'
+            return re.sub(pattern, r"\g<1>\g<2><p>○</p>\g<3>", table, count=1, flags=re.DOTALL)
+
+        self.patch_review_table("review-matrix", move_mark)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("表示 ['BOM', 'なし', '', '○', '○', '']", result.stderr)
+
+    def test_case_number_change_only_in_observation_table(self):
+        self.patch_review_table("review-matrix", lambda table: table.replace("U2-01", "U2-99", 1))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 観点表 見出しが不一致", result.stderr)
+        self.assertIn("No. U2-99 の出現数が不一致。観点表 1、項目表 0", result.stderr)
+
+    def test_observation_rowspan_mismatch(self):
+        self.patch_review_table(
+            "review-matrix", lambda table: table.replace('rowspan="2"', 'rowspan="3"', 1),
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 観点表 セルの結合が不一致", result.stderr)
+
+    def test_unselected_value_remains_in_observation_table(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            ignore = shutil.ignore_patterns("__pycache__", "_build", "output")
+            for folder in ("docs", "tool"):
+                shutil.copytree(ROOT / folder, work / folder, ignore=ignore)
+            for file, prefix in (("items.md", "TC"), ("results.md", "UR")):
+                path = work / "docs" / file
+                source = path.read_text(encoding="utf-8")
+                for suffix in ("COL_VALID", "COL_BOM_MISSING"):
+                    marker = f":id: {prefix}_{suffix}\n"
+                    start = source.rindex("```{", 0, source.index(marker))
+                    end = source.index("\n```", source.index(marker)) + 4
+                    source = source[:start] + source[end:]
+                path.write_text(source, encoding="utf-8")
+            subprocess.run(
+                [sys.executable, "-m", "sphinx", "-q", "-W", "-b", "html", "docs", "out"],
+                cwd=work, check=True,
+            )
+            # 項目の削除後も BOM の「あり」は残り、対応する交点はすべて空欄になる。
+            sys.path.insert(0, str(ROOT / "docs"))
+            self.addCleanup(sys.path.remove, str(ROOT / "docs"))
+            from check_tables import NeedTables, check_tables
+            output = work / "out"
+            parser = NeedTables()
+            parser.feed((output / "features" / "csv.html").read_text(encoding="utf-8"))
+            observation, _ = parser.tables
+            self.assertEqual([text for text, *_ in observation.headings[0]],
+                             ["観点", "値", "U2-01", "U2-03"])
+            self.assertIn(["あり", "", ""], observation.rows)
+            self.assertEqual(list(check_tables(output)), [])
 
     def test_case_number_change_only_in_item_table(self):
         def change_item_number(table):

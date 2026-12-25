@@ -17,6 +17,7 @@ class Table:
     classes: set[str] = field(default_factory=set)
     headings: list[list[tuple[str, str, str]]] = field(default_factory=list)
     rows: list[list[str]] = field(default_factory=list)
+    body_spans: list[list[tuple[str, str]]] = field(default_factory=list)
 
 
 class NeedTables(HTMLParser):
@@ -39,6 +40,8 @@ class NeedTables(HTMLParser):
             self.in_head = True
         if tag == "tr":
             (self.table.headings if self.in_head else self.table.rows).append([])
+            if not self.in_head:
+                self.table.body_spans.append([])
         if tag in ("th", "td"):
             self.cell = []
             self.span = attributes.get("rowspan", "1"), attributes.get("colspan", "1")
@@ -56,6 +59,7 @@ class NeedTables(HTMLParser):
                 self.table.headings[-1].append((content, *self.span))
             else:
                 self.table.rows[-1].append(content)
+                self.table.body_spans[-1].append(self.span)
             self.cell = None
         if tag == "thead":
             self.in_head = False
@@ -67,15 +71,31 @@ def header(text, *, rows=1, cols=1):
     return text, str(rows), str(cols)
 
 
-def compare_table(label, table, role, headings, expected):
+def compare_table(label, table, role, headings, expected, *, body_spans=None):
     if role not in table.classes:
         yield f"{label} 表の配置が不一致。期待するクラス {role}"
     if table.headings != headings:
         yield f"{label} 見出しが不一致。期待 {headings!r}、表示 {table.headings!r}"
+    if body_spans is not None and table.body_spans != body_spans:
+        yield f"{label} セルの結合が不一致。期待 {body_spans!r}、表示 {table.body_spans!r}"
     for wanted, actual in zip_longest(expected, table.rows):
         if wanted != actual:
             row = wanted or actual
-            yield f"{label} No. {row[0] if row else '不明'}。期待 {wanted!r}、表示 {actual!r}"
+            kind = "行" if role == "review-matrix" else "No."
+            yield f"{label} {kind} {row[0] if row else '不明'}。期待 {wanted!r}、表示 {actual!r}"
+
+
+def expected_observations(section, group):
+    """項目がなくても計画の値を残し、項目ごとに一致する値の交点を確認する。"""
+    rows, spans = [], []
+    for index, axis in enumerate(section.axes):
+        values = list(dict.fromkeys(combination[index] for combination in section.required))
+        for number, value in enumerate(values):
+            label = [AXES[axis][0]] if number == 0 else []
+            rows.append([*label, value, *("○" if item[axis] == value else "" for item in group)])
+            span = [(str(len(values)), "1")] if label else []
+            spans.append(span + [("1", "1")] * (1 + len(group)))
+    return rows, spans
 
 
 def check_feature(html, cases, sid, feature):
@@ -99,19 +119,19 @@ def check_feature(html, cases, sid, feature):
         sections.items(), tables[::2], tables[1::2], strict=True,
     ):
         label = f"{sid} {vid}"
-        if section.choices() not in html:
-            yield f"{label} 観点の選択肢が見つかりません。期待 {section.choices()}"
         axes = section.axes
         axis_headers = [header(AXES[key][0]) for key in axes]
         group = [item for item in cases if item["covers"] == [vid]]
-        matrix = [[item["case_no"], *(item[key] for key in axes)] for item in group]
+        observation_rows, spans = expected_observations(section, group)
         expected_items = [
-            [*row, item["input_note"], *(item[key] for key in expectations)]
-            for row, item in zip(matrix, group, strict=True)
+            [item["case_no"], *(item[key] for key in axes),
+             item["input_note"], *(item[key] for key in expectations)]
+            for item in group
         ]
         yield from compare_table(
             f"{label} 観点表", observation, "review-matrix",
-            [[header("No."), *axis_headers]], matrix,
+            [[header("観点"), header("値"), *(header(item["case_no"]) for item in group)]],
+            observation_rows, body_spans=spans,
         )
         yield from compare_table(
             f"{label} 項目表", item_table, "review-items",
@@ -120,7 +140,8 @@ def check_feature(html, cases, sid, feature):
              [*axis_headers, header("補足"), *expectation_headers]],
             expected_items,
         )
-        observations = Counter(row[0] for row in observation.rows if row)
+        columns = observation.headings[0][2:] if observation.headings else []
+        observations = Counter(column[0] for column in columns)
         items = Counter(row[0] for row in item_table.rows if row)
         for number in sorted(observations.keys() | items.keys()):
             if observations[number] != 1 or items[number] != 1:

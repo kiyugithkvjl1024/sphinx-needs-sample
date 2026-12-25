@@ -12,12 +12,12 @@ html_theme_options = {"navigation_depth": 3}
 html_static_path = ["_static"]
 html_css_files = ["review.css"]
 extensions = ["myst_parser", "sphinx_needs"]
-# 選択肢を計画から展開する。項目を削除しても節の対象範囲は変わらない。
+# 各節の観点表に共通の凡例。選択肢は星取り表の行に展開する。
 myst_enable_extensions = ["substitution"]
 myst_substitutions = {
-    vid: section.choices()
+    vid: "○ は選択した値です。項目 No. から下の項目表へ移動できます。"
     for features in PLAN.values() for feature in features.values()
-    for vid, section in feature.sections.items()
+    for vid in feature.sections
 }
 exclude_patterns = ["_build"]
 needs_template_folder = "_templates"
@@ -108,9 +108,10 @@ needs_schema_definitions = {"schemas": [
 def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
-    from review_tables import group_columns
+    from review_tables import build_matrices, group_columns
 
     add_dynamic_function(app, input_conditions)
     add_dynamic_function(app, expected_observations)
-    # Sphinx-Needs が needtable を docutils の表に変換した後に実行する。
+    # 0件でも計画上の行を残せるよう、観点表だけは標準の表変換より先に処理する。
+    app.connect("doctree-resolved", build_matrices, priority=450)
     app.connect("doctree-resolved", group_columns, priority=600)

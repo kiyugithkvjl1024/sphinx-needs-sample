@@ -113,3 +113,66 @@
         padding: 8px 4px;
     }
 }
+
+/* 網羅性ページ。集計表の長い条件と確認先を折り返し、全列を本文幅に収める。 */
+#sec-summary > .wy-table-responsive > table {
+    width: 100%;
+    table-layout: fixed;
+}
+#sec-summary > .wy-table-responsive th:first-child { width: 20%; }
+#sec-summary > .wy-table-responsive th:nth-child(3) { width: 31%; }
+#sec-summary > .wy-table-responsive th:last-child { width: 24%; }
+#sec-summary > .wy-table-responsive td a { display: inline-block; }
+.document:has(#sec-summary) .wy-table-responsive table.docutils :is(th,td) {
+    white-space: normal;
+    vertical-align: middle;
+    padding: 8px 12px;
+}
+.document:has(#sec-summary) .wy-table-responsive table.docutils th {
+    background-color: #e5eff6;
+    color: #1c4561;
+}
+.document:has(#sec-summary) .wy-table-responsive table.docutils :is(th,td) p {
+    line-height: 1.5;
+}
+/* DataTables の操作欄の下から次の行を使い、左右のフロートによる表の縮小を防ぐ。 */
+.document:has(#sec-summary) .dataTables_wrapper {
+    margin-bottom: 24px;
+}
+.document:has(#sec-summary) .dataTables_wrapper > .wy-table-responsive {
+    clear: both;
+    padding-top: 8px;
+    margin-bottom: 0;
+}
+.document:has(#sec-summary) .wy-table-responsive table.NEEDS_DATATABLES {
+    width: calc(100% - 1px);
+}
+.document:has(#sec-summary) .wy-table-responsive table.NEEDS_DATATABLES th.head {
+    padding-right: 24px;
+    white-space: nowrap;
+}
+.document:has(#sec-summary) table.NEEDS_DATATABLES :is(td.needs_title,td.needs_test_reason) {
+    min-width: 224px;
+}
+.document:has(#sec-summary) table.NEEDS_DATATABLES :is(td a,td.needs_case_no) {
+    white-space: nowrap;
+}
+@media screen and (max-width: 768px) {
+    .document:has(#sec-summary) .wy-table-responsive table.NEEDS_DATATABLES td {
+        padding-inline: 8px;
+    }
+    #sec-open table.NEEDS_DATATABLES td.needs_title { min-width: 0; }
+    /* サマリーは1軸ずつ縦に読み、列の多い詳細表は表内だけでスクロールする。 */
+    #sec-summary > .wy-table-responsive :is(table,tbody,tr,td) { display: block; }
+    #sec-summary > .wy-table-responsive thead { position: absolute; clip-path: inset(50%); }
+    #sec-summary > .wy-table-responsive table.docutils tbody td {
+        border: 0;
+        padding: 4px 12px;
+    }
+    #sec-summary > .wy-table-responsive table.docutils td:first-child {
+        padding-block: 8px;
+        background: #e5eff6;
+        color: #1c4561;
+    }
+    #sec-summary > .wy-table-responsive table.docutils td:last-child { padding-bottom: 12px; }
+}

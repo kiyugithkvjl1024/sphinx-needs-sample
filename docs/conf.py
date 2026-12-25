@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS
 from matrix import AXES, EXPECTATION_FIELDS, PLAN, input_conditions, expected_observations
+from rationale import summary
 
 project = "信号定義 CSV 取込のテスト仕様"
 language = "ja"
@@ -19,6 +20,7 @@ myst_substitutions = {
     for features in PLAN.values() for feature in features.values()
     for vid in feature.sections
 }
+myst_substitutions["decision_summary"] = summary()
 exclude_patterns = ["_build"]
 needs_template_folder = "_templates"
 needs_build_json = True
@@ -105,6 +107,12 @@ needs_schema_definitions = {"schemas": [
 ]}
 
 
+def track_rationale(app, docname, source):
+    # 理由の文面だけを編集した場合も、差分ビルドで該当ページを更新する。
+    if docname.startswith("features/") or docname == "coverage":
+        app.env.note_dependency("rationale.py")
+
+
 def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
@@ -112,6 +120,7 @@ def setup(app):
 
     add_dynamic_function(app, input_conditions)
     add_dynamic_function(app, expected_observations)
+    app.connect("source-read", track_rationale)
     # 0件でも計画上の行を残せるよう、観点表だけは標準の表変換より先に処理する。
     app.connect("doctree-resolved", build_matrices, priority=450)
     app.connect("doctree-resolved", group_columns, priority=600)

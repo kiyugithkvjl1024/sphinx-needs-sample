@@ -15,7 +15,7 @@
 | **要求の直接網羅** | 全 {need_count}`type == "req"` 件 | すべての要求に外部テスト項目が直接リンク | {ref}`未網羅の要求 <sec-req-gap>` |
 | **設計の直接網羅** | 要テスト {need_count}`type == "design" and design_test == "required"` 件（全 {need_count}`type == "design"` 件中） | `required` の設計に単体または外部テスト項目が直接リンク | {ref}`未網羅の設計 <sec-design-gap>` ／ {ref}`設計ごとの要否 <sec-design-list>` |
 | **テスト実行と合否** | 全 {need_count}`type == "test"` 項目（記録済み結果：合格 {need_count}`type in ("unit_result", "external_result") and verdict == "passed"` ／ 不合格・エラー {need_count}`type in ("unit_result", "external_result") and verdict in ("failed", "error")` ／ 未実施 {need_count}`type in ("unit_result", "external_result") and verdict == "skipped"`） | 対象版・環境・実行回の全項目が `passed` | {ref}`未完の要求 <sec-open>` ／ {ref}`失敗・未実施の確認 <sec-failed>` |
-| **トレーサビリティと整合性** | 実装 {need_count}`type == "impl"` 件・テスト仕様 {need_count}`type in ("unit_spec", "external_spec")` 件・観点 {need_count}`type == "test_view"` 件 | 本流リンク・必須観点・組み合わせ・期待値に不備なし | {ref}`トレーサビリティ一覧 <sec-trace>` ／ {ref}`詳細監査 <sec-audit-chain>` |
+| **トレーサビリティと整合性** | 実装 {need_count}`type == "impl"` 件・テスト仕様 {need_count}`type in ("unit_spec", "external_spec")` 件・観点 {need_count}`type == "test_view"` 件 | 本流リンク・必須観点・組み合わせ・省略理由・期待値に不備なし | {ref}`トレーサビリティ一覧 <sec-trace>` ／ {ref}`省略理由 <sec-audit-omissions>` ／ {ref}`詳細監査 <sec-audit-chain>` |
 
 (sec-open)=
 ### 本流・テスト仕様・テスト結果が未完の要求
@@ -293,6 +293,20 @@
 :filter-func: audit_cases.find(items)
 :columns: id;in_spec as "テスト仕様";title as "観点";covers_back as "テスト項目"
 :filter_warning: 組み合わせの過不足・重複はありません。
+```
+
+(sec-audit-omissions)=
+## 省略理由に不備がある観点
+
+**{{ decision_summary }}**。各節の星取り表に並ぶ値を組み合わせて集計します。
+理由付きの省略はテストの合格数に含めません。必須の組み合わせに項目がなければ、理由を書いても上の不足一覧に残ります。
+
+理由の空欄、同じ候補の二重登録、必須との重複、節の範囲外の指定を抽出します。観点の ID から各節の設計理由を確認できます。
+
+```{needtable}
+:filter-func: audit_cases.find(omissions)
+:columns: id;in_spec as "テスト仕様";title as "観点"
+:filter_warning: 省略理由の未記入や組み合わせの指定に不備はありません。
 ```
 
 ```{rubric} 4-3. テスト項目の記述・期待値・採番の整合性

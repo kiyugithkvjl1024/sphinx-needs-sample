@@ -20,6 +20,17 @@
 .rst-content p:has(+ .needstable_wrapper) { margin-bottom: 8px; }
 .rst-content .needstable_wrapper .wy-table-responsive { margin-bottom: 0; }
 .rst-content .needstable_wrapper { margin-bottom: 16px; }
+.rst-content .test-rationale {
+    margin: 12px 0 16px;
+    padding: 8px 16px;
+    border-left: 4px solid #215f86;
+    background: #f0f6fa;
+    overflow-wrap: anywhere;
+}
+.rst-content .test-rationale p { margin: 0; line-height: 1.6; }
+.rst-content .test-rationale p + p { margin-top: 8px; }
+.rst-content .test-rationale strong { color: #1c4561; }
+.rst-content .test-rationale .decision-error { color: #972e13; font-weight: bold; }
 .rst-content table.NEEDS_TABLE {
     table-layout: fixed;
     font-variant-numeric: tabular-nums;

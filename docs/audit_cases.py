@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from matrix import AXES, EXPECTATIONS, EXPECTATION_FIELDS, PLAN, condition_text
+from rationale import DECISIONS, Decision, omission_review, summary
 
 # テスト観点の viewpoint は、このカタログのキーから選ぶ。
 VIEWS = {
@@ -167,6 +168,9 @@ def check_spec(spec, feature, children, findings, portable):
     if not items:
         findings["pending"][sid] = "テスト項目なし"
     for vid in sorted(views.keys() & plan.keys()):
+        _, _, issues = omission_review(plan[vid], DECISIONS.get(vid, Decision()))
+        if issues:
+            findings["omissions"][vid] = " / ".join(issues)
         if not assigned[vid]:
             findings["empty"][vid] = "テスト項目なし"
         gap = differences({combination(v) for v in plan[vid].required}, assigned[vid])
@@ -303,6 +307,7 @@ def main():
             ))
         )
         print(f"直接リンク網羅 {label} {total - len(findings[group])}/{total}")
+    print(summary())
     problems = [f"{nid} {msg}" for group in findings.values() for nid, msg in group.items()]
     if problems:
         print("\n".join(problems))

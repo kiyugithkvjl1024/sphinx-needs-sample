@@ -24,6 +24,7 @@ class CoverageTest(unittest.TestCase):
         self.features = docs / "features"
         self.items = docs / "items.md"
         self.results = docs / "results.md"
+        self.rationale = docs / "rationale.py"
 
     def omit(self, path, *ids):
         text = path.read_text(encoding="utf-8")
@@ -77,6 +78,10 @@ class CoverageTest(unittest.TestCase):
         self.build_and_audit(
             0, "監査 OK", "仕様（外部） 2/2", "要求（外部） 1/1", "要テスト設計（単体・外部） 1/1",
         )
+        feature_html = (self.work / "out/features/import.html").read_text(encoding="utf-8")
+        self.assertIn("1,001行 × 既存出力なし", feature_html)
+        self.assertIn("行数超過は出力フォルダを作る前に判定します。", feature_html)
+        self.assert_table("省略理由に不備がある観点", "TV_LIMIT", present=False)
         data = json.loads((self.work / "out/needs.json").read_text(encoding="utf-8"))
         rows = data["versions"][data["current_version"]]["needs"]
         self.assertEqual(len(rows), 102)
@@ -270,8 +275,37 @@ class CoverageTest(unittest.TestCase):
     def test_missing_boundary_case(self):
         self.omit(self.items, "TC_ROWS_1000")
         self.omit(self.results, "ER_ROWS_1000")
-        self.build_and_audit(1, "TV_LIMIT 組み合わせ 不足 (1000, なし)")
+        self.build_and_audit(1, "TV_LIMIT 組み合わせ 不足 (1000, なし)",
+                             absent=("省略理由なし (1001, なし)", "組み合わせ 不足 (1001, なし)"))
         self.assert_table("組み合わせに不足・余分・重複がある観点", "TV_LIMIT")
+
+    def test_missing_omission_decision(self):
+        with self.rationale.open("a", encoding="utf-8") as rationale:
+            rationale.write("\ndel DECISIONS['TV_LIMIT']\n")
+        self.build_and_audit(1, "TV_LIMIT 省略理由なし (1001, なし)", "REQ_CSV_IMP 未完",
+                             absent=("TV_LIMIT 組み合わせ 不足",))
+        self.assert_table("省略理由に不備がある観点", "TV_LIMIT")
+
+    def test_blank_omission_reason(self):
+        with self.rationale.open("a", encoding="utf-8") as rationale:
+            rationale.write(
+                "\nDECISIONS['TV_LIMIT'] = Decision(omitted=(Omission((('1001', 'なし'),), '  '),))\n"
+            )
+        self.build_and_audit(1, "TV_LIMIT 省略理由なし (1001, なし)", builder="needs")
+
+    def test_inconsistent_omission_decision(self):
+        with self.rationale.open("a", encoding="utf-8") as rationale:
+            rationale.write(
+                "\nDECISIONS['TV_LIMIT'] = Decision(omitted=(\n"
+                "    Omission((('1001', 'なし'), ('1000', 'なし')), '確認範囲を変更'),\n"
+                "    Omission((('1001', 'なし'), ('0', 'なし')), '別の観点で扱う'),\n"
+                "))\n"
+            )
+        self.build_and_audit(
+            1, "必須と省略が重複 (1000, なし)", "範囲外の省略 (0, なし)", "省略の重複 (1001, なし)",
+            absent=("TV_LIMIT 組み合わせ 不足",),
+        )
+        self.assert_table("省略理由に不備がある観点", "TV_LIMIT")
 
     def test_inventory_gaps(self):
         gaps = [

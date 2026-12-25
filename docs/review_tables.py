@@ -1,4 +1,6 @@
-"""同じテスト項目から静的な星取り表と2段見出しの項目表を作る。"""
+"""節の設計理由を示し、同じテスト項目から星取り表と2段見出しの項目表を作る。"""
+
+from math import prod
 
 from docutils import nodes
 from sphinx.errors import ExtensionError
@@ -8,13 +10,48 @@ from sphinx_needs.directives.needtable import Needtable
 from sphinx_needs.filter_common import process_filters
 
 from matrix import AXES, PLAN
+from rationale import DECISIONS, Decision, omission_review
 
 
 SECTIONS = {
-    f"matrix.select({sid},{vid})": section
+    f"matrix.select({sid},{vid})": (vid, section)
     for features in PLAN.values() for sid, feature in features.items()
     for vid, section in feature.sections.items()
 }
+
+
+def omitted_label(axes, cases):
+    """直積で表せるグループだけ、同じ値をまとめて表示する。"""
+    def label(axis, value):
+        if axis == "row_count" and value.isdecimal():
+            return f"{int(value):,}行"
+        if axis == "prior_output":
+            return "既存出力" + value
+        if axis == "file_state":
+            return "入力" + value
+        if axis == "signal_count":
+            return value + "件"
+        return value
+
+    labels = [tuple(map(label, axes, case)) for case in cases]
+    columns = [dict.fromkeys(values) for values in zip(*labels)]
+    if labels and prod(map(len, columns)) == len(set(labels)):
+        return " × ".join("・".join(values) for values in columns)
+    return "、".join(" × ".join(row) for row in labels)
+
+
+def design_notes(vid, section):
+    decision = DECISIONS.get(vid, Decision())
+    box = nodes.container(classes=["test-rationale"])
+    if decision.why.strip():
+        box += nodes.paragraph("", "", nodes.strong("", "選定理由"), nodes.Text("　" + decision.why))
+    for group in decision.omitted:
+        title = "省略　" + omitted_label(section.axes, group.cases)
+        box += nodes.paragraph("", "", nodes.strong("", title), nodes.Text("　" + group.reason))
+    _, _, issues = omission_review(section, decision)
+    for message in issues:
+        box += nodes.paragraph("", "要確認　" + message, classes=["decision-error"])
+    return box
 
 
 def cell(text, role):
@@ -61,12 +98,22 @@ def build_matrices(app, doctree, docname):
     for node in list(doctree.findall(Needtable)):
         if "review-matrix" not in node["classes"]:
             continue
-        section = SECTIONS.get(node["filter_func"])
-        if section is None:
+        if node["filter_func"] not in SECTIONS:
             raise ExtensionError(f"{docname} の観点表に対応する計画がありません {node['filter_func']}")
+        vid, section = SECTIONS[node["filter_func"]]
         needs = SphinxNeedsData(app.env).get_needs_view()
         items = process_filters(app, needs, node.attributes, origin="needtable", location=node)
         items.sort(key=lambda item: item[node["sort"]])
+        # 凡例と星取り表の間には挟まず、節の説明に続けて表示する。
+        notes = design_notes(vid, section)
+        if notes.children:
+            parent = node.parent
+            index = parent.index(node)
+            while index and isinstance(parent[index - 1], nodes.target):
+                index -= 1
+            if index and isinstance(parent[index - 1], nodes.paragraph):
+                index -= 1
+            parent.insert(index, notes)
         table = star_table(node["target_id"] + "-table_node", section, items)
         node.replace_self(nodes.container("", table, classes=["needstable_wrapper"]))
 

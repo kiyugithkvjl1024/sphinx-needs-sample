@@ -17,6 +17,19 @@ Windows の起動バッチ、Python 本体、INI 設定、Python と MATLAB の�
 - **検証リンクの網羅**は、各対象を確認するテスト項目が定義されていることを示します。テストの合否は、各項目の結果を確認して判断します。
 - **実行完了・合格**には、対象版・環境・実行回が一致する結果と証跡の確認が必要です。未実行やスキップは、合格と区別して記録します。
 
+(common-settings)=
+## 共通設定
+
+自動テストで使う正常な入力です。同梱のデモ用 CSV は3件ですが、テストは毎回、一時フォルダにデータを用意します。項目表の **—** はこの設定を使う印です。変更のある入力だけを上書きし、単体テストでは対象の部品に関係する設定だけを使います。
+
+- **INI**　起動元とは別の場所に配置します。入出力は INI 基準の{{ defaults.path_mode }}パスで、上限は {{ defaults.limit_value }} 行、バックエンドは {{ defaults.backend_mode }} です。
+- **入力ファイル**　{{ defaults.file_state }} ファイルを UTF-8（BOM {{ defaults.csv_bom }}）で用意します。ヘッダーは {{ csv_header }} の{{ defaults.csv_columns }}、データは {{ defaults.row_count }} 行（{{ sample_signal }}）です。行数を増やすと、信号名の末尾を 0 から順に増やします。
+- **スタブの入力**　要求 JSON の `signals` には、信号 {{ defaults.signal_count }} 件を格納した{{ defaults.payload }}の配列を指定します。
+- **出力と実行履歴**　直前の処理は{{ defaults.previous_run }}、既存の JSON は{{ defaults.prior_output }}です。出力フォルダは未作成で、親フォルダへの書き込みが可能です。既存出力を指定した場合はそのフォルダと JSON を事前に用意します。
+- **起動**　Windows では run.bat、その他の環境では main.py を別プロセスで起動し、テスト用 INI を `--config` で渡します。連続実行の項目では、初回の出力先を引き継ぎます。
+
+たとえば {doc}`features/import` の E1-02 は入力行数だけを 1000 に、E1-07 はさらに既存出力を5件に変えます。星取り表と項目詳細では元の値を確認できます。期待値は項目表でもすべて表示します。
+
 ```{toctree}
 :maxdepth: 2
 

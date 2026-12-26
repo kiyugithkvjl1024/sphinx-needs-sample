@@ -29,12 +29,13 @@ class FeatureTablesTest(unittest.TestCase):
             cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
         )
 
-    def patch_page(self, change):
-        original = self.page.read_text(encoding="utf-8")
-        self.addCleanup(self.page.write_text, original, encoding="utf-8")
+    def patch_page(self, change, *, page=None):
+        page = self.page if page is None else page
+        original = page.read_text(encoding="utf-8")
+        self.addCleanup(page.write_text, original, encoding="utf-8")
         changed = change(original)
         self.assertNotEqual(changed, original)
-        self.page.write_text(changed, encoding="utf-8")
+        page.write_text(changed, encoding="utf-8")
 
     def test_both_views_use_the_same_cases(self):
         result = self.run_check()
@@ -59,8 +60,8 @@ class FeatureTablesTest(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("UT_CSV TV_DOMAIN 観点表 行 BOM", result.stderr)
-        self.assertIn("期待 ['BOM', 'なし', '○', '', '○', '']、表示 ['BOM', 'なし', '', '', '○', '']",
-                      result.stderr)
+        self.assertIn("期待 ['BOM', 'なし', '○', '', '○', '',", result.stderr)
+        self.assertIn("表示 ['BOM', 'なし', '', '', '○', '',", result.stderr)
 
     def test_moved_mark_with_same_count(self):
         def move_mark(table):
@@ -70,7 +71,40 @@ class FeatureTablesTest(unittest.TestCase):
         self.patch_review_table("review-matrix", move_mark)
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("表示 ['BOM', 'なし', '', '○', '○', '']", result.stderr)
+        self.assertIn("表示 ['BOM', 'なし', '', '○', '○', '',", result.stderr)
+
+    def test_omission_note_mismatch(self):
+        def change_note(html):
+            return re.sub(
+                r'(<table\b[^>]*\breview-matrix\b[^>]*>.*?)行数超過は出力フォルダを作る前に判定します。',
+                r"\g<1>誤った省略理由。",
+                html, count=1, flags=re.DOTALL,
+            )
+
+        self.patch_page(change_note, page=self.output / "features" / "import.html")
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("TS_IMPORT TV_LIMIT 観点表 行 1001", result.stderr)
+        self.assertIn("誤った省略理由。", result.stderr)
+
+    def test_common_value_repeated_in_item_table(self):
+        self.patch_review_table(
+            "review-items",
+            lambda table: re.sub(r'(class="needs_csv_bom"[^>]*>\s*<p>)—', r"\g<1>なし", table, count=1),
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 項目表 No. U2-01 共通値の再掲 BOM", result.stderr)
+
+    def test_nondefault_value_hidden_in_item_table(self):
+        self.patch_review_table(
+            "review-items",
+            lambda table: re.sub(r'(class="needs_csv_bom"[^>]*>\s*<p>)あり', r"\g<1>—", table, count=1),
+        )
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("UT_CSV TV_DOMAIN 項目表 No. U2-02", result.stderr)
+        self.assertIn("表示 ['U2-02', 'なし', '3列'", result.stderr)
 
     def test_case_number_change_only_in_observation_table(self):
         self.patch_review_table("review-matrix", lambda table: table.replace("U2-01", "U2-99", 1))
@@ -115,8 +149,8 @@ class FeatureTablesTest(unittest.TestCase):
             parser.feed((output / "features" / "csv.html").read_text(encoding="utf-8"))
             observation, _ = parser.tables
             self.assertEqual([text for text, *_ in observation.headings[0]],
-                             ["観点", "値", "U2-01", "U2-03"])
-            self.assertIn(["あり", "", ""], observation.rows)
+                             ["観点", "値", "U2-01", "U2-03", "補足"])
+            self.assertIn(["あり", "", ""], [row[:-1] for row in observation.rows])
             self.assertEqual(list(check_tables(output)), [])
 
     def test_case_number_change_only_in_item_table(self):

@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass
 from itertools import product
+from math import prod
 
 from matrix import PLAN
 
@@ -120,3 +121,73 @@ def summary():
                 explained += justified
     return (f"組み合わせ候補 {total} 通りのうち、必須 {required} 通り、"
             f"理由付き省略 {explained} 通り、理由未記入・重複 {total - required - explained} 通り")
+
+# 節の内容は test_view の本文を使い、目的だけを別に記す。
+PURPOSES = {
+    "TV_CONFIG": "起動場所が変わっても正しいファイルを参照し、不正な上限設定で処理が始まらないことを確かめます。",
+    "TV_DOMAIN": "BOM の有無にかかわらず、必須列がそろった CSV と列が欠けた CSV を区別できることを確かめます。",
+    "TV_STUB": "信号の件数にかかわらず、呼び出し側が同じ形式で応答を扱えることを確かめます。",
+    "TV_LIMIT": "上限内の入力を取りこぼさず、上限を超えた入力から既存データを守れることを確かめます。",
+    "TV_FAULT": "信号の単位が分からないデータで既存の定義を上書きしないことを確かめます。",
+    "TV_BATCH": "呼び出し元がバッチの終了コードで取込の成否を判断できることを確かめます。",
+    "TV_INPUT": "拡張子だけで入力を拒否せず、読み取りに失敗した原因を利用者が区別できることを確かめます。",
+    "TV_CONTENT": "CSV の列構成や値に違いがあっても、信号を失ったり別の列と取り違えたりしないことを確かめます。",
+    "TV_INI": "設定の誤りと行数超過を利用者が見分け、最小の上限でも適切に取り込めることを確かめます。",
+    "TV_BACKEND": "MATLAB に切り替えても、呼び出し側が Python スタブと同じ形式で結果を受け取れることを確かめます。",
+    "TV_STATE": "前回の失敗や古い信号が次の取込結果に影響しないことを確かめます。",
+    "TV_DEST": "出力先の状態に応じて保存を完了するか、データを壊さずに中断できることを確かめます。",
+}
+
+# 自由記述は「節 ID、観点のフィールド名、値」で指定する。省略理由は DECISIONS から取得。
+ROW_NOTES = {
+    ("TV_CONFIG", "path_mode", "相対"): "起動元と INI の配置先を別にします。",
+    ("TV_DOMAIN", "csv_bom", "あり"): "BOM は先頭の Name 列の一部として扱いません。",
+    ("TV_LIMIT", "prior_output", "5件"): "超過時は既存 JSON のバイト列まで照合します。",
+    ("TV_FAULT", "csv_columns", "Unit欠落"): "空セルと区別し、列自体を取り除きます。",
+    ("TV_BATCH", "launcher", "run.bat"): "Windows 専用です。終了コードは2回分を順に記録します。",
+    ("TV_INPUT", "prior_output", "5件"): "入力エラー時の保護対象です。",
+    ("TV_CONTENT", "row_count", "0"): "ヘッダーは行数に含めません。",
+    ("TV_INI", "limit_value", "1"): "上限の最小値です。1行と2行で判定が変わります。",
+    ("TV_BACKEND", "backend_mode", "matlab"): "MATLAB がなければ未実施として記録します。",
+    ("TV_STATE", "previous_run", "必須列エラー"): "再実行でも出力先を変更しません。",
+    ("TV_DEST", "prior_output", "なし"): "親フォルダの作成権限により結果が変わります。",
+}
+
+SECTIONS = {vid: section for features in PLAN.values() for feature in features.values()
+            for vid, section in feature.sections.items()}
+
+
+def omitted_label(axes, cases):
+    """直積で表せるグループだけ、同じ値をまとめて表示する。"""
+    def label(axis, value):
+        if axis == "row_count" and value.isdecimal():
+            return f"{int(value):,}行"
+        if axis == "prior_output":
+            return "既存出力" + value
+        if axis == "file_state":
+            return "入力" + value
+        if axis == "signal_count":
+            return value + "件"
+        return value
+
+    labels = [tuple(map(label, axes, case)) for case in cases]
+    columns = [dict.fromkeys(values) for values in zip(*labels)]
+    if labels and prod(map(len, columns)) == len(set(labels)):
+        return " × ".join("・".join(values) for values in columns)
+    return "、".join(" × ".join(row) for row in labels)
+
+
+def row_note(vid, axis, value):
+    """省略の組み合わせは最初の観点の該当行で説明し、他の行にも注意点を追加できる。"""
+    axes = SECTIONS[vid].axes
+    parts = []
+    if axis == axes[0]:
+        for group in DECISIONS.get(vid, Decision()).omitted:
+            cases = [case for case in group.cases if case and case[0] == value]
+            if cases:
+                reason = group.reason.strip() or "省略理由が未記入です。"
+                parts.append(f"省略　{omitted_label(axes, cases)}。{reason}")
+    note = ROW_NOTES.get((vid, axis, value))
+    if note:
+        parts.append(note)
+    return " ".join(parts)

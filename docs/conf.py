@@ -3,6 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS
+from case_defaults import COLUMNS, DEFAULTS, NORMAL_SIGNAL
 from matrix import AXES, EXPECTATION_FIELDS, PLAN, input_conditions, expected_observations
 from rationale import summary
 
@@ -21,6 +22,9 @@ myst_substitutions = {
     for vid in feature.sections
 }
 myst_substitutions["decision_summary"] = summary()
+myst_substitutions["defaults"] = DEFAULTS
+myst_substitutions["csv_header"] = ", ".join(COLUMNS)
+myst_substitutions["sample_signal"] = ", ".join(NORMAL_SIGNAL[key] for key in COLUMNS)
 exclude_patterns = ["_build"]
 needs_template_folder = "_templates"
 needs_build_json = True
@@ -111,6 +115,8 @@ def track_rationale(app, docname, source):
     # 理由の文面だけを編集した場合も、差分ビルドで該当ページを更新する。
     if docname.startswith("features/") or docname == "coverage":
         app.env.note_dependency("rationale.py")
+    if docname.startswith("features/") or docname == "index":
+        app.env.note_dependency("case_defaults.py")
 
 
 def setup(app):

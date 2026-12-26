@@ -48,10 +48,10 @@
     background: #e5eff6;
     color: #1c4561;
 }
-/* 星取り表。横に長い節では観点と値を残し、項目列だけをスクロールする。 */
+/* 星取り表。横に長い節では観点と値を残し、項目列と補足をスクロールする。 */
 .rst-content table.review-matrix {
-    --axis-width: 144px;
-    --value-width: 160px;
+    --axis-width: 128px;
+    --value-width: 144px;
     width: 100%;
     table-layout: auto;
     border-collapse: separate;
@@ -88,6 +88,12 @@
 }
 .rst-content table.review-matrix tbody .choice { background: #f7fafc; font-weight: normal; }
 .rst-content table.review-matrix .case-link { min-width: 72px; }
+.rst-content table.review-matrix .row-note { width: 36%; min-width: 240px; }
+.rst-content .wy-table-responsive table.review-matrix td.row-note {
+    text-align: left;
+    padding: 8px 12px;
+}
+.rst-content table.review-matrix td.row-note p { font-size: 13px; }
 .rst-content table.review-matrix .case-link a {
     color: #185a85;
     text-decoration: underline;
@@ -123,9 +129,6 @@
 }
 .rst-content table.review-items :is(.needs_exp_exit,.needs_exp_input,.needs_exp_rows,.needs_exp_count) {
     border-left: 2px solid #92bcb9;
-}
-.rst-content .wy-table-responsive table.review-items td.needs_input_note {
-    text-align: left;
 }
 .rst-content table.review-items .needs_case_no a {
     font-weight: 700;
@@ -165,6 +168,9 @@
 .rst-content .wy-table-responsive table.needs_type_test_view td.content {
     background: transparent;
 }
+.rst-content table.needs_type_test_view td.content strong { color: #1c4561; }
+.rst-content table.needs_type_test_view td.content p { margin: 0; }
+.rst-content table.needs_type_test_view td.content p + p { margin-top: 8px; }
 .rst-content p:has(+ .review-matrix) strong { white-space: nowrap; }
 @media screen and (max-width: 768px) {
     .wy-nav-content-wrap .wy-nav-content { padding: 16px; }
@@ -173,12 +179,19 @@
         content: "横にスクロールして期待値を確認 →";
         color: #465f72;
         font-size: 0.8rem;
-        padding-left: 12px;
+        display: block;
     }
-    .rst-content table.review-matrix { --axis-width: 80px; --value-width: 120px; }
+    .rst-content table.review-matrix { --axis-width: 72px; --value-width: 96px; }
+    /* 固定2列と左右の余白を除き、右端まで送ったときに補足の全文が読める幅にする。 */
+    .rst-content table.review-matrix .row-note {
+        --note-width: min(300px, calc(100vw - 208px));
+        width: var(--note-width);
+        min-width: var(--note-width);
+        max-width: var(--note-width);
+    }
     .rst-content table.review-matrix .case-link { min-width: 80px; }
-    .rst-content p:has(+ .review-matrix table th.case-link:nth-child(5)) strong::after {
-        content: "横にスクロールして各項目を確認 →";
+    .rst-content p:has(+ .review-matrix) strong::after {
+        content: "横にスクロールして補足を確認 →";
         padding-left: 12px;
         color: #465f72;
         font-size: 0.8rem;

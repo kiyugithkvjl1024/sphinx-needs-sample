@@ -1,6 +1,10 @@
-"""期待値を変えると、対応する確認が失敗することを検証する。"""
+"""期待値と共通設定を、自動テストで実際に使う条件と照合する。"""
 
+import codecs
+import configparser
+import csv
 import io
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,6 +15,47 @@ import test_tool
 
 
 class ExpectationTests(unittest.TestCase):
+    def test_common_settings_match_the_normal_fixture(self):
+        from docs.case_defaults import COLUMNS, DEFAULTS, NORMAL_SIGNAL
+
+        fixture = test_tool.ExternalTests("test_TC_OUTPUT_CREATE")
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.write_csv(test_tool.signals(1))
+
+        ini = configparser.ConfigParser()
+        ini.read(fixture.config, encoding="utf-8")
+        settings = ini["import"]
+        has_bom = fixture.source.read_bytes().startswith(codecs.BOM_UTF8)
+        with fixture.source.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.DictReader(stream)
+            self.assertEqual(tuple(reader.fieldnames), COLUMNS)
+            rows = list(reader)
+
+        self.assertFalse(fixture.output.parent.exists())
+        self.assertFalse(fixture.output.exists())
+        process = fixture.run_tool()
+        self.assertEqual(process.returncode, 0, process.stderr)
+        result = json.loads(fixture.output.read_text(encoding="utf-8"))
+        self.assertEqual(result["signals"], rows)
+        self.assertEqual(rows, [NORMAL_SIGNAL])
+        self.assertEqual(result["count"], 1)
+
+        paths = [Path(settings[key]) for key in ("input", "output")]
+        observed = {
+            "path_mode": "相対" if all(not path.is_absolute() for path in paths) else "絶対",
+            "limit_value": settings["max_rows"],
+            "backend_mode": settings["backend"],
+            "csv_bom": "あり" if has_bom else "なし",
+            "csv_columns": f"{len(rows[0])}列",
+            "row_count": str(len(rows)),
+            "signal_count": str(result["count"]),
+            "payload": "単一要素",
+            "prior_output": "なし",
+            "output_dir": "新規作成可",
+        }
+        self.assertEqual(observed, {key: DEFAULTS[key] for key in observed})
+
     def test_item_ids_match_executable_tests(self):
         items = test_tool.read_expectations(test_tool.ITEMS)
         ids = [

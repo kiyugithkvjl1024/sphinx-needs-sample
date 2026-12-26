@@ -9,7 +9,9 @@ import json
 from pathlib import Path
 import sys
 
+from case_defaults import DEFAULTS, extra_delta
 from matrix import AXES, EXPECTATIONS, PLAN
+from rationale import row_note
 
 
 @dataclass
@@ -85,17 +87,35 @@ def compare_table(label, table, role, headings, expected, *, body_spans=None):
             yield f"{label} {kind} {row[0] if row else '不明'}。期待 {wanted!r}、表示 {actual!r}"
 
 
-def expected_observations(section, group):
+def expected_observations(vid, section, group):
     """項目がなくても計画の値を残し、項目ごとに一致する値の交点を確認する。"""
     rows, spans = [], []
     for index, axis in enumerate(section.axes):
         values = list(dict.fromkeys(combination[index] for combination in section.required))
         for number, value in enumerate(values):
             label = [AXES[axis][0]] if number == 0 else []
-            rows.append([*label, value, *("○" if item[axis] == value else "" for item in group)])
+            marks = ["○" if item[axis] == value else "" for item in group]
+            rows.append([*label, value, *marks, row_note(vid, axis, value)])
             span = [(str(len(values)), "1")] if label else []
-            spans.append(span + [("1", "1")] * (1 + len(group)))
+            spans.append(span + [("1", "1")] * (2 + len(group)))
     return rows, spans
+
+
+def restore_conditions(label, rows, axes):
+    """表の省略記号を展開し、共通値の再掲も報告する。"""
+    restored = []
+    errors = []
+    for row in rows:
+        fields = row.copy()
+        for index, axis in enumerate(axes, start=1):
+            if index >= len(row) or axis not in DEFAULTS:
+                continue
+            if row[index] == "—":
+                fields[index] = DEFAULTS[axis]
+            elif row[index] == DEFAULTS[axis]:
+                errors.append(f"{label} No. {row[0]} 共通値の再掲 {AXES[axis][0]}")
+        restored.append(fields)
+    return restored, errors
 
 
 def check_feature(html, cases, sid, feature):
@@ -122,25 +142,28 @@ def check_feature(html, cases, sid, feature):
         axes = section.axes
         axis_headers = [header(AXES[key][0]) for key in axes]
         group = [item for item in cases if item["covers"] == [vid]]
-        observation_rows, spans = expected_observations(section, group)
+        observation_rows, spans = expected_observations(vid, section, group)
         expected_items = [
             [item["case_no"], *(item[key] for key in axes),
-             item["input_note"], *(item[key] for key in expectations)]
+             extra_delta(item), *(item[key] for key in expectations)]
             for item in group
         ]
         yield from compare_table(
             f"{label} 観点表", observation, "review-matrix",
-            [[header("観点"), header("値"), *(header(item["case_no"]) for item in group)]],
+            [[header("観点"), header("値"), *(header(item["case_no"]) for item in group), header("補足")]],
             observation_rows, body_spans=spans,
         )
+        restored, errors = restore_conditions(f"{label} 項目表", item_table.rows, axes)
+        yield from errors
+        item_table.rows = restored
         yield from compare_table(
             f"{label} 項目表", item_table, "review-items",
             [[header("No.", rows=2), header("入力・条件", cols=len(axes) + 1),
               header("期待値", cols=len(expectations))],
-             [*axis_headers, header("補足"), *expectation_headers]],
+             [*axis_headers, header("その他の差分"), *expectation_headers]],
             expected_items,
         )
-        columns = observation.headings[0][2:] if observation.headings else []
+        columns = observation.headings[0][2:-1] if observation.headings else []
         observations = Counter(column[0] for column in columns)
         items = Counter(row[0] for row in item_table.rows if row)
         for number in sorted(observations.keys() | items.keys()):

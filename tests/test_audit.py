@@ -1,6 +1,7 @@
 """原稿の一時コピーを変更し、ビルド後の HTML と監査結果を照合する。"""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -68,11 +69,45 @@ class CoverageTest(unittest.TestCase):
 
     def assert_table(self, heading, nid, present=True):
         html = (self.work / "out/coverage.html").read_text(encoding="utf-8")
-        section = html.split(f"<h2>{heading}", 1)[1].split("</section>", 1)[0]
-        if present:
-            self.assertIn(f'#{nid}">', section)
-        else:
-            self.assertNotIn(f'#{nid}">', section)
+        match = re.search(r"<h[2-4]\b[^>]*>" + re.escape(heading), html)
+        self.assertIsNotNone(match, heading)
+        section = html[match.end():].split("</section>", 1)[0]
+        self.assertEqual(bool(re.search(r'href="[^"]*#' + re.escape(nid) + '"', section)),
+                         present, f"{heading} {nid}")
+
+    def overview(self):
+        html = (self.work / "out/coverage.html").read_text(encoding="utf-8")
+        start = re.search(r'<div class="[^"]*\bcoverage-overview\b[^"]*"[^>]*>', html)
+        self.assertIsNotNone(start)
+        depth = 1
+        for tag in re.finditer(r"</?div\b[^>]*>", html[start.end():]):
+            depth += -1 if tag.group().startswith("</") else 1
+            if depth == 0:
+                return html[start.end():start.end() + tag.start()]
+        self.fail("概要の終端がありません")
+
+    def assert_overview_coverage(self, *, spec="2/2", req="1/1", design="1/1"):
+        overview = self.overview()
+        metrics = re.findall(r'<p class="[^"]*\bcoverage-metric\b[^"]*"[^>]*>(.*?)</p>',
+                             overview, re.DOTALL)
+        self.assertEqual(len(metrics), 3)
+        for metric, (label, ratio) in zip(
+            metrics, [("仕様", spec), ("要求", req), ("テストが必要な設計", design)]
+        ):
+            content = re.sub(r"<[^>]*>", " ", metric)
+            self.assertIn(label, content)
+            self.assertRegex(content, rf"(?<![0-9]){ratio}(?![0-9])")
+
+    def assert_overview_verdict(self, status, passed, *, total=38):
+        overview = self.overview()
+        verdict = re.search(r'<p class="[^"]*\bverdict-title\b[^"]*"[^>]*>(.*?)</p>',
+                            overview, re.DOTALL)
+        self.assertIsNotNone(verdict)
+        visible = re.sub(r"\s+|<[^>]*>", "", verdict[1])
+        self.assertIn(status, visible)
+        if status == "完了":
+            self.assertNotIn("未完", visible)
+        self.assertIn(f"{total}項目中{passed}件合格", visible)
 
     def test_complete_chain_and_backlinks(self):
         self.build_and_audit(
@@ -87,11 +122,15 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(len(rows), 102)
         skipped = {row["records"][0]: row["id"] for row in rows.values()
                    if row.get("verdict") == "skipped"}
+        self.assert_overview_coverage()
+        self.assert_overview_verdict("未完" if skipped else "完了", 38 - len(skipped))
         if skipped:
             self.audit(1, "REQ_CSV_IMP 未完", *(f"{cid} {rid} 実行結果 skipped"
                                               for cid, rid in skipped.items()))
             for cid in skipped:
                 self.assert_table("対象の結果がない", cid)
+                self.assertIn(f'href="items.html#{cid}"', self.overview())
+                self.assertIn(f'href="results.html#{skipped[cid]}"', self.overview())
         else:
             self.audit(0, "監査 OK")
         for child, link, *parents in [
@@ -150,6 +189,10 @@ class CoverageTest(unittest.TestCase):
         )
         self.assert_table("外部テスト項目がない仕様", "SP_RECOVER")
         self.assert_table("外部テスト項目がない要求", "REQ_CSV_IMP", present=False)
+        self.assert_overview_coverage(spec="1/2")
+        overview = self.overview()
+        self.assertIn('href="spec.html#SP_RECOVER"', overview)
+        self.assertNotIn('class="trace-example"', overview)
 
     def test_requirement_requires_its_own_external_test_link(self):
         self.change(self.items, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER",
@@ -162,11 +205,14 @@ class CoverageTest(unittest.TestCase):
         )
         self.assert_table("外部テスト項目がない要求", "REQ_CSV_IMP")
         self.assert_table("外部テスト項目がない仕様", "SP_RECOVER", present=False)
+        self.assert_overview_coverage(req="0/1")
 
     def test_required_design_requires_its_own_test_link(self):
         self.change(self.items, "TC_INI", ":verifies: IMP_INI, DS_CSV", ":verifies: IMP_INI")
         self.build_and_audit(1, "DS_CSV テストが必要な設計に項目がない")
         self.assert_table("テストが必要だが項目がない設計", "DS_CSV")
+        self.assert_overview_coverage(design="0/1")
+        self.assertIn('href="spec.html#DS_CSV"', self.overview())
 
     def test_missing_all_targets_exposes_both_gaps(self):
         self.change(self.items, "TC_RECOVER", ":verifies: REQ_CSV_IMP, SP_RECOVER\n", "")
@@ -254,9 +300,13 @@ class CoverageTest(unittest.TestCase):
         self.assert_table("テスト項目がない観点", "TV_STATE")
 
     def test_item_without_view(self):
+        self.make_all_results_pass()
         self.change(self.items, "TC_COL_VALID", ":covers: TV_DOMAIN\n", "")
         self.build_and_audit(1, "TC_COL_VALID テスト観点に未所属", "TV_DOMAIN 組み合わせ 不足 (あり, 3列)")
         self.assert_table("観点に未所属", "TC_COL_VALID")
+        self.assert_overview_verdict("未完", 38)
+        self.assertIn('href="#sec-audit-orphan"', self.overview())
+        self.assertNotIn('href="#sec-pending"', self.overview())
 
     def test_cross_spec_and_multiple_views(self):
         self.change(self.items, "TC_COL_VALID", ":covers: TV_DOMAIN", ":covers: TV_LIMIT")
@@ -349,7 +399,19 @@ class CoverageTest(unittest.TestCase):
         self.change(self.items, "TC_COL_VALID", ":case_no: U2-02", ":case_no: U2-01")
         self.build_and_audit(1, "TC_COL_VALID 項目No.が不正")
 
+    def make_all_results_pass(self):
+        text = self.results.read_text(encoding="utf-8")
+        self.results.write_text(text.replace(":verdict: skipped", ":verdict: passed"),
+                                encoding="utf-8")
+
+    def test_overview_when_all_results_pass(self):
+        self.make_all_results_pass()
+        self.build_and_audit(0, "監査 OK")
+        self.audit(0, "監査 OK")
+        self.assert_overview_verdict("完了", 38)
+
     def test_missing_and_failed_results(self):
+        self.make_all_results_pass()
         self.omit(self.results, "UR_COL_MISSING", "UR_COL_VALID")
         self.change(self.results, "ER_ROWS_1000", "passed", "failed")
         self.build_and_audit(
@@ -359,8 +421,14 @@ class CoverageTest(unittest.TestCase):
         self.assert_table("テスト項目なし・結果なし・未合格", "UT_CSV")
         self.assert_table("テスト項目なし・結果なし・未合格", "TS_IMPORT")
         self.assert_table("失敗または実行エラー", "TC_ROWS_1000")
+        self.assert_overview_verdict("未完", 35)
+        self.assertIn('href="#sec-pending"', self.overview())
+        overview = self.overview()
+        self.assertIn('href="items.html#TC_COL_VALID"', overview)
+        self.assertIn('href="results.html#ER_ROWS_1000"', overview)
 
     def test_wrong_level_stale_skipped_and_duplicate_results(self):
+        self.make_all_results_pass()
         self.change(self.results, "UR_COL_VALID", "TC_COL_VALID", "TC_RECOVER")
         self.change(self.results, "ER_ROWS_999", self.scope["spec_rev"], "stale")
         self.change(self.results, "ER_ROWS_1001", "passed", "skipped")
@@ -371,6 +439,14 @@ class CoverageTest(unittest.TestCase):
         )
         self.assert_table("親リンクや結果の種別に不備がある要素", "UR_COL_VALID")
         self.assert_table("対象の結果がない", "TC_ROWS_999")
+        self.assert_overview_verdict("未完", 33)
+        overview = self.overview()
+        for cid in ("TC_ROWS_999", "TC_ROWS_1000", "TC_ROWS_1001", "TC_COL_VALID",
+                    "TC_MISSING_COL"):
+            self.assertIn(f'href="items.html#{cid}"', overview)
+        self.assertNotIn('href="results.html#ER_ROWS_999"', overview)
+        self.assertNotIn('href="results.html#ER_ROWS_1000"', overview)
+        self.assertIn('href="results.html#ER_ROWS_1001"', overview)
 
     def test_missing_extra_and_incomplete_expectations(self):
         self.change(self.items, "TC_ROWS_1000", ":exp_exit: 0\n", "")

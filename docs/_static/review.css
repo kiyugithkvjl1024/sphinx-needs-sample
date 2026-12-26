@@ -204,15 +204,75 @@
     }
 }
 
-/* 網羅性ページ。集計表の長い条件と確認先を折り返し、全列を本文幅に収める。 */
-#sec-summary > .wy-table-responsive > table {
-    width: 100%;
-    table-layout: fixed;
+/* 網羅性ページ。先頭で「項目がある」と「合格した」を分け、根拠に直接つなぐ。 */
+.document:has(#sec-summary) section { scroll-margin-top: 64px; }
+.rst-content .coverage-overview { margin-bottom: 16px; overflow-wrap: anywhere; }
+.rst-content .coverage-overview p { margin: 0; line-height: 1.5; }
+.coverage-overview a { text-decoration: underline; text-underline-offset: 3px; color: #185a85; }
+.coverage-verdict, .verdict-title, .overview-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
 }
-#sec-summary > .wy-table-responsive th:first-child { width: 20%; }
-#sec-summary > .wy-table-responsive th:nth-child(3) { width: 31%; }
-#sec-summary > .wy-table-responsive th:last-child { width: 24%; }
-#sec-summary > .wy-table-responsive td a { display: inline-block; }
+.coverage-verdict {
+    padding: 12px 16px;
+    border-left: 4px solid #136460;
+    background: #f2f9f8;
+    color: #115951;
+}
+.coverage-verdict.incomplete {
+    background: #fff5df;
+    border-color: #b86200;
+    color: #773e08;
+}
+.rst-content .verdict-title { font-weight: bold; font-size: 18px; }
+.verdict-title strong { font-size: 22px; }
+.rst-content .coverage-overview .overview-label {
+    font-weight: bold;
+    color: #1c4561;
+    margin-top: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #92bcb9;
+}
+.coverage-metric {
+    display: grid;
+    grid-template-columns: 24% 16% 1fr auto;
+    align-items: center;
+    gap: 8px;
+}
+.coverage-metric, .overview-checks, .review-issue {
+    padding: 8px 12px;
+    border-bottom: 1px solid #c9d6df;
+}
+.coverage-metric span:first-of-type { font-variant-numeric: tabular-nums; font-weight: bold; }
+.coverage-metric span:last-of-type { color: #465f72; font-size: 14px; }
+.overview-checks strong { margin-right: auto; }
+.review-issue { display: grid; gap: 4px 16px; grid-template-columns: 1fr 1fr; }
+.issue-title a { font-weight: bold; }
+.rst-content .coverage-overview > .issue-evidence { margin-top: 8px; }
+.rst-content .coverage-overview .trace-example {
+    background: #edf4f8;
+    padding: 12px 16px;
+    margin-top: 16px;
+    line-height: 1.8;
+}
+.trace-example strong { display: block; color: #1c4561; }
+.trace-example a { display: inline-block; }
+#sec-audit h4 { margin: 16px 0 8px; line-height: 1.5; }
+#sec-audit .needs_filter_warning { color: #465f72; }
+@media screen and (max-width: 1100px) {
+    .review-issue { grid-template-columns: 1fr; }
+}
+@media screen and (max-width: 768px) {
+    .coverage-metric, .overview-checks, .review-issue { padding: 8px 0; }
+    .coverage-metric { grid-template-columns: 1.3fr auto 1fr auto; }
+    .rst-content .coverage-overview :is(.coverage-metric,.overview-checks,.issue-evidence) { font-size: 14px; }
+    .coverage-metric span:last-of-type { text-align: center; font-size: 13px; }
+    .coverage-verdict { padding: 8px 12px; gap: 4px 12px; }
+    .rst-content .verdict-title { gap: 8px; font-size: 16px; }
+    .verdict-title strong { font-size: 18px; }
+}
 .document:has(#sec-summary) .wy-table-responsive table.docutils :is(th,td) {
     white-space: normal;
     vertical-align: middle;
@@ -251,18 +311,4 @@
     .document:has(#sec-summary) .wy-table-responsive table.NEEDS_DATATABLES td {
         padding-inline: 8px;
     }
-    #sec-open table.NEEDS_DATATABLES td.needs_title { min-width: 0; }
-    /* サマリーは1軸ずつ縦に読み、列の多い詳細表は表内だけでスクロールする。 */
-    #sec-summary > .wy-table-responsive :is(table,tbody,tr,td) { display: block; }
-    #sec-summary > .wy-table-responsive thead { position: absolute; clip-path: inset(50%); }
-    #sec-summary > .wy-table-responsive table.docutils tbody td {
-        border: 0;
-        padding: 4px 12px;
-    }
-    #sec-summary > .wy-table-responsive table.docutils td:first-child {
-        padding-block: 8px;
-        background: #e5eff6;
-        color: #1c4561;
-    }
-    #sec-summary > .wy-table-responsive table.docutils td:last-child { padding-bottom: 12px; }
 }

@@ -113,6 +113,9 @@ needs_schema_definitions = {"schemas": [
 
 def track_rationale(app, docname, source):
     # 理由の文面だけを編集した場合も、差分ビルドで該当ページを更新する。
+    if docname == "coverage":
+        for source_file in ("audit_cases.py", "coverage_overview.py", "run_scope.json", "matrix.py"):
+            app.env.note_dependency(source_file)
     if docname.startswith("features/") or docname == "coverage":
         app.env.note_dependency("rationale.py")
     if docname.startswith("features/") or docname == "index":
@@ -122,11 +125,13 @@ def track_rationale(app, docname, source):
 def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
+    from coverage_overview import overview
     from review_tables import build_matrices, group_columns
 
     add_dynamic_function(app, input_conditions)
     add_dynamic_function(app, expected_observations)
     app.connect("source-read", track_rationale)
     # 0件でも計画上の行を残せるよう、観点表だけは標準の表変換より先に処理する。
+    app.connect("doctree-resolved", overview, priority=450)
     app.connect("doctree-resolved", build_matrices, priority=450)
     app.connect("doctree-resolved", group_columns, priority=600)

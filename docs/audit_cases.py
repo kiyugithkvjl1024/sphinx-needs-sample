@@ -115,7 +115,7 @@ def combination(values):
     return "(" + ", ".join(values) + ")"
 
 
-def check_spec(spec, feature, children, findings, portable):
+def check_spec(spec, feature, children, findings, portable, accepted):
     sid = spec["id"]
     views = {n["id"]: n for n in children[sid] if n["type"] == "test_view"}
     items = [n for n in children[sid] if n["type"] == "test"]
@@ -161,7 +161,9 @@ def check_spec(spec, feature, children, findings, portable):
                 if item["stimulus"] != condition_text(item, axes):
                     findings["condition"][iid] = f"{number} 観点値と入力条件が不一致"
 
-        check_results(iid, LEVELS[spec["type"]], children[iid], findings, portable)
+        result = check_results(iid, LEVELS[spec["type"]], children[iid], findings, portable)
+        if result is not None:
+            accepted[iid] = result
         if iid in findings["unknown"] or iid in findings["failed"]:
             findings["pending"][sid] = "未合格の項目あり"
 
@@ -179,6 +181,13 @@ def check_spec(spec, feature, children, findings, portable):
 
 
 def audit(needs, *, portable=False):
+    rows, findings, _ = audit_report(needs, portable=portable)
+    return rows, findings
+
+
+def audit_report(needs, *, portable=False):
+    """詳細表と同じ指摘に加え、対象の実行条件に一意に一致した記録を返す。"""
+    accepted = {}
     rows = {n["id"]: n for n in needs if n.get("is_need", True)}
     reqs = {key for key, n in rows.items() if n["type"] == "req"}
     if PLAN.keys() - reqs:
@@ -233,14 +242,14 @@ def audit(needs, *, portable=False):
                 continue
             if plan[sid].kind != spec["type"]:
                 findings["links"][sid] = f"テスト仕様の種別が不正 {spec['type']}"
-            check_spec(spec, plan[sid], children, findings, portable)
+            check_spec(spec, plan[sid], children, findings, portable, accepted)
 
     # どの枝の不備も、親をたどって該当する要求の未完一覧に反映する。
     for nid in sorted(set().union(*findings.values())):
         rid = root_of(nid, parent)
         if rid in reqs:
             findings["open"][rid] = "未完"
-    return rows, findings
+    return rows, findings, accepted
 
 
 def platform_skip(cid, env):
@@ -270,15 +279,32 @@ def check_results(cid, expected_type, results, findings, portable):
         verdict = matches[0]["verdict"]
         # Python 経路の監査でも結果の欠落・重複や実際の失敗は除外しない。
         if portable and verdict == "skipped" and platform_skip(cid, SCOPE["env"]):
-            return
+            return matches[0]
         mode = "failed" if verdict in ("failed", "error") else "unknown"
         findings[mode][cid] = f"{matches[0]['id']} 実行結果 {verdict}"
+    return matches[0] if len(matches) == 1 else None
 
 
 def find(needs, results, **kwargs):
     """Sphinx-Needs の needtable フィルタ。"""
     rows, findings = audit(needs)
     results.extend(rows[nid] for nid in sorted(findings[kwargs["arg1"]]))
+
+
+def coverage_counts(rows, findings):
+    """直接リンクが必要な対象と、網羅済みの数を CLI・HTML で共有する。"""
+    for kind, group, label in [
+        ("spec", "spec_gap", "仕様（外部）"),
+        ("req", "req_gap", "要求（外部）"),
+        ("design", "design_gap", "要テスト設計（単体・外部）"),
+    ]:
+        total = sum(
+            1 for n in rows.values() if n["type"] == kind
+            and (kind != "design" or (
+                n.get("design_test") == "required" and n["id"] not in findings["decision"]
+            ))
+        )
+        yield group, label, total - len(findings[group]), total
 
 
 def main():
@@ -295,18 +321,8 @@ def main():
         print(f"監査エラー {error}")
         return 1
 
-    for kind, group, label in [
-        ("spec", "spec_gap", "仕様（外部）"),
-        ("req", "req_gap", "要求（外部）"),
-        ("design", "design_gap", "要テスト設計（単体・外部）"),
-    ]:
-        total = sum(
-            1 for n in rows.values() if n["type"] == kind
-            and (kind != "design" or (
-                n.get("design_test") == "required" and n["id"] not in findings["decision"]
-            ))
-        )
-        print(f"直接リンク網羅 {label} {total - len(findings[group])}/{total}")
+    for group, label, covered, total in coverage_counts(rows, findings):
+        print(f"直接リンク網羅 {label} {covered}/{total}")
     print(summary())
     problems = [f"{nid} {msg}" for group in findings.values() for nid, msg in group.items()]
     if problems:

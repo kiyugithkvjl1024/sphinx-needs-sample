@@ -420,7 +420,7 @@ class CoverageTest(unittest.TestCase):
         )
         self.assert_table("テスト項目なし・結果なし・未合格", "UT_CSV")
         self.assert_table("テスト項目なし・結果なし・未合格", "TS_IMPORT")
-        self.assert_table("失敗または実行エラー", "TC_ROWS_1000")
+        self.assert_table("不合格または実行エラー", "TC_ROWS_1000")
         self.assert_overview_verdict("未完", 35)
         self.assertIn('href="#sec-pending"', self.overview())
         overview = self.overview()

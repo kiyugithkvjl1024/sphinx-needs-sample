@@ -1,44 +1,59 @@
-"""観点の選択肢と、機能ごとにレビューした必須の組み合わせ。項目No.は原稿側だけに置く。"""
+"""観点カタログ、組み合わせ計画、両表の共通抽出。"""
 
 from dataclasses import dataclass
-from itertools import product
 
-
-# 仕様ごとに項目表で読む順序と、全項目で照合する観測点を共通化する。
-PROCESS = {
-    "exp_exit": "終了コード", "exp_stdout": "標準出力",
-    "exp_stderr": "標準エラー", "exp_json": "出力 JSON",
-}
 EXPECTATIONS = {
-    "UT_CONFIG": {
-        "exp_input": "入力パス", "exp_output": "出力パス", "exp_limit": "上限（整数）",
-        "exp_backend": "バックエンド", "exp_error": "例外",
+    "UT_PARSE": {
+        "exp_left": "左辺",
+        "exp_symbol": "演算子",
+        "exp_right": "右辺",
+        "exp_error": "例外",
     },
-    "UT_CSV": {"exp_rows": "読取結果", "exp_error": "例外"},
-    "UT_STUB": {"exp_count": "count", "exp_signals": "signals"},
-    "TS_IMPORT": PROCESS,
-    "TS_OUTPUT": PROCESS,
+    "UT_MODEL": {
+        "exp_block": "演算ブロック",
+        "exp_values": "定数 A・B",
+        "exp_wires": "接続",
+        "exp_layout": "座標",
+    },
+    "UT_RUN": {
+        "exp_error": "例外",
+        "exp_file": "出力ファイル",
+        "exp_tail": "ログ末尾",
+    },
+    "TS_INPUT": {
+        "exp_display": "式表示",
+        "exp_path": "出力先",
+        "exp_message": "生成操作の応答",
+        "exp_starts": "起動数",
+    },
+    "TS_MODEL": {
+        "exp_block": "演算ブロック",
+        "exp_values": "定数 A・B",
+        "exp_wires": "接続",
+        "exp_layout": "座標",
+        "exp_preview": "画面の OP",
+    },
+    "TS_RUN": {
+        "exp_message": "画面の応答",
+        "exp_starts": "起動数",
+        "exp_closed": "終了確認",
+        "exp_file": "モデル",
+        "exp_events": "ログ順序",
+    },
 }
 EXPECTATION_FIELDS = {k: v for fields in EXPECTATIONS.values() for k, v in fields.items()}
 
-
-# フィールド名 → (観点名, 選択肢)。同じ観点は複数の節で再利用できる。
 AXES = {
-    "path_mode": ("パス指定", ("相対", "絶対")),
-    "limit_value": ("上限設定", ("1000", "ten", "1000→bad", "0", "-1", "1", "INIなし")),
-    "csv_bom": ("BOM", ("なし", "あり")),
-    "csv_columns": ("CSV列", ("3列", "Unit欠落")),
-    "signal_count": ("信号数", ("0", "1", "3")),
-    "payload": ("配列の形", ("空配列", "単一要素", "複数要素")),
-    "row_count": ("入力行数", ("0", "1", "2", "3", "999", "1000", "1001")),
-    "file_state": ("入力ファイル", ("なし", "異拡張子", "読取不可")),
-    "csv_pattern": ("CSVの内容", ("ヘッダーのみ", "Name空", "DataType空", "Unit空",
-                                "Name重複", "Comment列追加", "列順変更")),
-    "backend_mode": ("バックエンド", ("stub", "matlab")),
-    "output_dir": ("出力フォルダ", ("新規作成可", "書込不可", "新規作成不可")),
-    "prior_output": ("既存出力", ("なし", "5件")),
-    "launcher": ("起動経路", ("run.bat", "main.py")),
-    "previous_run": ("直前の処理", ("なし", "必須列エラー")),
+    "formula": ('入力式', ('0+0', '9999-9999', '0008/02', '10000+2', '8+00002', '8/00', '1.5+2', '8+2-1', '8+', '8/0')),
+    "operator_name": ('演算', ('加算', '減算', '乗算', '除算')),
+    "fault": ('障害', ('異常終了', '不正JSON', 'ブロック欠落', '置換拒否', 'ログ先がディレクトリ', '出力とログが同一')),
+    "keys": ('キー操作', ('1234567890', '8+2-3*4/1', '8+2 後に削除', '8+2 後にクリア')),
+    "selection": ('参照結果', ('別名を選択', 'キャンセル')),
+    "right_value": ('右辺', ('2', '1')),
+    "prior": ('既存モデル', ('なし', 'あり')),
+    "history": ('既存ログ', ('なし', 'あり')),
+    "response_kind": ('スタブ応答', ('ブロック欠落', '応答停止')),
+    "path_kind": ('出力先', ('相対パス', '拡張子.txt', '親なし', '拡張子.JSON')),
 }
 
 
@@ -70,44 +85,87 @@ class Feature:
     sections: dict[str, Section]
 
 
-# 直積が必要な節と、判断の境界や操作順を選んで試す節を分ける。
 PLAN = {
-    "REQ_CSV_IMP": {
-        "UT_CONFIG": Feature("unit_spec", "U1", {
-            "TV_CONFIG": Section(("path_mode", "limit_value"), (("相対", "1000"), ("相対", "ten"))),
+    "REQ_INPUT": {
+        "UT_PARSE": Feature("unit_spec", "U1", {
+            "TV_PARSE": Section(('formula',), (
+                ('0+0',),
+                ('9999-9999',),
+                ('0008/02',),
+                ('10000+2',),
+                ('8+00002',),
+                ('8/00',),
+                ('1.5+2',),
+                ('8+2-1',),
+            )),
         }),
-        "UT_CSV": Feature("unit_spec", "U2", {
-            "TV_DOMAIN": Section(("csv_bom", "csv_columns"),
-                                 tuple(product(AXES["csv_bom"][1], AXES["csv_columns"][1]))),
+        "TS_INPUT": Feature("external_spec", "E1", {
+            "TV_KEYS": Section(('keys',), (
+                ('1234567890',),
+                ('8+2-3*4/1',),
+                ('8+2 後に削除',),
+                ('8+2 後にクリア',),
+            )),
+            "TV_PICK": Section(('selection',), (
+                ('別名を選択',),
+                ('キャンセル',),
+            )),
+            "TV_REJECT": Section(('formula',), (
+                ('8+',),
+                ('10000+2',),
+                ('8/0',),
+            )),
         }),
-        "UT_STUB": Feature("unit_spec", "U3", {
-            "TV_STUB": Section(("signal_count", "payload"),
-                               (("0", "空配列"), ("1", "単一要素"), ("3", "複数要素"))),
+    },
+    "REQ_MODEL": {
+        "UT_MODEL": Feature("unit_spec", "U2", {
+            "TV_BLOCK": Section(('operator_name',), (
+                ('加算',),
+                ('減算',),
+                ('乗算',),
+                ('除算',),
+            )),
         }),
-        "TS_IMPORT": Feature("external_spec", "E1", {
-            "TV_LIMIT": Section(("row_count", "prior_output"),
-                                (("999", "なし"), ("1000", "なし"), ("1001", "5件"),
-                                 ("999", "5件"), ("1000", "5件"))),
-            "TV_FAULT": Section(("csv_columns", "prior_output"), (("Unit欠落", "5件"),)),
-            "TV_BATCH": Section(("launcher", "limit_value"), (("run.bat", "1000→bad"),)),
-            "TV_INPUT": Section(("file_state", "prior_output"),
-                                (("なし", "5件"), ("異拡張子", "なし"), ("読取不可", "5件"))),
-            "TV_CONTENT": Section(("csv_pattern", "row_count"),
-                                  (("ヘッダーのみ", "0"), ("Name空", "1"), ("DataType空", "1"),
-                                   ("Unit空", "1"), ("Name重複", "2"), ("Comment列追加", "1"),
-                                   ("列順変更", "1"))),
-            "TV_INI": Section(("limit_value", "row_count"),
-                              (("0", "1"), ("-1", "1"), ("ten", "1"), ("INIなし", "1"),
-                               ("1", "1"), ("1", "2"))),
-            "TV_BACKEND": Section(("backend_mode", "row_count"), (("matlab", "1"),)),
+        "TS_MODEL": Feature("external_spec", "E2", {
+            "TV_MODEL": Section(('operator_name', 'right_value'), (
+                ('加算', '2'),
+                ('減算', '2'),
+                ('乗算', '2'),
+                ('除算', '2'),
+                ('除算', '1'),
+            )),
         }),
-        "TS_OUTPUT": Feature("external_spec", "E2", {
-            "TV_STATE": Section(("previous_run", "prior_output", "row_count"),
-                                (("なし", "5件", "3"), ("必須列エラー", "5件", "3"))),
-            "TV_DEST": Section(("output_dir", "prior_output"),
-                               (("新規作成可", "なし"), ("書込不可", "5件"), ("新規作成不可", "なし"))),
+    },
+    "REQ_RUN": {
+        "UT_RUN": Feature("unit_spec", "U3", {
+            "TV_FAULT": Section(('fault',), (
+                ('異常終了',),
+                ('不正JSON',),
+                ('ブロック欠落',),
+                ('置換拒否',),
+                ('ログ先がディレクトリ',),
+                ('出力とログが同一',),
+            )),
         }),
-    }
+        "TS_RUN": Feature("external_spec", "E3", {
+            "TV_SAVE": Section(('prior', 'history'), (
+                ('なし', 'なし'),
+                ('あり', 'あり'),
+                ('あり', 'なし'),
+            )),
+            "TV_STOP": Section(('response_kind', 'prior'), (
+                ('ブロック欠落', 'なし'),
+                ('ブロック欠落', 'あり'),
+                ('応答停止', 'あり'),
+            )),
+            "TV_PATH": Section(('path_kind',), (
+                ('相対パス',),
+                ('拡張子.txt',),
+                ('親なし',),
+                ('拡張子.JSON',),
+            )),
+        }),
+    },
 }
 
 
@@ -126,7 +184,8 @@ def select(needs, results, **kwargs):
 def condition_text(item, axes):
     """観点値を列順に記載し、項目固有の条件だけを末尾に補う。"""
     fields = [f"{AXES[key][0]}＝{item[key] or '未設定'}" for key in axes]
-    return "、".join(fields) + "。" + item["input_note"]
+    note = item["input_note"]
+    return "、".join(fields) + "。" + ("" if note == "—" else note)
 
 
 def input_conditions(app, need, needs):

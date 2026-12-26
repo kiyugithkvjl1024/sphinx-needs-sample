@@ -1,4 +1,0 @@
-Name,DataType,Unit
-DemoSpeed,double,m/s
-DemoAngle,single,deg
-DemoEnabled,boolean,1

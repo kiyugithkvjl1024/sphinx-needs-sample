@@ -3,11 +3,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS
-from case_defaults import COLUMNS, DEFAULTS, NORMAL_SIGNAL
+from case_defaults import DEFAULTS
 from matrix import AXES, EXPECTATION_FIELDS, PLAN, input_conditions, expected_observations
 from rationale import summary
 
-project = "信号定義 CSV 取込のテスト仕様"
+project = "四則演算モデル生成ツールのテスト仕様"
 language = "ja"
 html_theme = "sphinx_rtd_theme"
 html_theme_options = {"navigation_depth": 3}
@@ -23,8 +23,6 @@ myst_substitutions = {
 }
 myst_substitutions["decision_summary"] = summary()
 myst_substitutions["defaults"] = DEFAULTS
-myst_substitutions["csv_header"] = ", ".join(COLUMNS)
-myst_substitutions["sample_signal"] = ", ".join(NORMAL_SIGNAL[key] for key in COLUMNS)
 exclude_patterns = ["_build"]
 needs_template_folder = "_templates"
 needs_build_json = True
@@ -75,7 +73,7 @@ def rule(kind, fields, extra_links=None):
             "local": {
                 "required": [link, *fields],
                 "properties": {
-                    link: {"minItems": 1, "maxItems": 1},
+                    link: {"minItems": 1} if kind == "design" else {"minItems": 1, "maxItems": 1},
                     **fields,
                 },
             },

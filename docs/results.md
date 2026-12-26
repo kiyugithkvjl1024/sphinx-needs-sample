@@ -1,12 +1,11 @@
 # テスト実行結果
 
-**合格 36件** / **不合格 0件** / **実行エラー 0件** / **未実施 2件**
+**合格 42件** / **不合格 0件** / **実行エラー 0件** / **未実施 0件**
 
-実行環境は `Linux-Python3.11.15-stub-no-matlab`、実行回は `20261225T162300.995433Z`（UTC）です。
-ツール版は `6ba79f0b71b0`、仕様版は `815f6df0c472` です。
+実行環境は `Linux-Python3.11.15-Tk-MATLAB-stub`、実行回は `20261226T194919.661977Z`（UTC）です。
+ツール版は `67c323a906d9`、仕様版は `f0b74c65e06d` です。
 
-外部テストの経路は **main.py を直接起動（バッチ相当）** です。変換には原則として Python スタブを使います。
-`TC_MATLAB` だけは MATLAB で `importSignals.m` を呼び出します。未実施の理由は各結果に記載しています。
+外部テストは Tk の画面を起動し、ボタンと入力欄を操作します。ファイル選択では OS のダイアログの戻り値を指定します。モデル生成には別プロセスの Python 製 MATLAB スタブを使います。実際の MATLAB、Simulink、Windows バッチの試験は含みません。
 
 `python tests/record_results.py` が実行した unittest の結果です。ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出します。
 
@@ -17,536 +16,592 @@
 
 ## 単体テスト結果
 
-```{unit_result} 合格 · TC_COL_BOM_MISSING
-:id: UR_COL_BOM_MISSING
-:records: TC_COL_BOM_MISSING
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_ALIAS
+:id: UR_ALIAS
+:records: TC_ALIAS
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　BOM 付きでも Unit 列を欠く CSV は必須列欠落として拒否する。
+検証内容　U3-06　出力とログが同一
 
-実行記録　`UnitTests.test_TC_COL_BOM_MISSING` → **passed**
+実行記録　`UnitTests.test_TC_ALIAS` → **passed**
 ```
 
-```{unit_result} 合格 · TC_COL_MISSING
-:id: UR_COL_MISSING
-:records: TC_COL_MISSING
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_BAD_JSON
+:id: UR_BAD_JSON
+:records: TC_BAD_JSON
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　Unit 列を欠く CSV を必須列欠落として拒否する。
+検証内容　U3-02　不正JSON
 
-実行記録　`UnitTests.test_TC_COL_MISSING` → **passed**
+実行記録　`UnitTests.test_TC_BAD_JSON` → **passed**
 ```
 
-```{unit_result} 合格 · TC_COL_PLAIN
-:id: UR_COL_PLAIN
-:records: TC_COL_PLAIN
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_BAD_MODEL
+:id: UR_BAD_MODEL
+:records: TC_BAD_MODEL
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　BOM なしの正常な CSV を読み込み、全項目を保持する。
+検証内容　U3-03　ブロック欠落
 
-実行記録　`UnitTests.test_TC_COL_PLAIN` → **passed**
+実行記録　`UnitTests.test_TC_BAD_MODEL` → **passed**
 ```
 
-```{unit_result} 合格 · TC_COL_VALID
-:id: UR_COL_VALID
-:records: TC_COL_VALID
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_BLOCK_ADD
+:id: UR_BLOCK_ADD
+:records: TC_BLOCK_ADD
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　BOM 付きの正常な CSV を読み込み、全項目を保持する。
+検証内容　U2-01　加算の構築
 
-実行記録　`UnitTests.test_TC_COL_VALID` → **passed**
+実行記録　`UnitTests.test_TC_BLOCK_ADD` → **passed**
 ```
 
-```{unit_result} 合格 · TC_INI
-:id: UR_INI
-:records: TC_INI
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_BLOCK_DIVIDE
+:id: UR_BLOCK_DIVIDE
+:records: TC_BLOCK_DIVIDE
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　INI から設定値の型と、設定ファイル基準の相対パスを取得する。
+検証内容　U2-04　除算の構築
 
-実行記録　`UnitTests.test_TC_INI` → **passed**
+実行記録　`UnitTests.test_TC_BLOCK_DIVIDE` → **passed**
 ```
 
-```{unit_result} 合格 · TC_INI_BAD
-:id: UR_INI_BAD
-:records: TC_INI_BAD
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_BLOCK_MULTIPLY
+:id: UR_BLOCK_MULTIPLY
+:records: TC_BLOCK_MULTIPLY
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　整数として解釈できない max_rows を設定不備として拒否する。
+検証内容　U2-03　乗算の構築
 
-実行記録　`UnitTests.test_TC_INI_BAD` → **passed**
+実行記録　`UnitTests.test_TC_BLOCK_MULTIPLY` → **passed**
 ```
 
-```{unit_result} 合格 · TC_STUB
-:id: UR_STUB
-:records: TC_STUB
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_BLOCK_SUBTRACT
+:id: UR_BLOCK_SUBTRACT
+:records: TC_BLOCK_SUBTRACT
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　スタブが1件の JSON 要求に対し、件数と配列を含む応答を返す。
+検証内容　U2-02　減算の構築
 
-実行記録　`UnitTests.test_TC_STUB` → **passed**
+実行記録　`UnitTests.test_TC_BLOCK_SUBTRACT` → **passed**
 ```
 
-```{unit_result} 合格 · TC_STUB_EMPTY
-:id: UR_STUB_EMPTY
-:records: TC_STUB_EMPTY
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_DECIMAL
+:id: UR_DECIMAL
+:records: TC_DECIMAL
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　スタブが0件の JSON 要求に対し、件数0と空配列を返す。
+検証内容　U1-07　小数を拒否
 
-実行記録　`UnitTests.test_TC_STUB_EMPTY` → **passed**
+実行記録　`UnitTests.test_TC_DECIMAL` → **passed**
 ```
 
-```{unit_result} 合格 · TC_STUB_MULTI
-:id: UR_STUB_MULTI
-:records: TC_STUB_MULTI
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{unit_result} 合格 · TC_EXIT
+:id: UR_EXIT
+:records: TC_EXIT
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　スタブが3件の JSON 要求に対し、件数と入力順の全件を返す。
+検証内容　U3-01　異常終了
 
-実行記録　`UnitTests.test_TC_STUB_MULTI` → **passed**
+実行記録　`UnitTests.test_TC_EXIT` → **passed**
+```
+
+```{unit_result} 合格 · TC_EXTRA
+:id: UR_EXTRA
+:records: TC_EXTRA
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U1-08　演算子が複数
+
+実行記録　`UnitTests.test_TC_EXTRA` → **passed**
+```
+
+```{unit_result} 合格 · TC_LOG_ERROR
+:id: UR_LOG_ERROR
+:records: TC_LOG_ERROR
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U3-05　ログ先がディレクトリ
+
+実行記録　`UnitTests.test_TC_LOG_ERROR` → **passed**
+```
+
+```{unit_result} 合格 · TC_LONG
+:id: UR_LONG
+:records: TC_LONG
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U1-04　左辺が5桁
+
+実行記録　`UnitTests.test_TC_LONG` → **passed**
+```
+
+```{unit_result} 合格 · TC_LONG_RIGHT
+:id: UR_LONG_RIGHT
+:records: TC_LONG_RIGHT
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U1-05　右辺が5桁
+
+実行記録　`UnitTests.test_TC_LONG_RIGHT` → **passed**
+```
+
+```{unit_result} 合格 · TC_MAX
+:id: UR_MAX
+:records: TC_MAX
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U1-02　両辺が上限
+
+実行記録　`UnitTests.test_TC_MAX` → **passed**
+```
+
+```{unit_result} 合格 · TC_MIN
+:id: UR_MIN
+:records: TC_MIN
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U1-01　最小の整数
+
+実行記録　`UnitTests.test_TC_MIN` → **passed**
+```
+
+```{unit_result} 合格 · TC_PAD
+:id: UR_PAD
+:records: TC_PAD
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U1-03　先頭ゼロを十進数で解釈
+
+実行記録　`UnitTests.test_TC_PAD` → **passed**
+```
+
+```{unit_result} 合格 · TC_SAVE_ERROR
+:id: UR_SAVE_ERROR
+:records: TC_SAVE_ERROR
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U3-04　置換拒否
+
+実行記録　`UnitTests.test_TC_SAVE_ERROR` → **passed**
+```
+
+```{unit_result} 合格 · TC_ZERO
+:id: UR_ZERO
+:records: TC_ZERO
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
+:verdict: passed
+
+検証内容　U1-06　先頭ゼロを含むゼロ除算
+
+実行記録　`UnitTests.test_TC_ZERO` → **passed**
 ```
 
 ## 外部テスト結果
 
-```{external_result} 未実施 · TC_BATCH
-:id: ER_BATCH
-:records: TC_BATCH
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
-:verdict: skipped
-
-検証内容　cmd.exe でバッチを起動し、設定引数の受け渡しと正常・異常の終了コードの伝達を確認する。
-
-実行記録　`ExternalTests.test_TC_BATCH` → **skipped**（Windows の cmd.exe とバッチ実行が必要）
-```
-
-```{external_result} 合格 · TC_CSV_DUP_NAME
-:id: ER_CSV_DUP_NAME
-:records: TC_CSV_DUP_NAME
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_ADD
+:id: ER_ADD
+:records: TC_ADD
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　Name が同じ信号2件を入力順のまま出力する。
+検証内容　E2-01　加算モデルの生成
 
-実行記録　`ExternalTests.test_TC_CSV_DUP_NAME` → **passed**
+実行記録　`ExternalTests.test_TC_ADD` → **passed**
 ```
 
-```{external_result} 合格 · TC_CSV_EMPTY_NAME
-:id: ER_CSV_EMPTY_NAME
-:records: TC_CSV_EMPTY_NAME
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_BACK
+:id: ER_BACK
+:records: TC_BACK
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　Name の空セルを空文字のまま出力する。
+検証内容　E1-03　末尾だけ削除
 
-実行記録　`ExternalTests.test_TC_CSV_EMPTY_NAME` → **passed**
+実行記録　`ExternalTests.test_TC_BACK` → **passed**
 ```
 
-```{external_result} 合格 · TC_CSV_EMPTY_TYPE
-:id: ER_CSV_EMPTY_TYPE
-:records: TC_CSV_EMPTY_TYPE
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_CANCEL
+:id: ER_CANCEL
+:records: TC_CANCEL
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　DataType の空セルを空文字のまま出力する。
+検証内容　E1-06　キャンセル
 
-実行記録　`ExternalTests.test_TC_CSV_EMPTY_TYPE` → **passed**
+実行記録　`ExternalTests.test_TC_CANCEL` → **passed**
 ```
 
-```{external_result} 合格 · TC_CSV_EMPTY_UNIT
-:id: ER_CSV_EMPTY_UNIT
-:records: TC_CSV_EMPTY_UNIT
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_CLEAR
+:id: ER_CLEAR
+:records: TC_CLEAR
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　Unit の空セルを空文字のまま出力する。
+検証内容　E1-04　全体を消去
 
-実行記録　`ExternalTests.test_TC_CSV_EMPTY_UNIT` → **passed**
+実行記録　`ExternalTests.test_TC_CLEAR` → **passed**
 ```
 
-```{external_result} 合格 · TC_CSV_EXTRA
-:id: ER_CSV_EXTRA
-:records: TC_CSV_EXTRA
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_DIGIT
+:id: ER_DIGIT
+:records: TC_DIGIT
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　余分な Comment 列を出力に含めず、必須3列を保持する。
+検証内容　E1-01　数字を順に追記
 
-実行記録　`ExternalTests.test_TC_CSV_EXTRA` → **passed**
+実行記録　`ExternalTests.test_TC_DIGIT` → **passed**
 ```
 
-```{external_result} 合格 · TC_CSV_HEADER
-:id: ER_CSV_HEADER
-:records: TC_CSV_HEADER
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_DIGITS
+:id: ER_DIGITS
+:records: TC_DIGITS
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　ヘッダーのみの CSV から件数0と空配列を生成する。
+検証内容　E1-08　上限を超える桁数
 
-実行記録　`ExternalTests.test_TC_CSV_HEADER` → **passed**
+実行記録　`ExternalTests.test_TC_DIGITS` → **passed**
 ```
 
-```{external_result} 合格 · TC_CSV_ORDER
-:id: ER_CSV_ORDER
-:records: TC_CSV_ORDER
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_DIV
+:id: ER_DIV
+:records: TC_DIV
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　列順が異なる CSV を列名で読み取り、同じ信号を出力する。
+検証内容　E2-04　除算モデルの生成
 
-実行記録　`ExternalTests.test_TC_CSV_ORDER` → **passed**
+実行記録　`ExternalTests.test_TC_DIV` → **passed**
 ```
 
-```{external_result} 合格 · TC_INI_MISSING
-:id: ER_INI_MISSING
-:records: TC_INI_MISSING
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_DIV_ONE
+:id: ER_DIV_ONE
+:records: TC_DIV_ONE
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　存在しない INI を設定エラーとして扱い、既存出力を保持する。
+検証内容　E2-05　除算モデルの生成（除数1）
 
-実行記録　`ExternalTests.test_TC_INI_MISSING` → **passed**
+実行記録　`ExternalTests.test_TC_DIV_ONE` → **passed**
 ```
 
-```{external_result} 合格 · TC_INPUT_DENIED
-:id: ER_INPUT_DENIED
-:records: TC_INPUT_DENIED
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_DIV_ZERO
+:id: ER_DIV_ZERO
+:records: TC_DIV_ZERO
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　読取権限のない入力で取込を中止し、既存出力を保持する。
+検証内容　E1-09　除数がゼロ
 
-実行記録　`ExternalTests.test_TC_INPUT_DENIED` → **passed**
+実行記録　`ExternalTests.test_TC_DIV_ZERO` → **passed**
 ```
 
-```{external_result} 合格 · TC_INPUT_MISSING
-:id: ER_INPUT_MISSING
-:records: TC_INPUT_MISSING
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_EXTENSION
+:id: ER_EXTENSION
+:records: TC_EXTENSION
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　存在しない入力を指定すると取込を中止し、既存出力を保持する。
+検証内容　E3-08　拡張子.txt
 
-実行記録　`ExternalTests.test_TC_INPUT_MISSING` → **passed**
+実行記録　`ExternalTests.test_TC_EXTENSION` → **passed**
 ```
 
-```{external_result} 合格 · TC_INPUT_TXT
-:id: ER_INPUT_TXT
-:records: TC_INPUT_TXT
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_INCOMPLETE
+:id: ER_INCOMPLETE
+:records: TC_INCOMPLETE
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　拡張子が .txt でも CSV として成立する入力を取り込む。
+検証内容　E1-07　右辺なし
 
-実行記録　`ExternalTests.test_TC_INPUT_TXT` → **passed**
+実行記録　`ExternalTests.test_TC_INCOMPLETE` → **passed**
 ```
 
-```{external_result} 合格 · TC_LIMIT_NEGATIVE
-:id: ER_LIMIT_NEGATIVE
-:records: TC_LIMIT_NEGATIVE
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_MUL
+:id: ER_MUL
+:records: TC_MUL
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　上限-1を設定エラーとして扱い、既存出力を保持する。
+検証内容　E2-03　乗算モデルの生成
 
-実行記録　`ExternalTests.test_TC_LIMIT_NEGATIVE` → **passed**
+実行記録　`ExternalTests.test_TC_MUL` → **passed**
 ```
 
-```{external_result} 合格 · TC_LIMIT_ONE
-:id: ER_LIMIT_ONE
-:records: TC_LIMIT_ONE
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_NEW_LOG
+:id: ER_NEW_LOG
+:records: TC_NEW_LOG
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　上限を最小の1に設定し、データ1行を取り込む。
+検証内容　E3-03　既存モデルを置換して新規記録
 
-実行記録　`ExternalTests.test_TC_LIMIT_ONE` → **passed**
+実行記録　`ExternalTests.test_TC_NEW_LOG` → **passed**
 ```
 
-```{external_result} 合格 · TC_LIMIT_ONE_OVER
-:id: ER_LIMIT_ONE_OVER
-:records: TC_LIMIT_ONE_OVER
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_NO_DIR
+:id: ER_NO_DIR
+:records: TC_NO_DIR
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　上限1に対して2行を拒否し、既存出力を保持する。
+検証内容　E3-09　親なし
 
-実行記録　`ExternalTests.test_TC_LIMIT_ONE_OVER` → **passed**
+実行記録　`ExternalTests.test_TC_NO_DIR` → **passed**
 ```
 
-```{external_result} 合格 · TC_LIMIT_TEXT
-:id: ER_LIMIT_TEXT
-:records: TC_LIMIT_TEXT
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_OPERATOR
+:id: ER_OPERATOR
+:records: TC_OPERATOR
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　上限の文字列 ten を設定エラーとして扱い、既存出力を保持する。
+検証内容　E1-02　演算キーと内部記号
 
-実行記録　`ExternalTests.test_TC_LIMIT_TEXT` → **passed**
+実行記録　`ExternalTests.test_TC_OPERATOR` → **passed**
 ```
 
-```{external_result} 合格 · TC_LIMIT_ZERO
-:id: ER_LIMIT_ZERO
-:records: TC_LIMIT_ZERO
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_OVERWRITE
+:id: ER_OVERWRITE
+:records: TC_OVERWRITE
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　上限0を設定エラーとして扱い、既存出力を保持する。
+検証内容　E3-02　既存モデルを置換して追記
 
-実行記録　`ExternalTests.test_TC_LIMIT_ZERO` → **passed**
+実行記録　`ExternalTests.test_TC_OVERWRITE` → **passed**
 ```
 
-```{external_result} 未実施 · TC_MATLAB
-:id: ER_MATLAB
-:records: TC_MATLAB
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
-:verdict: skipped
-
-検証内容　MATLAB 経由で信号1件を取り込み、出力全体を照合する。
-
-実行記録　`ExternalTests.test_TC_MATLAB` → **skipped**（PATH 上に MATLAB が必要）
-```
-
-```{external_result} 合格 · TC_MISSING_COL
-:id: ER_MISSING_COL
-:records: TC_MISSING_COL
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_PICK
+:id: ER_PICK
+:records: TC_PICK
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　必須列欠落を拒否し、既存出力をバイト単位で保持する。
+検証内容　E1-05　別名を選択
 
-実行記録　`ExternalTests.test_TC_MISSING_COL` → **passed**
+実行記録　`ExternalTests.test_TC_PICK` → **passed**
 ```
 
-```{external_result} 合格 · TC_OUTPUT_CREATE
-:id: ER_OUTPUT_CREATE
-:records: TC_OUTPUT_CREATE
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_PROTECT
+:id: ER_PROTECT
+:records: TC_PROTECT
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　出力フォルダがなければ作成し、信号1件を出力する。
+検証内容　E3-05　ブロック欠落・既存モデルあり
 
-実行記録　`ExternalTests.test_TC_OUTPUT_CREATE` → **passed**
+実行記録　`ExternalTests.test_TC_PROTECT` → **passed**
 ```
 
-```{external_result} 合格 · TC_OUTPUT_DENIED
-:id: ER_OUTPUT_DENIED
-:records: TC_OUTPUT_DENIED
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_RELATIVE
+:id: ER_RELATIVE
+:records: TC_RELATIVE
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　出力フォルダに書き込めない場合は既存出力を保持する。
+検証内容　E3-07　相対パス
 
-実行記録　`ExternalTests.test_TC_OUTPUT_DENIED` → **passed**
+実行記録　`ExternalTests.test_TC_RELATIVE` → **passed**
 ```
 
-```{external_result} 合格 · TC_OUTPUT_PARENT_DENIED
-:id: ER_OUTPUT_PARENT_DENIED
-:records: TC_OUTPUT_PARENT_DENIED
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_RESPONSE
+:id: ER_RESPONSE
+:records: TC_RESPONSE
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　親に作成権限がない場合は出力フォルダもファイルも作成されない。
+検証内容　E3-04　ブロック欠落・既存モデルなし
 
-実行記録　`ExternalTests.test_TC_OUTPUT_PARENT_DENIED` → **passed**
+実行記録　`ExternalTests.test_TC_RESPONSE` → **passed**
 ```
 
-```{external_result} 合格 · TC_RECOVER
-:id: ER_RECOVER
-:records: TC_RECOVER
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_START
+:id: ER_START
+:records: TC_START
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　異常終了後に同じ出力先へ正常データ3件を取り込み、出力を全置換する。
+検証内容　E3-01　生成と終了を確認
 
-実行記録　`ExternalTests.test_TC_RECOVER` → **passed**
+実行記録　`ExternalTests.test_TC_START` → **passed**
 ```
 
-```{external_result} 合格 · TC_REPLACE
-:id: ER_REPLACE
-:records: TC_REPLACE
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_SUB
+:id: ER_SUB
+:records: TC_SUB
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　正常な CSV を取り込み、既存の5件を新しい3件で全置換する。
+検証内容　E2-02　減算モデルの生成
 
-実行記録　`ExternalTests.test_TC_REPLACE` → **passed**
+実行記録　`ExternalTests.test_TC_SUB` → **passed**
 ```
 
-```{external_result} 合格 · TC_ROWS_1000
-:id: ER_ROWS_1000
-:records: TC_ROWS_1000
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_TIMEOUT
+:id: ER_TIMEOUT
+:records: TC_TIMEOUT
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　上限ちょうどの1000件を取り込み、出力全体を照合する。
+検証内容　E3-06　応答停止・既存モデルあり
 
-実行記録　`ExternalTests.test_TC_ROWS_1000` → **passed**
+実行記録　`ExternalTests.test_TC_TIMEOUT` → **passed**
 ```
 
-```{external_result} 合格 · TC_ROWS_1000_EXISTING
-:id: ER_ROWS_1000_EXISTING
-:records: TC_ROWS_1000_EXISTING
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
+```{external_result} 合格 · TC_UPPER
+:id: ER_UPPER
+:records: TC_UPPER
+:tool_ver: 67c323a906d9
+:spec_rev: f0b74c65e06d
+:env: Linux-Python3.11.15-Tk-MATLAB-stub
+:run: 20261226T194919.661977Z
 :verdict: passed
 
-検証内容　上限ちょうどの1000件で既存の5件を全置換する。
+検証内容　E3-10　拡張子.JSON
 
-実行記録　`ExternalTests.test_TC_ROWS_1000_EXISTING` → **passed**
-```
-
-```{external_result} 合格 · TC_ROWS_1001
-:id: ER_ROWS_1001
-:records: TC_ROWS_1001
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
-:verdict: passed
-
-検証内容　上限超過を拒否し、既存出力をバイト単位で保持する。
-
-実行記録　`ExternalTests.test_TC_ROWS_1001` → **passed**
-```
-
-```{external_result} 合格 · TC_ROWS_999
-:id: ER_ROWS_999
-:records: TC_ROWS_999
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
-:verdict: passed
-
-検証内容　上限直前の999件を起動経路から取り込み、出力全体を照合する。
-
-実行記録　`ExternalTests.test_TC_ROWS_999` → **passed**
-```
-
-```{external_result} 合格 · TC_ROWS_999_EXISTING
-:id: ER_ROWS_999_EXISTING
-:records: TC_ROWS_999_EXISTING
-:tool_ver: 6ba79f0b71b0
-:spec_rev: 815f6df0c472
-:env: Linux-Python3.11.15-stub-no-matlab
-:run: 20261225T162300.995433Z
-:verdict: passed
-
-検証内容　上限直前の999件で既存の5件を全置換する。
-
-実行記録　`ExternalTests.test_TC_ROWS_999_EXISTING` → **passed**
+実行記録　`ExternalTests.test_TC_UPPER` → **passed**
 ```

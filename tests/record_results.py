@@ -5,7 +5,6 @@ from collections import Counter
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import platform
 import sys
@@ -13,7 +12,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from test_tool import HAS_MATLAB, ITEMS, POSIX_PERMISSIONS, ExternalTests, UnitTests, read_expectations
+from test_tool import ITEMS, ExternalTests, UnitTests, read_cases
 
 DOCS = ROOT / "docs"
 GROUPS = {
@@ -57,15 +56,13 @@ class Recorder(unittest.TextTestResult):
 
 def render(scope, tests, outcomes):
     counts = Counter(status for status, _ in outcomes.values())
-    route = "run.bat → main.py" if os.name == "nt" else "main.py を直接起動（バッチ相当）"
     lines = [
         "# テスト実行結果", "",
         " / ".join(f"**{title} {counts[key]}件**" for key, title in LABELS.items()), "",
         f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）です。",
         f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` です。", "",
-        f"外部テストの経路は **{route}** です。変換には原則として Python スタブを使います。",
-        "`TC_MATLAB` だけは MATLAB で `importSignals.m` を呼び出します。"
-        "未実施の理由は各結果に記載しています。", "",
+        "外部テストは Tk の画面を起動し、ボタンと入力欄を操作します。ファイル選択では OS のダイアログの戻り値を指定します。"
+        "モデル生成には別プロセスの Python 製 MATLAB スタブを使います。実際の MATLAB、Simulink、Windows バッチの試験は含みません。", "",
         "`python tests/record_results.py` が実行した unittest の結果です。"
         "ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出します。", "",
         "```{needtable}", ':filter: type in ("unit_result", "external_result")',
@@ -96,15 +93,14 @@ def main():
     args = parser.parse_args()
     scope = {
         "tool_ver": revision(["tool/" + name for name in (
-            "run.bat", "main.py", "config.ini", "signals.csv", "matlab_stub.py", "importSignals.m"
+            "run.bat", "main.py", "config.ini", "engine.py", "matlab_stub.py"
         )]),
         "spec_rev": revision([
-            "docs/spec.md", "docs/items.md", "docs/matrix.py", "tests/test_tool.py",
+            "docs/spec.md", "docs/items.md", "docs/matrix.py", "docs/rationale.py", "docs/case_defaults.py",
+            "tests/test_tool.py", "tests/gui_driver.py",
             *(path.relative_to(ROOT).as_posix() for path in sorted((DOCS / "features").glob("*.md"))),
         ]),
-        "env": (f"{platform.system()}-Python{platform.python_version()}-stub"
-                + ("-matlab" if HAS_MATLAB else "-no-matlab")
-                + ("" if POSIX_PERMISSIONS else "-no-posix-dac")),
+        "env": f"{platform.system()}-Python{platform.python_version()}-Tk-MATLAB-stub",
         "run": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ"),
     }
     if args.check:
@@ -117,7 +113,7 @@ def main():
     ids = [test.id().split(".")[-1] for test in tests]
     if not ids or len(set(ids)) != len(ids) or not all(i.startswith("test_TC_") for i in ids):
         raise SystemExit("テスト項目 ID の欠落または重複")
-    cases = set(read_expectations(ITEMS))
+    cases = set(read_cases(ITEMS))
     methods = {name.removeprefix("test_") for name in ids}
     if cases != methods:
         raise SystemExit(f"項目とテストの ID が一致しません {sorted(cases ^ methods)}")

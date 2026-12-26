@@ -1,11 +1,24 @@
-"""MATLAB の importSignals.m と同じ JSON ファイル入出力を持つスタブ。"""
+"""演算ブロックのモデルを返す MATLAB スタブ。標準入出力で JSON を交換する。"""
 
 import json
-from pathlib import Path
+import sys
 
 
-def import_signals(request_path: Path, response_path: Path) -> None:
-    request = json.loads(request_path.read_text(encoding="utf-8"))
-    signals = request["signals"]
-    response = {"count": len(signals), "signals": signals}
-    response_path.write_text(json.dumps(response, ensure_ascii=False), encoding="utf-8")
+OPERATORS = {"+": "Add", "-": "Subtract", "*": "Multiply", "/": "Divide"}
+
+
+def build_model(left: int, op: str, right: int) -> dict:
+    return {
+        "blocks": [
+            {"id": "A", "type": "Constant", "value": left, "position": [40, 40]},
+            {"id": "B", "type": "Constant", "value": right, "position": [40, 140]},
+            {"id": "OP", "type": OPERATORS[op], "position": [200, 90]},
+            {"id": "Y", "type": "Outport", "position": [360, 90]},
+        ],
+        "lines": [["A", "OP:1"], ["B", "OP:2"], ["OP", "Y"]],
+    }
+
+
+if __name__ == "__main__":
+    request = json.load(sys.stdin)
+    json.dump(build_model(request["left"], request["operator"], request["right"]), sys.stdout)

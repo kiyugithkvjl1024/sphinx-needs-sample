@@ -33,8 +33,10 @@ if set(SCOPE) != {"tool_ver", "spec_rev", "env", "run"} or not all(SCOPE.values(
     raise ValueError("採用する実行条件が不完全です")
 
 IMPLEMENTATIONS = {
-    "DS_CSV": {"IMP_BATCH", "IMP_INI", "IMP_MATLAB"},
-    "DS_SAVE": {"IMP_PY"},
+    "DS_FORM": {"IMP_GUI", "IMP_BAT", "IMP_INI"},
+    "DS_PARSE": {"IMP_PARSE"},
+    "DS_MODEL": {"IMP_STUB"},
+    "DS_RUN": {"IMP_ENGINE"},
 }
 
 
@@ -115,7 +117,7 @@ def combination(values):
     return "(" + ", ".join(values) + ")"
 
 
-def check_spec(spec, feature, children, findings, portable, accepted):
+def check_spec(spec, feature, children, findings, accepted):
     sid = spec["id"]
     views = {n["id"]: n for n in children[sid] if n["type"] == "test_view"}
     items = [n for n in children[sid] if n["type"] == "test"]
@@ -135,13 +137,9 @@ def check_spec(spec, feature, children, findings, portable, accepted):
         required = EXPECTATIONS[sid]
         present = {key for key in EXPECTATION_FIELDS if (item.get(key) or "").strip()}
         issue = differences(set(required), present)
-        # バッチの設定変更と異常からの復帰は、各観測点に2回分の値を持つ。
-        runs = 2 if item["covers"] == ["TV_BATCH"] or item["previous_run"] == "必須列エラー" else 1
         for key in required:
-            if key in present:
-                values = item[key].split(" → ")
-                if len(values) != runs or any(not v.strip() or "→" in v for v in values):
-                    issue += f" {key} は{runs}回分必要"
+            if key in present and " → " in item[key]:
+                issue += f" {key} は1回分必要"
         if issue:
             findings["expectations"][iid] = f"{number} 期待値の不備 {issue.strip()}"
         covers = item["covers"]
@@ -161,7 +159,7 @@ def check_spec(spec, feature, children, findings, portable, accepted):
                 if item["stimulus"] != condition_text(item, axes):
                     findings["condition"][iid] = f"{number} 観点値と入力条件が不一致"
 
-        result = check_results(iid, LEVELS[spec["type"]], children[iid], findings, portable)
+        result = check_results(iid, LEVELS[spec["type"]], children[iid], findings)
         if result is not None:
             accepted[iid] = result
         if iid in findings["unknown"] or iid in findings["failed"]:
@@ -180,12 +178,12 @@ def check_spec(spec, feature, children, findings, portable, accepted):
             findings["items"][vid] = f"組み合わせ {gap}"
 
 
-def audit(needs, *, portable=False):
-    rows, findings, _ = audit_report(needs, portable=portable)
+def audit(needs):
+    rows, findings, _ = audit_report(needs)
     return rows, findings
 
 
-def audit_report(needs, *, portable=False):
+def audit_report(needs):
     """詳細表と同じ指摘に加え、対象の実行条件に一意に一致した記録を返す。"""
     accepted = {}
     rows = {n["id"]: n for n in needs if n.get("is_need", True)}
@@ -196,17 +194,26 @@ def audit_report(needs, *, portable=False):
     findings = defaultdict(dict)
     children = defaultdict(list)
     parent = {}
-    for nid, node in rows.items():
+    # 仕様の親を先に検証したうえで、設計の上流が一つの要求に収まるか確かめる。
+    for nid, node in sorted(rows.items(), key=lambda entry: entry[1]["type"] == "design"):
         kind = node["type"]
         if kind not in PARENTS:
             continue
         link, allowed = PARENTS[kind]
         ids = node[link]
-        if len(ids) != 1 or ids[0] not in rows or rows[ids[0]]["type"] not in allowed:
+        if (not ids or (kind != "design" and len(ids) != 1)
+                or len(set(ids)) != len(ids)
+                or any(pid not in rows or rows[pid]["type"] not in allowed for pid in ids)):
             findings["links"][nid] = f"{link} の親が不正 {ids}"
             continue
+        if kind == "design" and (any(pid not in parent for pid in ids)
+                                 or len({parent[pid] for pid in ids}) != 1):
+            findings["links"][nid] = f"{link} の仕様が同じ要求に属していない {ids}"
+            continue
+        # 要求への追跡は代表の親、下流の充足チェックは全親で集計する。
         parent[nid] = ids[0]
-        children[ids[0]].append(node)
+        for pid in ids:
+            children[pid].append(node)
 
     check_direct_coverage(rows, parent, findings)
 
@@ -242,7 +249,7 @@ def audit_report(needs, *, portable=False):
                 continue
             if plan[sid].kind != spec["type"]:
                 findings["links"][sid] = f"テスト仕様の種別が不正 {spec['type']}"
-            check_spec(spec, plan[sid], children, findings, portable, accepted)
+            check_spec(spec, plan[sid], children, findings, accepted)
 
     # どの枝の不備も、親をたどって該当する要求の未完一覧に反映する。
     for nid in sorted(set().union(*findings.values())):
@@ -252,18 +259,7 @@ def audit_report(needs, *, portable=False):
     return rows, findings, accepted
 
 
-def platform_skip(cid, env):
-    """監査を実行中のホストではなく、テストの記録環境で判定する。"""
-    if cid == "TC_BATCH":
-        return not env.startswith("Windows-")
-    if cid == "TC_MATLAB":
-        return "-no-matlab" in env
-    if cid in {"TC_INPUT_DENIED", "TC_OUTPUT_DENIED", "TC_OUTPUT_PARENT_DENIED"}:
-        return env.endswith("-no-posix-dac")
-    return False
-
-
-def check_results(cid, expected_type, results, findings, portable):
+def check_results(cid, expected_type, results, findings):
     matches = []
     for result in results:
         if result["type"] != expected_type:
@@ -277,9 +273,6 @@ def check_results(cid, expected_type, results, findings, portable):
         findings["unknown"][cid] = "対象の結果が重複"
     elif matches[0]["verdict"] != "passed":
         verdict = matches[0]["verdict"]
-        # Python 経路の監査でも結果の欠落・重複や実際の失敗は除外しない。
-        if portable and verdict == "skipped" and platform_skip(cid, SCOPE["env"]):
-            return matches[0]
         mode = "failed" if verdict in ("failed", "error") else "unknown"
         findings[mode][cid] = f"{matches[0]['id']} 実行結果 {verdict}"
     return matches[0] if len(matches) == 1 else None
@@ -311,12 +304,12 @@ def main():
     parser = argparse.ArgumentParser(description="本流・テスト仕様・テスト結果を監査します")
     parser.add_argument("needs_json", type=Path, help="今回のビルドが出力した needs.json")
     parser.add_argument("--portable", action="store_true",
-                        help="記録環境で実施できないバッチ・MATLAB・権限テストの明示的なスキップを除外")
+                        help="互換性のため受理します。未実施も監査対象です")
     args = parser.parse_args()
     try:
         data = json.loads(args.needs_json.read_text(encoding="utf-8"))
         needs = data["versions"][data["current_version"]]["needs"]
-        rows, findings = audit(needs.values(), portable=args.portable)
+        rows, findings = audit(needs.values())
     except (OSError, KeyError, ValueError) as error:
         print(f"監査エラー {error}")
         return 1
@@ -329,12 +322,6 @@ def main():
         print("\n".join(problems))
         return 1
     print("本流・テスト仕様・テスト結果の監査 OK")
-    if args.portable:
-        excluded = sorted(n["records"][0] for n in rows.values()
-                          if n["type"] in LEVELS.values() and n["verdict"] == "skipped"
-                          and all(n[key] == value for key, value in SCOPE.items()))
-        if excluded:
-            print("環境による未実施（合格には含めません）", ", ".join(excluded))
     return 0
 
 

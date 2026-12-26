@@ -111,11 +111,11 @@ def overview(app, doctree, docname):
             box += line("issue-evidence", jump("未完のテスト仕様", "sec-pending"))
 
     # この例を成り立たせるリンクが外れたときは、古い経路を案内しない。
-    item = rows.get("TC_RECOVER")
-    if (item and {"REQ_CSV_IMP", "SP_RECOVER"} <= set(item["verifies"])
-            and "TC_RECOVER" in accepted and "TC_RECOVER" not in findings["target"]
-            and "TC_RECOVER" not in findings["orphan"] and "SP_RECOVER" not in findings["spec_gap"]):
-        result = accepted["TC_RECOVER"]
-        box += line("trace-example", nodes.strong("", "追跡例　異常終了後の再実行"),
-                    link(rows["REQ_CSV_IMP"], "要求"), " → ", link(rows["SP_RECOVER"], "再実行の仕様"),
+    item = rows.get("TC_ADD")
+    if (item and {"REQ_MODEL", "SP_ADD"} <= set(item["verifies"])
+            and "TC_ADD" in accepted and "TC_ADD" not in findings["target"]
+            and "TC_ADD" not in findings["orphan"] and "SP_ADD" not in findings["spec_gap"]):
+        result = accepted["TC_ADD"]
+        box += line("trace-example", nodes.strong("", "追跡例　加算ブロックの生成"),
+                    link(rows["REQ_MODEL"], "要求"), " → ", link(rows["SP_ADD"], "加算の仕様"),
                     " → ", link(item, item["case_no"] + " の条件・期待値"), " → ", link(result, "実行結果"))

@@ -127,7 +127,7 @@
     word-break: keep-all;
     text-wrap: balance;
 }
-.rst-content table.review-items :is(.needs_exp_exit,.needs_exp_input,.needs_exp_rows,.needs_exp_count) {
+.rst-content table.review-items td.needs_input_note + td {
     border-left: 2px solid #92bcb9;
 }
 .rst-content table.review-items .needs_case_no a {

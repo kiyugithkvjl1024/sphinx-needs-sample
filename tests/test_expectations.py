@@ -1,130 +1,55 @@
-"""期待値と共通設定を、自動テストで実際に使う条件と照合する。"""
+"""項目原稿とテストコードの対応、観測値の取り違えを確認する。"""
 
-import codecs
-import configparser
-import csv
-import io
-import json
-from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from pathlib import Path
 
-import record_results
-import test_tool
+import test_tool as tool
+from tool.main import load_config, DEFAULT_CONFIG, DEFAULT_LOG, DEFAULT_OUTPUT
 
 
 class ExpectationTests(unittest.TestCase):
-    def test_common_settings_match_the_normal_fixture(self):
-        from docs.case_defaults import COLUMNS, DEFAULTS, NORMAL_SIGNAL
+    def test_default_paths(self):
+        self.assertEqual(load_config(DEFAULT_CONFIG), (DEFAULT_OUTPUT, DEFAULT_LOG))
 
-        fixture = test_tool.ExternalTests("test_TC_OUTPUT_CREATE")
-        self.addCleanup(fixture.doCleanups)
-        fixture.setUp()
-        fixture.write_csv(test_tool.signals(1))
+    def test_common_fixture_matches_driver(self):
+        from docs.case_defaults import DEFAULTS
+        self.assertEqual(DEFAULTS["formula"], "8+2")
+        self.assertEqual(tool.OPERATORS[DEFAULTS["operator_name"]], "+")
+        self.assertEqual(DEFAULTS["right_value"], "2")
+        self.assertEqual((DEFAULTS["prior"], DEFAULTS["history"]), ("なし", "なし"))
 
-        ini = configparser.ConfigParser()
-        ini.read(fixture.config, encoding="utf-8")
-        settings = ini["import"]
-        has_bom = fixture.source.read_bytes().startswith(codecs.BOM_UTF8)
-        with fixture.source.open(encoding="utf-8-sig", newline="") as stream:
-            reader = csv.DictReader(stream)
-            self.assertEqual(tuple(reader.fieldnames), COLUMNS)
-            rows = list(reader)
+    def test_cases_have_one_driver_and_exact_fields(self):
+        from docs.matrix import EXPECTATIONS, PLAN
 
-        self.assertFalse(fixture.output.parent.exists())
-        self.assertFalse(fixture.output.exists())
-        process = fixture.run_tool()
-        self.assertEqual(process.returncode, 0, process.stderr)
-        result = json.loads(fixture.output.read_text(encoding="utf-8"))
-        self.assertEqual(result["signals"], rows)
-        self.assertEqual(rows, [NORMAL_SIGNAL])
-        self.assertEqual(result["count"], 1)
+        rows = tool.read_cases(tool.ITEMS)
+        methods = [method.removeprefix("test_") for cls in (tool.UnitTests, tool.ExternalTests)
+                   for method in unittest.defaultTestLoader.getTestCaseNames(cls)]
+        self.assertCountEqual(methods, list(rows))
+        self.assertEqual({sid: tuple(feature.sections) for plan in PLAN.values()
+                          for sid, feature in plan.items()}, tool.DRIVERS)
+        for row in rows.values():
+            self.assertEqual({key for key in row if key.startswith("exp_")},
+                             set(EXPECTATIONS[row["checks"]]))
 
-        paths = [Path(settings[key]) for key in ("input", "output")]
-        observed = {
-            "path_mode": "相対" if all(not path.is_absolute() for path in paths) else "絶対",
-            "limit_value": settings["max_rows"],
-            "backend_mode": settings["backend"],
-            "csv_bom": "あり" if has_bom else "なし",
-            "csv_columns": f"{len(rows[0])}列",
-            "row_count": str(len(rows)),
-            "signal_count": str(result["count"]),
-            "payload": "単一要素",
-            "prior_output": "なし",
-            "output_dir": "新規作成可",
-        }
-        self.assertEqual(observed, {key: DEFAULTS[key] for key in observed})
+    def test_wrong_expectation_or_input_fails(self):
+        row = tool.read_cases(tool.ITEMS)["TC_BLOCK_ADD"]
+        for change in ({"exp_block": "Divide"}, {"operator_name": "減算"},
+                       {"exp_layout": "未知"}, {"exp_extra": "不要"}, {"input_note": "既存モデルあり"}):
+            with self.subTest(change=change), self.assertRaises(AssertionError):
+                tool.make_test({**row, **change}, tool.observe_unit)(self)
 
-    def test_item_ids_match_executable_tests(self):
-        items = test_tool.read_expectations(test_tool.ITEMS)
-        ids = [
-            name.removeprefix("test_")
-            for cls in (test_tool.UnitTests, test_tool.ExternalTests)
-            for name in unittest.defaultTestLoader.getTestCaseNames(cls)
-        ]
-        self.assertCountEqual(ids, items.keys())
+    def test_missing_observation_fails(self):
+        row = tool.read_cases(tool.ITEMS)["TC_ADD"]
+        with self.assertRaises(AssertionError):
+            tool.make_test(row, lambda test, data: {"exp_block": "Add"})(self)
 
-    def run_with_changed_item(self, item_id, replace, field, test_class):
-        with tempfile.TemporaryDirectory() as directory:
-            document = Path(directory) / "items.md"
-            source = test_tool.ITEMS.read_text(encoding="utf-8")
-            marker = f"\n:id: {item_id}\n"
-            start = source.index(marker)
-            end = source.index("\n```", start)
-            old = source[start:end]
-            new = replace(old)
-            self.assertNotEqual(old, new)
-            document.write_text(source[:start] + new + source[end:], encoding="utf-8")
-            with patch.object(test_tool, "ITEMS", document):
-                output = io.StringIO()
-                result = unittest.TextTestRunner(stream=output).run(test_class(f"test_{item_id}"))
-        self.assertEqual(result.testsRun, 1, output.getvalue())
-        self.assertEqual(len(result.failures), 1, output.getvalue())
-        self.assertIn(field, result.failures[0][1])
-
-    def test_mismatched_stdout_fails_cli_test(self):
-        self.run_with_changed_item(
-            "TC_ROWS_999",
-            lambda text: text.replace("count=999 backend=stub", "count=998 backend=stub"),
-            "exp_stdout",
-            test_tool.ExternalTests,
-        )
-
-    def test_missing_expectation_fails_unit_test(self):
-        self.run_with_changed_item(
-            "TC_STUB",
-            lambda text: text.replace("\n:exp_count: 1\n", "\n"),
-            "exp_count",
-            test_tool.UnitTests,
-        )
-
-    def test_missing_observation_fails_unit_test(self):
-        self.run_with_changed_item(
-            "TC_STUB",
-            lambda text: text + "\n:exp_other: 1",
-            "exp_other",
-            test_tool.UnitTests,
-        )
-
-    def test_omitting_observation_call_fails_instead_of_passing(self):
-        with patch.object(test_tool.UnitTests, "test_TC_STUB", lambda self: None):
-            output = io.StringIO()
-            result = unittest.TextTestRunner(stream=output).run(test_tool.UnitTests("test_TC_STUB"))
-        self.assertEqual(len(result.failures), 1, output.getvalue())
-        self.assertIn("観測結果の照合が行われていません", result.failures[0][1])
-
-    def test_reversed_exit_codes_fail_recovery_test(self):
-        self.run_with_changed_item(
-            "TC_RECOVER",
-            lambda text: text.replace(":exp_exit: 1 → 0", ":exp_exit: 0 → 1"),
-            "exp_exit",
-            test_tool.ExternalTests,
-        )
-
-    def test_error_before_observation_remains_an_error(self):
-        with patch.object(test_tool, "import_signals", side_effect=OSError):
-            test = test_tool.UnitTests("test_TC_STUB")
-            runner = unittest.TextTestRunner(stream=io.StringIO(), resultclass=record_results.Recorder)
-            result = runner.run(test)
-        self.assertEqual(result.outcomes[test], ("error", "OSError"))
+    def test_duplicate_cases_and_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "items.md"
+            sample = "```{test} 演算\n:id: TC_ADD\n:exp_block: Add\n```\n"
+            for text in (sample * 2, sample.replace("Add", "Add\n:exp_block: Divide"),
+                         sample.replace(":exp_block: Add\n", ""), sample[:-4]):
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    tool.read_cases(path)

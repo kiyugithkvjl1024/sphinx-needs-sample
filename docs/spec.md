@@ -1,104 +1,265 @@
-# 信号定義 CSV 取込の要求・仕様・設計・実装
+# モデル生成の要求・仕様・設計・実装
 
-## 要求・仕様・設計・実装
+1つの仕様 ID につき、個別に合否を判定できる振る舞いを1つ記載します。各仕様の「検証するテスト項目」から条件・期待値を確認できます。
 
-```{req} CSV の信号定義を上限付きで JSON に取り込む
-:id: REQ_CSV_IMP
+## 電卓画面で式と保存先を指定し、誤入力を修正できる
 
-利用者は、設定された行数上限内の信号定義を CSV から JSON に取り込めること。
-必須列の欠落や行数超過を識別でき、既存出力を維持したまま中断できること。
-中断後も、次回の正常入力を処理できること。
+```{req} 電卓画面で式と保存先を指定し、誤入力を修正できる
+:id: REQ_INPUT
+
+入力範囲は0〜9999の整数2個。先頭ゼロを含めた入力桁数は各4桁以内とする。
 ```
 
-```{spec} 取込コマンドと入出力の契約
-:id: SP_CSV
-:specifies: REQ_CSV_IMP
-
-Windows では `tool/run.bat` から起動する。Python のエントリポイントは
-`python tool/main.py [--config PATH]` とし、引数を省略したときは `main.py` と同じディレクトリにある `config.ini` を読み込む。
-
-`[import]` の既定値は `input=signals.csv`、`output=output/signals.json`、
-`max_rows=1000`、`backend=stub` とする。相対パスは INI ファイルを配置したディレクトリを基準とする。
-`max_rows` は 1 から 1,000 までの整数とする。0、負数、整数に変換できない文字列、INI ファイルの欠落は設定不正とする。
-
-入力は拡張子を問わず UTF-8（BOM 付きも可）の CSV として読む。`Name`、`DataType`、`Unit` を列名で特定し、列の並び順は問わず、ほかの名前の列は出力しない。
-必須3列のヘッダーだけなら0件の空配列を返す。列数がそろっていれば空セルは空文字のまま、同じ `Name` の行もまとめず入力順に残す。
-列名の重複やヘッダーとデータの列数の不一致は `CsvInvalidRow` とする。
-ヘッダーを除くデータ行数が `max_rows` 以下であれば、
-件数を `count` に、各信号の `Name`、`DataType`、`Unit` を持つ全件の配列を `signals` に格納する。
-1件の場合の出力例は `{"count": 1, "signals": [{"Name": "信号_1", "DataType": "double", "Unit": "V"}]}`
-とする。出力フォルダがなければ作成し、既存の JSON があれば全体を置き換える。
-
-成功時は終了コード 0 を返し、標準出力に件数と選択したバックエンドを `count=N backend=stub` または `count=N backend=matlab` の形式で出力する。標準エラー出力は空とする。
-設定不正、必須列欠落、上限超過の際は、それぞれ `ConfigError`、`CsvMissingColumn`、
-`CsvRowLimitExceeded` を標準エラー出力に出力する。
-入力ファイルがない場合は `ENOENT`、入力の読み取り、出力先への書き込み、出力フォルダの作成を拒否された場合は `EACCES` に対応する OS エラーを標準エラー出力に出す。
-これらの異常時は終了コード 1 を返し、標準出力は空とする。既存の JSON はバイト単位で保持し、なければ作成しない。
-
-`backend=stub` では Python スタブを使用し、`backend=matlab` では `matlab -batch` で同梱の MATLAB スタブを起動する。
-出力先は JSON とし、Simulink データディクショナリ（`.sldd`）への書き込みは対象外とする。
+```{spec} 数字キーを押すと、押した数字が式の末尾に加わる
+:id: SP_DIGIT
+:specifies: REQ_INPUT
 ```
 
-```{spec} 異常終了後に再実行し、正常入力で出力を全置換する
-:id: SP_RECOVER
-:specifies: REQ_CSV_IMP
-
-必須列を欠く入力で異常終了した後も、同じ出力先に対して正常入力で取込を再実行できる。
-異常終了時は既存出力を保持し、次の正常終了時は新しい入力だけで出力を全置換する。
-既存5件に対して正常な3行を再入力すると、出力の `count` は3となり、`signals` には新しい3件だけが含まれる。
+```{spec} 四則演算キーは式に対応する半角記号（+、-、*、/）を追加する
+:id: SP_OPERATOR
+:specifies: REQ_INPUT
 ```
 
-```{design} 起動経路と INI を基準にした設定解決
-:id: DS_CSV
-:designs: SP_CSV
-:design_test: required
-:test_reason: 起動元と INI 相対パスの組み合わせ、設定値の型は設定読込の単体テストに絞って確認する。
-
-バッチから Python 本体を引数付きで起動し、子プロセスの終了コードを伝える。
-`load_config` は INI の配置先を基準に入出力パスを解決し、上限を整数に変換して範囲を検査する。
-バックエンドは設定に従って選び、`{"signals": [...]}` の要求 JSON と
-`count`、`signals` を含む応答 JSON を用いてデータを受け渡す。
+```{spec} 1字削除で式の末尾だけを取り除く
+:id: SP_BACK
+:specifies: REQ_INPUT
 ```
 
-```{design} 検証後に出力ファイルを一度に置き換える
-:id: DS_SAVE
-:designs: SP_RECOVER
+```{spec} クリアで式全体を空にする
+:id: SP_CLEAR
+:specifies: REQ_INPUT
+```
+
+```{spec} 参照で確定したファイルのパスが出力先欄に入る
+:id: SP_PICK
+:specifies: REQ_INPUT
+```
+
+```{spec} 参照をキャンセルすると元のパスを維持する
+:id: SP_CANCEL
+:specifies: REQ_INPUT
+```
+
+```{design} 入力欄と保存ダイアログ
+:id: DS_FORM
+:designs: SP_DIGIT, SP_OPERATOR, SP_BACK, SP_CLEAR, SP_PICK, SP_CANCEL
 :design_test: optional
-:test_reason: 出力の保持と正常な再実行による復帰は、外部テストでファイルを直接観測して確認できる。
+:test_reason: キー操作の結果を画面で確認できる。
 
-`read_signals` で必須列と行数を検査し、バックエンド応答の件数と内容を確認する。
-検証を終えたら、出力先と同じディレクトリに一時ファイルを書き出して閉じた後、既存出力を置き換える。
-入力や応答の検証で失敗した場合は置換に進まない。
+式と保存先を別の文字列として保持し、参照ダイアログが空文字列を返したときは保存先を更新しない。
 ```
 
-```{impl} Windows 起動バッチ
-:id: IMP_BATCH
-:implements: DS_CSV
+```{impl} 電卓画面と生成操作
+:id: IMP_GUI
+:implements: DS_FORM
 
-{download}`tool/run.bat <../tool/run.bat>` から Python 本体を呼び出し、終了コードを呼び出し元に伝える。
+{download}`tool/main.py <../tool/main.py>`　画面の構築、入力・参照、生成中の操作制御、プレビュー。
 ```
 
-```{impl} Python のエントリポイント・CSV 検証・出力更新
-:id: IMP_PY
-:implements: DS_SAVE
+```{impl} Windows 起動ランチャー
+:id: IMP_BAT
+:implements: DS_FORM
 
-{download}`tool/main.py <../tool/main.py>` に CLI、設定読込、列と行数の検証、バックエンド選択、出力処理を実装する。
+{download}`tool/run.bat <../tool/run.bat>`　スクリプトの配置先を基準に GUI を起動する。
 ```
 
-```{impl} 既定の取込設定
+```{impl} 既定の出力先とログ
 :id: IMP_INI
-:implements: DS_CSV
+:implements: DS_FORM
 
-{download}`tool/config.ini <../tool/config.ini>` に入出力パス、行数上限、バックエンドを定義する。
-既定の入力には、{download}`tool/signals.csv <../tool/signals.csv>` の信号定義を使う。
-取込時のパス解決と設定値の検証は Python の `load_config` が行う。
+{download}`tool/config.ini <../tool/config.ini>`　相対パスは INI のあるフォルダを基準に解決する。
 ```
 
-```{impl} Python と MATLAB のバックエンドスタブ
-:id: IMP_MATLAB
-:implements: DS_CSV
+```{spec} 2つの整数と演算子1個の形でない式は起動前に InvalidExpression で拒否する
+:id: SP_SYNTAX
+:specifies: REQ_INPUT
+```
 
-{download}`tool/matlab_stub.py <../tool/matlab_stub.py>` の `import_signals(request_path, response_path)` と
-{download}`tool/importSignals.m <../tool/importSignals.m>` の `importSignals(requestPath, responsePath)`
-が要求 JSON と応答 JSON の契約を共有する。
+```{spec} 片方でも5桁以上なら起動前に InvalidExpression で拒否する
+:id: SP_LIMIT
+:specifies: REQ_INPUT
+```
+
+```{spec} 除数が0なら起動前に DivisionByZero で拒否する
+:id: SP_ZERO
+:specifies: REQ_INPUT
+```
+
+```{design} 式の分解と検証
+:id: DS_PARSE
+:designs: SP_SYNTAX, SP_LIMIT, SP_ZERO
+:design_test: required
+:test_reason: 両辺の桁・記号・先頭ゼロを画面で総当たりせず、解析関数で境界を切り分ける。
+
+式全体を ASCII 数字1〜4桁、演算子1個、ASCII 数字1〜4桁の順で照合する。両辺を十進整数に変換してから除数を検査する。
+```
+
+```{impl} 入力式の解析
+:id: IMP_PARSE
+:implements: DS_PARSE
+
+{download}`tool/engine.py <../tool/engine.py>`　parse_expression が左右の値と演算子を返す。
+```
+
+## 入力した四則演算をブロック図として保存・確認できる
+
+```{req} 入力した四則演算をブロック図として保存・確認できる
+:id: REQ_MODEL
+
+出力は MATLAB なしで検査できる JSON 形式の模擬モデルとする。
+```
+
+```{spec} 加算なら OP に Add を置く
+:id: SP_ADD
+:specifies: REQ_MODEL
+```
+
+```{spec} 減算なら OP に Subtract を置く
+:id: SP_SUB
+:specifies: REQ_MODEL
+```
+
+```{spec} 乗算なら OP に Multiply を置く
+:id: SP_MUL
+:specifies: REQ_MODEL
+```
+
+```{spec} 除算なら OP に Divide を置く
+:id: SP_DIV
+:specifies: REQ_MODEL
+```
+
+```{spec} 左右の入力値をそれぞれ定数ブロック A、B に設定する
+:id: SP_CONSTANT
+:specifies: REQ_MODEL
+```
+
+```{spec} A を OP の端子1、B を端子2、OP の出力を Outport の Y に接続する
+:id: SP_WIRE
+:specifies: REQ_MODEL
+```
+
+```{spec} A、B、OP、Y の位置を順に (40,40)、(40,140)、(200,90)、(360,90) とする
+:id: SP_LAYOUT
+:specifies: REQ_MODEL
+```
+
+```{spec} 保存成功後、生成した演算ブロックを画面に表示する
+:id: SP_PREVIEW
+:specifies: REQ_MODEL
+```
+
+```{design} 定数2個と演算・出力ブロックの配置
+:id: DS_MODEL
+:designs: SP_ADD, SP_SUB, SP_MUL, SP_DIV, SP_CONSTANT, SP_WIRE, SP_LAYOUT, SP_PREVIEW
+:design_test: required
+:test_reason: 画面上で重なる可能性がある端子順と座標は、モデル構築関数の戻り値で正確に判定する。
+
+整数2個と演算子を受け取り、ブロックの配列 blocks と有向接続の配列 lines を持つ JSON を返す。式を数値に畳み込まず、減算や除算でも左辺から第1端子に接続する。
+```
+
+```{impl} MATLAB スタブ
+:id: IMP_STUB
+:implements: DS_MODEL
+
+{download}`tool/matlab_stub.py <../tool/matlab_stub.py>`　build_model がブロックと接続を構築し、標準出力に JSON を返す。
+```
+
+## 生成を指示し、処理の終了と保存の成否を後から確認できる
+
+```{req} 生成を指示し、処理の終了と保存の成否を後から確認できる
+:id: REQ_RUN
+
+出力先とログは別ファイルとし、ログ用フォルダは書き込み可能とする。標準の応答期限は10秒。
+```
+
+```{spec} 有効な式とパスで生成を押すと MATLAB スタブを別プロセスで1回起動する
+:id: SP_START
+:specifies: REQ_RUN
+```
+
+```{spec} 処理中は生成ボタンを無効にして重複起動を防ぐ
+:id: SP_BUSY
+:specifies: REQ_RUN
+```
+
+```{spec} 正常応答後は起動したプロセスの終了を確認してから保存する
+:id: SP_CLOSE
+:specifies: REQ_RUN
+```
+
+```{spec} 指定した絶対パスにモデルを UTF-8 の JSON として保存する
+:id: SP_SAVE
+:specifies: REQ_RUN
+```
+
+```{spec} 保存に成功したら既存モデルを新しいモデルで全置換する
+:id: SP_REPLACE
+:specifies: REQ_RUN
+```
+
+```{spec} 保存成功後、画面に「生成完了」を表示する
+:id: SP_COMPLETE
+:specifies: REQ_RUN
+```
+
+```{spec} 相対パスを指定すると起動前に InvalidPath で拒否する
+:id: SP_ABSOLUTE
+:specifies: REQ_RUN
+```
+
+```{spec} 拡張子が .json 以外なら起動前に InvalidPath で拒否する（大文字小文字は区別しない）
+:id: SP_SUFFIX
+:specifies: REQ_RUN
+```
+
+```{spec} 親フォルダがない場合は起動前に InvalidPath で拒否する
+:id: SP_FOLDER
+:specifies: REQ_RUN
+```
+
+```{spec} スタブの出力がモデルの契約と異なる場合は StubError を表示する
+:id: SP_RESPONSE
+:specifies: REQ_RUN
+```
+
+```{spec} 応答期限を超えたスタブを強制終了して回収する
+:id: SP_TIMEOUT
+:specifies: REQ_RUN
+```
+
+```{spec} スタブの異常時は既存モデルのバイト列を保持する
+:id: SP_PRESERVE
+:specifies: REQ_RUN
+```
+
+```{spec} 成功時のログに start、generated、close、saved の順で記録する
+:id: SP_LOG
+:specifies: REQ_RUN
+```
+
+```{spec} 再生成時は前回までのログを残して末尾に追加する
+:id: SP_APPEND
+:specifies: REQ_RUN
+```
+
+```{spec} 失敗時はログの末尾に error と理由コードを記録する
+:id: SP_ERROR_LOG
+:specifies: REQ_RUN
+```
+
+```{design} 生成ジョブの実行、終了待ちと保存
+:id: DS_RUN
+:designs: SP_START, SP_BUSY, SP_CLOSE, SP_SAVE, SP_REPLACE, SP_COMPLETE, SP_ABSOLUTE, SP_SUFFIX, SP_FOLDER, SP_RESPONSE, SP_TIMEOUT, SP_PRESERVE, SP_LOG, SP_APPEND, SP_ERROR_LOG
+:design_test: optional
+:test_reason: 外部から画面、生成物、子プロセスとログを照合できる。
+
+GUI のバックグラウンド処理がスタブに要求を送り、応答契約を照合する。子プロセスを回収した後、出力先と同じフォルダの一時ファイルを置換する。起動、応答確認、終了確認、保存結果を1行ずつ記録する。
+```
+
+```{impl} 生成と保存の制御
+:id: IMP_ENGINE
+:implements: DS_RUN
+
+{download}`tool/engine.py <../tool/engine.py>`　generate がプロセスの起動・終了、ファイル保存、ログ出力を担当する。
 ```

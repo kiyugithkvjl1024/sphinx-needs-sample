@@ -115,7 +115,7 @@
     background: #215f86;
     color: white;
 }
-.rst-content table.review-items { min-width: 880px; }
+.rst-content .wy-table-responsive table.review-items { width: 100%; table-layout: fixed; }
 .rst-content table.review-items thead tr:first-child th:last-child {
     background: #136460;
 }
@@ -124,10 +124,10 @@
 }
 .rst-content table.review-items td[class*="needs_exp_"] {
     background-color: #f2f9f8;
-    word-break: keep-all;
+    word-break: normal;
     text-wrap: balance;
 }
-.rst-content table.review-items td.needs_input_note + td {
+.rst-content table.review-items td:not([class*="needs_exp_"]) + td[class*="needs_exp_"] {
     border-left: 2px solid #92bcb9;
 }
 .rst-content table.review-items .needs_case_no a {
@@ -175,12 +175,6 @@
 @media screen and (max-width: 768px) {
     .wy-nav-content-wrap .wy-nav-content { padding: 16px; }
     .rst-content p:has(+ .review-matrix) strong { display: block; }
-    .rst-content p:has(+ .review-items)::after {
-        content: "横にスクロールして期待値を確認 →";
-        color: #465f72;
-        font-size: 0.8rem;
-        display: block;
-    }
     .rst-content table.review-matrix { --axis-width: 72px; --value-width: 96px; }
     /* 固定2列と左右の余白を除き、右端まで送ったときに補足の全文が読める幅にする。 */
     .rst-content table.review-matrix .row-note {
@@ -189,7 +183,7 @@
         min-width: var(--note-width);
         max-width: var(--note-width);
     }
-    .rst-content table.review-matrix .case-link { min-width: 80px; }
+    .rst-content table.review-matrix .case-link { min-width: 64px; }
     .rst-content p:has(+ .review-matrix) strong::after {
         content: "横にスクロールして補足を確認 →";
         padding-left: 12px;
@@ -247,68 +241,57 @@
 }
 .coverage-metric span:first-of-type { font-variant-numeric: tabular-nums; font-weight: bold; }
 .coverage-metric span:last-of-type { color: #465f72; font-size: 14px; }
-.overview-checks strong { margin-right: auto; }
-.review-issue { display: grid; gap: 4px 16px; grid-template-columns: 1fr 1fr; }
-.issue-title a { font-weight: bold; }
-.rst-content .coverage-overview > .issue-evidence { margin-top: 8px; }
-.rst-content .coverage-overview .trace-example {
-    background: #edf4f8;
-    padding: 12px 16px;
-    margin-top: 16px;
-    line-height: 1.8;
+
+.trace-issue { color: #942f10; font-weight: bold; }
+.trace-shortcut { font-size: 13px; }
+.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings),
+.rst-content #common-settings table.docutils {
+    width: 100%;
+    table-layout: fixed;
 }
-.trace-example strong { display: block; color: #1c4561; }
-.trace-example a { display: inline-block; }
-#sec-audit h4 { margin: 16px 0 8px; line-height: 1.5; }
-#sec-audit .needs_filter_warning { color: #465f72; }
-@media screen and (max-width: 1100px) {
-    .review-issue { grid-template-columns: 1fr; }
+.rst-content #common-settings table.docutils :is(th,td),
+.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) :is(th,td) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 8px 12px;
+    vertical-align: top;
 }
+.rst-content #common-settings table.docutils th:first-child { width: 23%; }
+.rst-content #common-settings table.docutils th,
+.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) th {
+    background: #215f86;
+    color: white;
+}
+.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) td p {
+    margin: 0;
+    line-height: 1.5;
+}
+.rst-content .case-notes {
+    font-size: 14px;
+    color: #334c60;
+    margin: -8px 0 16px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+.rst-content table.review-items thead tr:first-child th:first-child { width: 76px; }
+.rst-content table.review-items td p { overflow-wrap: anywhere; }
+.rst-content table.review-matrix.tv-keys { --axis-width: 106px; --value-width: 112px; }
+.rst-content .wy-table-responsive table.review-matrix.tv-keys :is(th,td) { padding: 4px; }
+.rst-content table.tv-keys th.case-link { min-width: 40px; }
+.rst-content table.tv-keys th.case-link a { white-space: normal; font-size: 13px; }
+.rst-content table.tv-keys .row-note { min-width: 160px; width: 18%; }
 @media screen and (max-width: 768px) {
-    .coverage-metric, .overview-checks, .review-issue { padding: 8px 0; }
-    .coverage-metric { grid-template-columns: 1.3fr auto 1fr auto; }
-    .rst-content .coverage-overview :is(.coverage-metric,.overview-checks,.issue-evidence) { font-size: 14px; }
-    .coverage-metric span:last-of-type { text-align: center; font-size: 13px; }
+    .coverage-metric, .overview-checks { padding: 8px 0; }
+    .coverage-metric { grid-template-columns: 1.3fr auto 1fr; }
+    .rst-content .coverage-overview .coverage-metric { font-size: 14px; }
+    .coverage-metric span:last-of-type { text-align: right; font-size: 13px; }
     .coverage-verdict { padding: 8px 12px; gap: 4px 12px; }
     .rst-content .verdict-title { gap: 8px; font-size: 16px; }
     .verdict-title strong { font-size: 18px; }
-}
-.document:has(#sec-summary) .wy-table-responsive table.docutils :is(th,td) {
-    white-space: normal;
-    vertical-align: middle;
-    padding: 8px 12px;
-}
-.document:has(#sec-summary) .wy-table-responsive table.docutils th {
-    background-color: #e5eff6;
-    color: #1c4561;
-}
-.document:has(#sec-summary) .wy-table-responsive table.docutils :is(th,td) p {
-    line-height: 1.5;
-}
-/* DataTables の操作欄の下から次の行を使い、左右のフロートによる表の縮小を防ぐ。 */
-.document:has(#sec-summary) .dataTables_wrapper {
-    margin-bottom: 24px;
-}
-.document:has(#sec-summary) .dataTables_wrapper > .wy-table-responsive {
-    clear: both;
-    padding-top: 8px;
-    margin-bottom: 0;
-}
-.document:has(#sec-summary) .wy-table-responsive table.NEEDS_DATATABLES {
-    width: calc(100% - 1px);
-}
-.document:has(#sec-summary) .wy-table-responsive table.NEEDS_DATATABLES th.head {
-    padding-right: 24px;
-    white-space: nowrap;
-}
-.document:has(#sec-summary) table.NEEDS_DATATABLES :is(td.needs_title,td.needs_test_reason) {
-    min-width: 224px;
-}
-.document:has(#sec-summary) table.NEEDS_DATATABLES :is(td a,td.needs_case_no) {
-    white-space: nowrap;
-}
-@media screen and (max-width: 768px) {
-    .document:has(#sec-summary) .wy-table-responsive table.NEEDS_DATATABLES td {
-        padding-inline: 8px;
-    }
+    .rst-content table.review-items thead tr:first-child th:first-child { width: 54px; }
+    .rst-content table.review-matrix.tv-keys { --axis-width: 72px; --value-width: 96px; }
+    .rst-content .wy-table-responsive table.review-items :is(th,td) { padding: 8px 4px; }
+    .rst-content .wy-table-responsive table.review-items :is(th,td) p { font-size: 13px; }
+    .rst-content .wy-table-responsive table.trace-matrix { min-width: 700px; }
+    .rst-content #common-settings table.docutils :is(th,td) { padding: 8px; }
 }

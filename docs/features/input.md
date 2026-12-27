@@ -5,7 +5,7 @@
 :layout: focus
 :targets: REQ_INPUT
 
-電卓画面を対象に、次の観点ごとにテスト項目を定めます。
+電卓画面で式と出力先を指定する操作の外部テスト仕様である。
 ```
 
 ## 式の編集
@@ -17,7 +17,7 @@
 :viewpoint: state
 :technique: state_transition
 
-空の画面からキーを順に押します。編集だけではスタブを起動しません。
+数字と演算子の入力、削除、クリアの各操作後に、表示された式を確認する。
 ```
 
 **観点表**　{{ TV_KEYS }}
@@ -27,17 +27,6 @@
 :style: table
 :filter-func: matrix.select(TS_INPUT,TV_KEYS)
 :sort: case_no
-:columns: case_no as "No.";keys as "キー操作"
-```
-
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(TS_INPUT,TV_KEYS)
-:sort: case_no
-:columns: case_no as "No.";keys as "キー操作";input_note as "補足";exp_display as "式表示";exp_path as "出力先";exp_message as "生成操作の応答";exp_starts as "起動数"
 ```
 
 ## ファイル選択の確定と中止
@@ -49,7 +38,7 @@
 :viewpoint: state
 :technique: state_transition
 
-8+2 を入力して参照を押し、OS ダイアログから別名または空文字が返る状況を再現します。
+保存先の参照で別の名前を決定した場合とキャンセルした場合について、出力先欄の値を確認する。
 ```
 
 **観点表**　{{ TV_PICK }}
@@ -59,17 +48,6 @@
 :style: table
 :filter-func: matrix.select(TS_INPUT,TV_PICK)
 :sort: case_no
-:columns: case_no as "No.";selection as "参照結果"
-```
-
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(TS_INPUT,TV_PICK)
-:sort: case_no
-:columns: case_no as "No.";selection as "参照結果";input_note as "補足";exp_display as "式表示";exp_path as "出力先";exp_message as "生成操作の応答";exp_starts as "起動数"
 ```
 
 ## 入力不備の通知
@@ -81,7 +59,7 @@
 :viewpoint: fault_response
 :technique: error_guessing
 
-不正な式で生成を押し、入力の保持、エラーの種類と起動数を確認します。
+不正な式で生成を指示したとき、入力の保持と、拒否理由に対応する通知を確認する。
 ```
 
 **観点表**　{{ TV_REJECT }}
@@ -91,17 +69,6 @@
 :style: table
 :filter-func: matrix.select(TS_INPUT,TV_REJECT)
 :sort: case_no
-:columns: case_no as "No.";formula as "入力式"
 ```
 
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(TS_INPUT,TV_REJECT)
-:sort: case_no
-:columns: case_no as "No.";formula as "入力式";input_note as "補足";exp_display as "式表示";exp_path as "出力先";exp_message as "生成操作の応答";exp_starts as "起動数"
-```
-
-項目 No. から詳細へ進めます。実行した環境と判定は {doc}`../results` に記載します。
+項目 No. から詳細を開ける。実行環境と判定は {doc}`../results` に記載する。

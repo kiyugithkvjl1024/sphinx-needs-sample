@@ -77,7 +77,7 @@ class FeatureTablesTest(unittest.TestCase):
         self.patch_review_table(
             "review-matrix",
             lambda table: table.replace(
-                "右辺1は除算の最小の正の除数として確認します。他の演算では右辺2でブロックの種類を判別できます。",
+                "除算以外は右辺2で種類を判別できる。",
                 "誤った省略理由。",
                 1,
             ),
@@ -164,17 +164,17 @@ class FeatureTablesTest(unittest.TestCase):
 
     def test_group_header_span_mismatch(self):
         def change_colspan(table):
-            return re.sub(r'(<th\b[^>]*\bcolspan=")3(")', r"\g<1>2\g<2>", table, count=1)
+            return re.sub(r'(<th\b[^>]*\bcolspan=")2(")', r"\g<1>5\g<2>", table, count=1)
 
         self.patch_review_table("review-items", change_colspan)
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("TS_MODEL TV_MODEL 項目表 見出しが不一致", result.stderr)
-        self.assertIn("('入力・条件', '1', '2')", result.stderr)
+        self.assertIn("('入力・条件', '1', '5')", result.stderr)
 
     def test_expectations_header_span_mismatch(self):
         def change_colspan(table):
-            return re.sub(r'(<th\b[^>]*\bcolspan=")5("[^>]*>\s*<p>期待値</p>)',
+            return re.sub(r'(<th\b[^>]*\bcolspan=")3("[^>]*>\s*<p>期待値</p>)',
                           r"\g<1>1\g<2>", table, count=1)
 
         self.patch_review_table("review-items", change_colspan)
@@ -208,3 +208,33 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("TS_MODEL TV_MODEL 観点表 表の配置が不一致", result.stderr)
         self.assertIn("TS_MODEL TV_MODEL 項目表 表の配置が不一致", result.stderr)
+
+    def test_edit_coverage_and_compact_columns(self):
+        sys.path.insert(0, str(ROOT / "docs"))
+        self.addCleanup(sys.path.remove, str(ROOT / "docs"))
+        from check_tables import NeedTables
+        parser = NeedTables()
+        parser.feed((self.output / "features/input.html").read_text(encoding="utf-8"))
+        stars, cases = parser.tables[:2]
+        self.assertEqual([name for name, *_ in cases.headings[1]], ["操作列", "式表示"])
+        self.assertIn("起動数　0", cases.note)
+        numbers = [name for name, *_ in stars.headings[0][2:-1]]
+        covered = {}
+        for row in stars.rows:
+            if len(row) == len(numbers) + 3:
+                axis = row[0]
+            value, *marks = row[-len(numbers)-2:-1]
+            covered[axis, value] = {n for n, mark in zip(numbers, marks) if mark == "○"}
+        for key, number in zip("+-*÷", ("02", "12", "13", "14"), strict=True):
+            self.assertEqual(covered["演算キー", key], {"E1-" + number})
+        self.assertEqual(covered["数字入力", "同じ数字を連続"], {"E1-11"})
+        self.assertEqual(covered["削除前の表示", "空"], {"E1-15"})
+        self.assertEqual(covered["削除回数", "2回"], {"E1-17"})
+        self.assertEqual(covered["クリア前の表示", "1文字"], {"E1-19"})
+        self.assertEqual(covered["クリア回数", "2回"], {"E1-20"})
+
+    def test_missing_common_observation(self):
+        self.patch_page(lambda html: html.replace("規定の3本", "配線不明", 1))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("項目表直下の補足が不一致", result.stderr)

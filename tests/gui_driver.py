@@ -15,12 +15,7 @@ from tool import engine, main
 
 
 OPERATORS = {"加算": "+", "減算": "-", "乗算": "*", "除算": "/"}
-KEYSTROKES = {
-    "1234567890": tuple("1234567890"),
-    "8+2-3*4/1": tuple("8+2-3*4/1"),
-    "8+2 後に削除": ("8", "+", "2", "BS"),
-    "8+2 後にクリア": ("8", "+", "2", "C"),
-}
+EDIT_KEYS = {"⌫": "BS"}
 ORIGINAL_MODEL = b'{"original": true}\r\n'
 ORIGINAL_LOG = b'{"event":"previous"}\n'
 PATH_KINDS = {
@@ -86,7 +81,7 @@ def observe_input(test, app, item, initial, alternate, processes):
     test.assertEqual(Path(app.output.get()), initial)
     test.assertEqual(len(processes), 0)
     if view == "TV_KEYS":
-        press(app, KEYSTROKES[item["keys"]])
+        press(app, (EDIT_KEYS.get(key, key) for key in item["keys"]))
     elif view == "TV_PICK":
         press(app, "8+2")
         selection = str(alternate) if item["selection"] == "別名を選択" else ""

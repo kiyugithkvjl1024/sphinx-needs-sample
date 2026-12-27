@@ -1,6 +1,6 @@
-"""監査で採用した項目と結果から、レビューの入口と根拠へのリンクを作る。"""
+"""監査結果から網羅性、仕様別の追跡表、指摘を生成する。"""
 
-from collections import Counter
+from collections import Counter, defaultdict
 
 from docutils import nodes
 from sphinx.util.nodes import make_refnode
@@ -9,21 +9,22 @@ from sphinx_needs.data import SphinxNeedsData
 from audit_cases import audit_report, coverage_counts
 
 
-# 網羅の判定と実行の判定は独立。異常時は該当する抽出表へ直接案内する。
 COVERAGE = {
-    "spec_gap": ("仕様", "外部テスト", "sec-spec-list", "sec-spec-gap"),
-    "req_gap": ("要求", "外部テスト", "sec-req-list", "sec-req-gap"),
-    "design_gap": ("テストが必要な設計", "単体・外部テスト", "sec-design-list", "sec-design-gap"),
+    "spec_gap": ("仕様", "外部テスト"),
+    "req_gap": ("要求", "外部テスト"),
+    "design_gap": ("テストが必要な設計", "単体・外部テスト"),
 }
 CHECKS = {
-    "chain": "本流の接続", "links": "親・種別", "target": "検証対象", "decision": "設計の要否",
+    "chain": "本流", "links": "親リンク・種別", "target": "検証対象", "decision": "設計の要否",
     "untested": "テスト仕様なし", "levels": "適用表", "views": "必須観点",
     "empty": "項目なし", "orphan": "観点への所属", "items": "組み合わせ",
     "omissions": "省略理由", "values": "観点値", "condition": "入力条件",
-    "expectations": "期待値", "number": "項目番号",
+    "expectations": "期待値", "number": "項目番号", "failed": "実行結果",
+    "unknown": "実行結果", "pending": "テスト仕様の実行状況",
 }
 VERDICTS = {
-    "failed": "不合格", "error": "実行エラー", "skipped": "未実施", "unknown": "判定不能",
+    "passed": "合格", "failed": "不合格", "error": "実行エラー",
+    "skipped": "未実施", "unknown": "判定不能",
 }
 
 
@@ -33,13 +34,125 @@ def jump(label, anchor):
 
 def line(style, *parts):
     return nodes.paragraph("", "", *(nodes.Text(p) if isinstance(p, str) else p for p in parts),
-                           classes=[style])
+                           classes=[style] if style else [])
+
+
+def entry(*paragraphs):
+    return nodes.entry("", *paragraphs)
+
+
+def table(style, headings, widths, body):
+    group = nodes.tgroup(cols=len(headings))
+    for width in widths:
+        group += nodes.colspec(colwidth=width)
+    group += nodes.thead("", nodes.row("", *(entry(line(None, h)) for h in headings)))
+    group += nodes.tbody("", *body)
+    return nodes.table("", group, classes=[style])
+
+
+def result_link(item, accepted, link):
+    result = accepted.get(item["id"])
+    if result is None:
+        return nodes.inline("", "判定不能", classes=["trace-issue"])
+    verdict = result["verdict"]
+    evidence = link(result, VERDICTS.get(verdict, verdict))
+    if verdict != "passed":
+        evidence["classes"].append("trace-issue")
+    return evidence
+
+
+def external_items(rows, findings):
+    """監査と同じく、同じ外部テスト仕様内の観点に所属する直接リンクだけを表示する。"""
+    verified = defaultdict(list)
+    for item in sorted(rows.values(), key=lambda node: (node.get("case_no", ""), node["id"])):
+        if item["type"] != "test" or any(item["id"] in findings[k] for k in ("links", "target")):
+            continue
+        if len(item["checks"]) != 1 or len(item["covers"]) != 1:
+            continue
+        sid, = item["checks"]
+        view = rows.get(item["covers"][0])
+        if (rows[sid]["type"] != "external_spec" or not view or view["type"] != "test_view"
+                or view["in_spec"] != [sid]):
+            continue
+        for target in item["verifies"]:
+            verified[target].append(item)
+    return verified
+
+
+def trace_matrix(rows, findings, accepted, link):
+    body = []
+    verified = external_items(rows, findings)
+    for spec in (n for n in rows.values() if n["type"] == "spec"):
+        spid = spec["id"]
+        chain = entry()
+        for did in spec["designs_back"]:
+            if did not in findings["links"]:
+                design = rows[did]
+                chain += line(None, link(design, did))
+                impl = [link(rows[iid], iid) for iid in design["implements_back"]
+                        if iid not in findings["links"]]
+                for implementation in impl:
+                    chain += line(None, "→ ", implementation)
+                if did in findings["chain"]:
+                    chain += line("trace-issue", "実装に差分あり")
+                if did in findings["design_gap"]:
+                    chain += line("trace-issue", "設計の直接検証なし")
+        if not chain.children:
+            chain += line("trace-issue", "対応設計なし")
+
+        requirement = entry()
+        if spid in findings["links"]:
+            requirement += line("trace-issue", "要求リンク不備")
+        else:
+            rid, = spec["specifies"]
+            req = rows[rid]
+            requirement += line(None, link(req, rid))
+            if rid in findings["req_gap"]:
+                requirement += line("trace-issue", "要求の直接検証なし")
+            for sid in req["targets_back"]:
+                if rows[sid]["type"] == "unit_spec" and sid not in findings["links"]:
+                    requirement += line("trace-shortcut", link(rows[sid], "単体 " + sid))
+
+        evidence = entry()
+        for item in verified[spid]:
+            evidence += line(None, link(item, item["case_no"] or item["id"]),
+                             " → ", result_link(item, accepted, link))
+        if not evidence.children:
+            evidence += line("trace-issue", "直接リンクなし")
+        body.append(nodes.row("", requirement,
+                              entry(line(None, link(spec, spid)), line(None, spec["title"])),
+                              chain, evidence, ids=["trace-" + spid]))
+    return table("trace-matrix", ["要求", "仕様", "設計 → 実装", "外部項目 → 判定"],
+                 [19, 36, 22, 23], body)
+
+
+def audit_findings(rows, findings, accepted, link):
+    body = []
+    labels = {key: label for key, (label, _) in COVERAGE.items()} | CHECKS
+    for category, label in labels.items():
+        for nid, detail in sorted(findings[category].items()):
+            need = rows[nid]
+            number = need.get("case_no")
+            evidence = [link(need, f"{number} ({nid})" if number else nid)]
+            if nid in accepted and category in ("failed", "unknown"):
+                result = accepted[nid]
+                evidence += [" → ", result_link(need, accepted, link)]
+                detail = result["content"].partition(f"**{result['verdict']}**")[2].strip() or (
+                    VERDICTS.get(result["verdict"], result["verdict"])
+                )
+            body.append(nodes.row("", entry(line(None, label)), entry(line(None, *evidence)),
+                                  entry(line(None, detail))))
+    if not body:
+        return None
+    return table("audit-findings", ["観点", "対象", "指摘"], [20, 30, 50], body)
 
 
 def overview(app, doctree, docname):
     if docname != "coverage":
         return
-    box = next(n for n in doctree.findall(nodes.container) if "coverage-overview" in n["classes"])
+    placeholders = {name: next(n for n in doctree.findall(nodes.container) if name in n["classes"])
+                    for name in ("coverage-overview", "trace-placeholder", "audit-placeholder")}
+    box = placeholders["coverage-overview"]
     needs = SphinxNeedsData(app.env).get_needs_view()
     rows, findings, accepted = audit_report(needs.values())
 
@@ -47,75 +160,32 @@ def overview(app, doctree, docname):
         return make_refnode(app.builder, docname, need["docname"], need["id"],
                             nodes.Text(label), need["title"])
 
-    cases = sorted((n for n in rows.values() if n["type"] == "test"), key=lambda n: n["case_no"])
+    cases = [node for node in rows.values() if node["type"] == "test"]
     counts = Counter(accepted[item["id"]]["verdict"] if item["id"] in accepted else "unknown"
                      for item in cases)
-    gaps = [key for key in COVERAGE if findings[key]]
-    problems = [key for key in CHECKS if findings[key]]
     incomplete = any(findings.values())
     banner = nodes.container(classes=["coverage-verdict", "incomplete" if incomplete else "complete"])
     banner += line("verdict-title", nodes.strong("", "未完" if incomplete else "完了"),
                    f"{len(cases)}項目中{counts['passed']}件合格")
-    causes = [f"{label} {counts[key]}件" for key, label in VERDICTS.items() if counts[key]]
-    if gaps:
-        causes.append("直接リンクに不足あり")
-    if problems:
-        causes.append("計画・記述・リンクに不備あり")
-    if not causes and incomplete:
-        causes.append("テスト仕様に未完あり")
-    banner += line("verdict-detail", " ／ ".join(causes) if causes else "全項目が合格し、監査にも不備はありません。")
+    causes = [f"{label} {counts[key]}件" for key, label in VERDICTS.items()
+              if key != "passed" and counts[key]]
+    if incomplete:
+        counts_text = " ／ ".join(causes) + "　" if causes else ""
+        banner += line("verdict-detail", counts_text, jump("監査の指摘", "sec-audit"))
     box += banner
 
-    box += line("overview-label", "項目の網羅状況（直接リンクあり／対象）")
+    box += line("overview-label", "直接網羅（項目あり／対象）")
     for group, _, covered, total in coverage_counts(rows, findings):
-        title, method, detail, missing = COVERAGE[group]
+        title, method = COVERAGE[group]
         count = f"{covered}/{total}" if total else "対象なし"
-        gap = total - covered
         box += line("coverage-metric", nodes.strong("", title), nodes.inline("", count),
-                    nodes.inline("", method), jump(f"不足 {gap}件" if gap else "内訳", missing if gap else detail))
+                    nodes.inline("", method))
+    box += line("overview-checks", jump("トレーサビリティマトリックス", "sec-trace"))
 
-    checks = line("overview-checks", nodes.strong("", "本流・計画・項目記述"))
-    if problems:
-        for key in problems:
-            checks += jump(f"{CHECKS[key]} {len(findings[key])}件", "sec-audit-" + key)
+    placeholders["trace-placeholder"].replace_self(trace_matrix(rows, findings, accepted, link))
+    details = audit_findings(rows, findings, accepted, link)
+    anchor = placeholders["audit-placeholder"]
+    if details is None:
+        anchor.parent.remove(anchor)
     else:
-        checks += jump("不備なし", "sec-audit")
-    box += checks
-
-    if incomplete:
-        box += line("overview-label", "未完の理由と確認先")
-        for group in gaps:
-            for nid in sorted(findings[group]):
-                box += line("review-issue", jump(findings[group][nid], COVERAGE[group][-1]),
-                            "　", link(rows[nid], rows[nid]["title"]))
-        for item in cases:
-            cid = item["id"]
-            result = accepted.get(cid)
-            verdict = result["verdict"] if result else "unknown"
-            if verdict == "passed":
-                continue
-            issue = nodes.container(classes=["review-issue"])
-            issue += line("issue-title", link(item, item["case_no"] or cid), "　", item["title"])
-            if result:
-                # 補足は実行記録の末尾。判定や件数の算出には本文を使わない。
-                reason = result["content"].partition(f"**{verdict}**")[2].strip()
-                issue += line("issue-evidence", link(result, VERDICTS[verdict] + "の記録"), reason)
-            else:
-                reason = findings["unknown"].get(cid, "項目の所属を確認してください")
-                issue += line("issue-evidence", jump("判定不能", "sec-unknown" if cid in findings["unknown"]
-                                                      else "sec-audit"), "　", reason)
-            box += issue
-        if problems:
-            box += line("issue-evidence", jump("監査の詳細", "sec-audit"))
-        if findings["pending"]:
-            box += line("issue-evidence", jump("未完のテスト仕様", "sec-pending"))
-
-    # この例を成り立たせるリンクが外れたときは、古い経路を案内しない。
-    item = rows.get("TC_ADD")
-    if (item and {"REQ_MODEL", "SP_ADD"} <= set(item["verifies"])
-            and "TC_ADD" in accepted and "TC_ADD" not in findings["target"]
-            and "TC_ADD" not in findings["orphan"] and "SP_ADD" not in findings["spec_gap"]):
-        result = accepted["TC_ADD"]
-        box += line("trace-example", nodes.strong("", "追跡例　加算ブロックの生成"),
-                    link(rows["REQ_MODEL"], "要求"), " → ", link(rows["SP_ADD"], "加算の仕様"),
-                    " → ", link(item, item["case_no"] + " の条件・期待値"), " → ", link(result, "実行結果"))
+        anchor.replace_self(details)

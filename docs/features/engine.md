@@ -5,7 +5,7 @@
 :layout: focus
 :targets: REQ_RUN
 
-generate を対象に、次の観点ごとにテスト項目を定めます。
+生成処理 `generate` の異常時の単体テスト仕様である。
 ```
 
 ## 失敗した段階と元ファイルの保護
@@ -17,7 +17,7 @@ generate を対象に、次の観点ごとにテスト項目を定めます。
 :viewpoint: fault_response
 :technique: error_guessing
 
-既存モデルを置き、生成処理に1種類の障害を与えます。例外、元のバイト列、ログの最終イベントを確認します。
+既存モデルがある状態で障害を1種類ずつ与え、例外コード、既存モデルの保持、ログの最終イベントを確認する。
 ```
 
 **観点表**　{{ TV_FAULT }}
@@ -27,17 +27,6 @@ generate を対象に、次の観点ごとにテスト項目を定めます。
 :style: table
 :filter-func: matrix.select(UT_RUN,TV_FAULT)
 :sort: case_no
-:columns: case_no as "No.";fault as "障害"
 ```
 
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(UT_RUN,TV_FAULT)
-:sort: case_no
-:columns: case_no as "No.";fault as "障害";input_note as "補足";exp_error as "例外";exp_file as "出力ファイル";exp_tail as "ログ末尾"
-```
-
-項目 No. から詳細へ進めます。実行した環境と判定は {doc}`../results` に記載します。
+項目 No. から詳細を開ける。実行環境と判定は {doc}`../results` に記載する。

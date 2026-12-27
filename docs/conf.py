@@ -9,6 +9,7 @@ from rationale import summary
 
 project = "四則演算モデル生成ツールのテスト仕様"
 language = "ja"
+html_show_copyright = False
 html_theme = "sphinx_rtd_theme"
 html_theme_options = {"navigation_depth": 3}
 html_static_path = ["_static"]
@@ -17,7 +18,7 @@ extensions = ["myst_parser", "sphinx_needs"]
 # 各節の観点表に共通の凡例。選択肢は星取り表の行に展開する。
 myst_enable_extensions = ["substitution"]
 myst_substitutions = {
-    vid: "○ は選択した値です。項目 No. から下の項目表へ移動できます。"
+    vid: "○ はその項目で確認する値。No. を押すと項目表へ移動する。"
     for features in PLAN.values() for feature in features.values()
     for vid in feature.sections
 }
@@ -67,7 +68,7 @@ def rule(kind, fields, extra_links=None):
     return {
         "id": "check-" + kind,
         "severity": "violation",
-        "message": "項目の値、親の型、リンク数を確認してください",
+        "message": "項目の値、親の型、リンク数を確認する",
         "select": {"properties": {"type": {"const": kind}}},
         "validate": {
             "local": {
@@ -112,10 +113,15 @@ needs_schema_definitions = {"schemas": [
 def track_rationale(app, docname, source):
     # 理由の文面だけを編集した場合も、差分ビルドで該当ページを更新する。
     if docname == "coverage":
+        for source in Path(app.srcdir).rglob("*.md"):
+            if source.name != "coverage.md":
+                app.env.note_dependency(source.relative_to(app.srcdir).as_posix())
         for source_file in ("audit_cases.py", "coverage_overview.py", "run_scope.json", "matrix.py"):
             app.env.note_dependency(source_file)
     if docname.startswith("features/") or docname == "coverage":
         app.env.note_dependency("rationale.py")
+        app.env.note_dependency("viewpoints.py")
+        app.env.note_dependency("review_tables.py")
     if docname.startswith("features/") or docname == "index":
         app.env.note_dependency("case_defaults.py")
 
@@ -124,7 +130,7 @@ def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
     from coverage_overview import overview
-    from review_tables import build_matrices, group_columns
+    from review_tables import build_matrices, describe_sections
 
     add_dynamic_function(app, input_conditions)
     add_dynamic_function(app, expected_observations)
@@ -132,4 +138,4 @@ def setup(app):
     # 0件でも計画上の行を残せるよう、観点表だけは標準の表変換より先に処理する。
     app.connect("doctree-resolved", overview, priority=450)
     app.connect("doctree-resolved", build_matrices, priority=450)
-    app.connect("doctree-resolved", group_columns, priority=600)
+    app.connect("doctree-resolved", describe_sections, priority=600)

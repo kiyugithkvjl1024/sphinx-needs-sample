@@ -5,7 +5,7 @@
 :layout: focus
 :targets: REQ_RUN
 
-電卓画面を対象に、次の観点ごとにテスト項目を定めます。
+電卓画面から生成を指示し、終了、保存、ログを確認する外部テスト仕様である。
 ```
 
 ## 初回生成と上書き
@@ -17,7 +17,7 @@
 :viewpoint: state
 :technique: state_transition
 
-生成中にもう一度生成を試みます。ボタンの状態、子プロセスの PID と終了、出力の全内容、ログの順番を確認します。
+生成中のボタンの状態と、重ねて生成を試みたときの起動数を確認する。生成終了後は、モデルとログが新規作成または更新されたことを確認する。
 ```
 
 **観点表**　{{ TV_SAVE }}
@@ -27,17 +27,6 @@
 :style: table
 :filter-func: matrix.select(TS_RUN,TV_SAVE)
 :sort: case_no
-:columns: case_no as "No.";prior as "既存モデル";history as "既存ログ"
-```
-
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(TS_RUN,TV_SAVE)
-:sort: case_no
-:columns: case_no as "No.";prior as "既存モデル";history as "既存ログ";input_note as "補足";exp_message as "画面の応答";exp_starts as "起動数";exp_closed as "終了確認";exp_file as "モデル";exp_events as "ログ順序"
 ```
 
 ## 異常応答とタイムアウト
@@ -49,7 +38,7 @@
 :viewpoint: fault_response
 :technique: error_guessing
 
-異常な応答または応答停止を模した子プロセスを使い、画面の通知、終了、保存先、ログを照合します。
+モデルの欠落または応答停止が発生したとき、画面の通知、生成の終了、既存モデルの保持を確認する。
 ```
 
 **観点表**　{{ TV_STOP }}
@@ -59,17 +48,6 @@
 :style: table
 :filter-func: matrix.select(TS_RUN,TV_STOP)
 :sort: case_no
-:columns: case_no as "No.";response_kind as "スタブ応答";prior as "既存モデル"
-```
-
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(TS_RUN,TV_STOP)
-:sort: case_no
-:columns: case_no as "No.";response_kind as "スタブ応答";prior as "既存モデル";input_note as "補足";exp_message as "画面の応答";exp_starts as "起動数";exp_closed as "終了確認";exp_file as "モデル";exp_events as "ログ順序"
 ```
 
 ## 保存先の受付条件
@@ -81,7 +59,7 @@
 :viewpoint: domain
 :technique: equivalence_partition
 
-出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べます。
+出力先の指定を変えて生成を指示し、通知とファイルの有無を確認する。
 ```
 
 **観点表**　{{ TV_PATH }}
@@ -91,17 +69,6 @@
 :style: table
 :filter-func: matrix.select(TS_RUN,TV_PATH)
 :sort: case_no
-:columns: case_no as "No.";path_kind as "出力先"
 ```
 
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(TS_RUN,TV_PATH)
-:sort: case_no
-:columns: case_no as "No.";path_kind as "出力先";input_note as "補足";exp_message as "画面の応答";exp_starts as "起動数";exp_closed as "終了確認";exp_file as "モデル";exp_events as "ログ順序"
-```
-
-項目 No. から詳細へ進めます。実行した環境と判定は {doc}`../results` に記載します。
+項目 No. から詳細を開ける。実行環境と判定は {doc}`../results` に記載する。

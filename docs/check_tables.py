@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 import sys
 
-from case_defaults import DEFAULTS, extra_delta
+from case_defaults import DEFAULTS
+from viewpoints import matrix_groups, item_columns, LABELS, notes
 from matrix import AXES, EXPECTATIONS, PLAN
 from rationale import row_note
 
@@ -17,6 +18,7 @@ from rationale import row_note
 @dataclass
 class Table:
     classes: set[str] = field(default_factory=set)
+    note: str = ""
     headings: list[list[tuple[str, str, str]]] = field(default_factory=list)
     rows: list[list[str]] = field(default_factory=list)
     body_spans: list[list[tuple[str, str]]] = field(default_factory=list)
@@ -30,9 +32,12 @@ class NeedTables(HTMLParser):
         self.in_head = False
         self.cell = None
         self.span = None
+        self.in_note = False
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        if tag == "p" and "case-notes" in attributes.get("class", "").split():
+            self.in_note = True
         if tag == "table" and attributes.get("id", "").startswith("needtable-"):
             self.table = Table(set(attributes.get("class", "").split()))
             self.tables.append(self.table)
@@ -49,10 +54,14 @@ class NeedTables(HTMLParser):
             self.span = attributes.get("rowspan", "1"), attributes.get("colspan", "1")
 
     def handle_data(self, data):
+        if self.in_note and self.tables:
+            self.tables[-1].note += data
         if self.cell is not None:
             self.cell.append(data)
 
     def handle_endtag(self, tag):
+        if tag == "p":
+            self.in_note = False
         if self.table is None:
             return
         if tag in ("th", "td") and self.cell is not None:
@@ -90,11 +99,10 @@ def compare_table(label, table, role, headings, expected, *, body_spans=None):
 def expected_observations(vid, section, group):
     """項目がなくても計画の値を残し、項目ごとに一致する値の交点を確認する。"""
     rows, spans = [], []
-    for index, axis in enumerate(section.axes):
-        values = list(dict.fromkeys(combination[index] for combination in section.required))
-        for number, value in enumerate(values):
-            label = [AXES[axis][0]] if number == 0 else []
-            marks = ["○" if item[axis] == value else "" for item in group]
+    for axis, values in matrix_groups(vid, section, group).items():
+        for number, (value, selected) in enumerate(values.items()):
+            label = [axis] if number == 0 else []
+            marks = ["○" if mark else "" for mark in selected]
             rows.append([*label, value, *marks, row_note(vid, axis, value)])
             span = [(str(len(values)), "1")] if label else []
             spans.append(span + [("1", "1")] * (2 + len(group)))
@@ -123,8 +131,6 @@ def check_feature(html, cases, sid, feature):
     parser.feed(html)
     parser.close()
     sections = feature.sections
-    expectations = EXPECTATIONS[sid]
-    expectation_headers = [header(title) for title in expectations.values()]
     tables = parser.tables
     if len(tables) != 2 * len(sections):
         yield f"{sid} 表の数が不一致。期待 {2 * len(sections)}、表示 {len(tables)}"
@@ -143,9 +149,14 @@ def check_feature(html, cases, sid, feature):
         axis_headers = [header(AXES[key][0]) for key in axes]
         group = [item for item in cases if item["covers"] == [vid]]
         observation_rows, spans = expected_observations(vid, section, group)
+        expectations = item_columns(sid, group)
+        expectation_headers = [header(LABELS.get(k, EXPECTATIONS[sid][k])) for k in expectations]
+        for note in notes(sid, group):
+            if note not in item_table.note:
+                yield f"{label} 項目表直下の補足が不一致 {note}"
         expected_items = [
             [item["case_no"], *(item[key] for key in axes),
-             extra_delta(item), *(item[key] for key in expectations)]
+             *(item[key] for key in expectations)]
             for item in group
         ]
         yield from compare_table(
@@ -158,9 +169,9 @@ def check_feature(html, cases, sid, feature):
         item_table.rows = restored
         yield from compare_table(
             f"{label} 項目表", item_table, "review-items",
-            [[header("No.", rows=2), header("入力・条件", cols=len(axes) + 1),
+            [[header("No.", rows=2), header("入力・条件", cols=len(axes)),
               header("期待値", cols=len(expectations))],
-             [*axis_headers, header("その他の差分"), *expectation_headers]],
+             [*axis_headers, *expectation_headers]],
             expected_items,
         )
         columns = observation.headings[0][2:-1] if observation.headings else []

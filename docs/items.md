@@ -1,6 +1,6 @@
 # テスト項目の詳細
 
-「—」は共通設定からの追加変更がないことを示します。判定に使う記号は {ref}`共通設定 <common-settings>` を参照してください。
+「—」は共通設定からの追加変更がないことを示す。判定に使う記号は {ref}`共通設定 <common-settings>` に記載する。
 
 ## U1　式の解析
 
@@ -15,7 +15,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: 0
 :exp_symbol: +
 :exp_right: 0
@@ -34,7 +34,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: 9999
 :exp_symbol: -
 :exp_right: 9999
@@ -53,7 +53,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: 8
 :exp_symbol: /
 :exp_right: 2
@@ -72,7 +72,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: なし
 :exp_symbol: なし
 :exp_right: なし
@@ -91,7 +91,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: なし
 :exp_symbol: なし
 :exp_right: なし
@@ -110,7 +110,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: なし
 :exp_symbol: なし
 :exp_right: なし
@@ -129,7 +129,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: なし
 :exp_symbol: なし
 :exp_right: なし
@@ -148,7 +148,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録します。
+:steps: 式を parse_expression に渡し、戻り値の3要素か例外コードを記録する。
 :exp_left: なし
 :exp_symbol: なし
 :exp_right: なし
@@ -169,7 +169,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較します。
+:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較する。
 :exp_block: Add
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -188,7 +188,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較します。
+:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較する。
 :exp_block: Subtract
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -207,7 +207,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較します。
+:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較する。
 :exp_block: Multiply
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -226,7 +226,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較します。
+:steps: build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較する。
 :exp_block: Divide
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -247,7 +247,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: 既存モデルあり
 :stimulus: [[input_conditions()]]
-:steps: 既存モデルを置き、生成処理に1種類の障害を与えます。例外、元のバイト列、ログの最終イベントを確認します。
+:steps: 既存モデルを置き、生成処理に1種類の障害を与える。例外、元のバイト列、ログの最終イベントを確認する。
 :exp_error: StubError
 :exp_file: 保持
 :exp_tail: error
@@ -265,7 +265,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: 既存モデルあり
 :stimulus: [[input_conditions()]]
-:steps: 既存モデルを置き、生成処理に1種類の障害を与えます。例外、元のバイト列、ログの最終イベントを確認します。
+:steps: 既存モデルを置き、生成処理に1種類の障害を与える。例外、元のバイト列、ログの最終イベントを確認する。
 :exp_error: StubError
 :exp_file: 保持
 :exp_tail: error
@@ -283,7 +283,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: 既存モデルあり
 :stimulus: [[input_conditions()]]
-:steps: 既存モデルを置き、生成処理に1種類の障害を与えます。例外、元のバイト列、ログの最終イベントを確認します。
+:steps: 既存モデルを置き、生成処理に1種類の障害を与える。例外、元のバイト列、ログの最終イベントを確認する。
 :exp_error: StubError
 :exp_file: 保持
 :exp_tail: error
@@ -301,7 +301,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: 既存モデルあり
 :stimulus: [[input_conditions()]]
-:steps: 既存モデルを置き、生成処理に1種類の障害を与えます。例外、元のバイト列、ログの最終イベントを確認します。
+:steps: 既存モデルを置き、生成処理に1種類の障害を与える。例外、元のバイト列、ログの最終イベントを確認する。
 :exp_error: SaveError
 :exp_file: 保持
 :exp_tail: error
@@ -319,7 +319,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: 既存モデルあり
 :stimulus: [[input_conditions()]]
-:steps: 既存モデルを置き、生成処理に1種類の障害を与えます。例外、元のバイト列、ログの最終イベントを確認します。
+:steps: 既存モデルを置き、生成処理に1種類の障害を与える。例外、元のバイト列、ログの最終イベントを確認する。
 :exp_error: LogError
 :exp_file: 保持
 :exp_tail: 記録なし
@@ -337,7 +337,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: 既存モデルあり
 :stimulus: [[input_conditions()]]
-:steps: 既存モデルを置き、生成処理に1種類の障害を与えます。例外、元のバイト列、ログの最終イベントを確認します。
+:steps: 既存モデルを置き、生成処理に1種類の障害を与える。例外、元のバイト列、ログの最終イベントを確認する。
 :exp_error: InvalidPath
 :exp_file: 保持
 :exp_tail: 記録なし
@@ -357,7 +357,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 空の画面からキーを順に押します。編集だけではスタブを起動しません。
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
 :exp_display: 1234567890
 :exp_path: 既定
 :exp_message: 操作なし
@@ -365,19 +365,19 @@
 :criterion: すべての観測点で期待値と一致すること
 ```
 
-```{test} 演算キーと内部記号
+```{test} 加算キーと内部記号
 :id: TC_OPERATOR
 :checks: TS_INPUT
 :covers: TV_KEYS
 :case_no: E1-02
-:keys: 8+2-3*4/1
+:keys: 8+
 :verifies: SP_OPERATOR
 :template: case
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 空の画面からキーを順に押します。編集だけではスタブを起動しません。
-:exp_display: 8+2-3*4/1
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 8+
 :exp_path: 既定
 :exp_message: 操作なし
 :exp_starts: 0
@@ -389,13 +389,13 @@
 :checks: TS_INPUT
 :covers: TV_KEYS
 :case_no: E1-03
-:keys: 8+2 後に削除
+:keys: 8+2⌫
 :verifies: SP_BACK
 :template: case
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 空の画面からキーを順に押します。編集だけではスタブを起動しません。
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
 :exp_display: 8+
 :exp_path: 既定
 :exp_message: 操作なし
@@ -408,13 +408,13 @@
 :checks: TS_INPUT
 :covers: TV_KEYS
 :case_no: E1-04
-:keys: 8+2 後にクリア
+:keys: 8+2C
 :verifies: SP_CLEAR
 :template: case
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 空の画面からキーを順に押します。編集だけではスタブを起動しません。
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
 :exp_display: 空
 :exp_path: 既定
 :exp_message: 操作なし
@@ -433,7 +433,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 8+2 を入力して参照を押し、OS ダイアログから別名または空文字が返る状況を再現します。
+:steps: 8+2 を入力して参照を押し、指定したファイル選択結果を返す。
 :exp_display: 8+2
 :exp_path: 別名
 :exp_message: 操作なし
@@ -452,7 +452,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 8+2 を入力して参照を押し、OS ダイアログから別名または空文字が返る状況を再現します。
+:steps: 8+2 を入力して参照を押し、指定したファイル選択結果を返す。
 :exp_display: 8+2
 :exp_path: 既定
 :exp_message: 操作なし
@@ -471,7 +471,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 不正な式で生成を押し、入力の保持、エラーの種類と起動数を確認します。
+:steps: 不正な式で生成を押し、入力の保持、エラーの種類と起動数を確認する。
 :exp_display: 8+
 :exp_path: 既定
 :exp_message: InvalidExpression
@@ -490,7 +490,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 不正な式で生成を押し、入力の保持、エラーの種類と起動数を確認します。
+:steps: 不正な式で生成を押し、入力の保持、エラーの種類と起動数を確認する。
 :exp_display: 10000+2
 :exp_path: 既定
 :exp_message: InvalidExpression
@@ -509,10 +509,219 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 不正な式で生成を押し、入力の保持、エラーの種類と起動数を確認します。
+:steps: 不正な式で生成を押し、入力の保持、エラーの種類と起動数を確認する。
 :exp_display: 8/0
 :exp_path: 既定
 :exp_message: DivisionByZero
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 数字を1回入力
+:id: TC_DIGIT_ONE
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-10
+:keys: 8
+:verifies: SP_DIGIT
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 8
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 同じ数字を連続入力
+:id: TC_DIGIT_REPEAT
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-11
+:keys: 00
+:verifies: SP_DIGIT
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 00
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 減算キーと内部記号
+:id: TC_OP_MINUS
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-12
+:keys: 8-
+:verifies: SP_OPERATOR
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 8-
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 乗算キーと内部記号
+:id: TC_OP_MULTIPLY
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-13
+:keys: 8*
+:verifies: SP_OPERATOR
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 8*
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 除算キーと内部記号
+:id: TC_OP_DIVIDE
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-14
+:keys: 8/
+:verifies: SP_OPERATOR
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 8/
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 空の式表示で削除
+:id: TC_BACK_EMPTY
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-15
+:keys: ⌫
+:verifies: SP_BACK
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 空
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 1文字の式表示で削除
+:id: TC_BACK_ONE
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-16
+:keys: 0⌫
+:verifies: SP_BACK
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 空
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 複数文字の式表示で連続削除
+:id: TC_BACK_REPEAT
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-17
+:keys: 8+2⌫⌫
+:verifies: SP_BACK
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 8
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 空の式表示でクリア
+:id: TC_CLEAR_EMPTY
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-18
+:keys: C
+:verifies: SP_CLEAR
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 空
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 1文字の式表示でクリア
+:id: TC_CLEAR_ONE
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-19
+:keys: 0C
+:verifies: SP_CLEAR
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 空
+:exp_path: 既定
+:exp_message: 操作なし
+:exp_starts: 0
+:criterion: すべての観測点で期待値と一致すること
+```
+
+```{test} 複数文字の式表示で連続クリア
+:id: TC_CLEAR_REPEAT
+:checks: TS_INPUT
+:covers: TV_KEYS
+:case_no: E1-20
+:keys: 8+2CC
+:verifies: SP_CLEAR
+:template: case
+:pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 空の式表示から指定のキーを順に押し、最後の式表示を確認する。⌫ は削除、C はクリア、* と / はそれぞれ × と ÷ のキーである。
+:exp_display: 空
+:exp_path: 既定
+:exp_message: 操作なし
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること
 ```
@@ -531,7 +740,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 電卓で左辺8、指定した演算と右辺を入力して生成します。保存した JSON の内容と画面の演算ブロックを照合します。
+:steps: 電卓で左辺8、指定した演算と右辺を入力して生成する。保存した JSON の内容と画面の演算ブロックを照合する。
 :exp_block: Add
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -552,7 +761,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 電卓で左辺8、指定した演算と右辺を入力して生成します。保存した JSON の内容と画面の演算ブロックを照合します。
+:steps: 電卓で左辺8、指定した演算と右辺を入力して生成する。保存した JSON の内容と画面の演算ブロックを照合する。
 :exp_block: Subtract
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -573,7 +782,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 電卓で左辺8、指定した演算と右辺を入力して生成します。保存した JSON の内容と画面の演算ブロックを照合します。
+:steps: 電卓で左辺8、指定した演算と右辺を入力して生成する。保存した JSON の内容と画面の演算ブロックを照合する。
 :exp_block: Multiply
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -594,7 +803,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 電卓で左辺8、指定した演算と右辺を入力して生成します。保存した JSON の内容と画面の演算ブロックを照合します。
+:steps: 電卓で左辺8、指定した演算と右辺を入力して生成する。保存した JSON の内容と画面の演算ブロックを照合する。
 :exp_block: Divide
 :exp_values: 8・2
 :exp_wires: 規定の3本
@@ -615,7 +824,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 電卓で左辺8、指定した演算と右辺を入力して生成します。保存した JSON の内容と画面の演算ブロックを照合します。
+:steps: 電卓で左辺8、指定した演算と右辺を入力して生成する。保存した JSON の内容と画面の演算ブロックを照合する。
 :exp_block: Divide
 :exp_values: 8・1
 :exp_wires: 規定の3本
@@ -638,7 +847,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 生成中にもう一度生成を試みます。ボタンの状態、子プロセスの PID と終了、出力の全内容、ログの順番を確認します。
+:steps: 生成中にもう一度生成を試みる。ボタンの状態、子プロセスの PID と終了、出力の全内容、ログの順番を確認する。
 :exp_message: 生成完了
 :exp_starts: 1
 :exp_closed: 回収済み
@@ -659,7 +868,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 生成中にもう一度生成を試みます。ボタンの状態、子プロセスの PID と終了、出力の全内容、ログの順番を確認します。
+:steps: 生成中にもう一度生成を試みる。ボタンの状態、子プロセスの PID と終了、出力の全内容、ログの順番を確認する。
 :exp_message: 生成完了
 :exp_starts: 1
 :exp_closed: 回収済み
@@ -680,7 +889,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 生成中にもう一度生成を試みます。ボタンの状態、子プロセスの PID と終了、出力の全内容、ログの順番を確認します。
+:steps: 生成中にもう一度生成を試みる。ボタンの状態、子プロセスの PID と終了、出力の全内容、ログの順番を確認する。
 :exp_message: 生成完了
 :exp_starts: 1
 :exp_closed: 回収済み
@@ -701,7 +910,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 異常な応答または応答停止を模した子プロセスを使い、画面の通知、終了、保存先、ログを照合します。
+:steps: 異常な応答または応答停止を模した子プロセスを使い、画面の通知、終了、保存先、ログを照合する。
 :exp_message: StubError
 :exp_starts: 1
 :exp_closed: 回収済み
@@ -722,7 +931,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 異常な応答または応答停止を模した子プロセスを使い、画面の通知、終了、保存先、ログを照合します。
+:steps: 異常な応答または応答停止を模した子プロセスを使い、画面の通知、終了、保存先、ログを照合する。
 :exp_message: StubError
 :exp_starts: 1
 :exp_closed: 回収済み
@@ -743,7 +952,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: 期限0.2秒
 :stimulus: [[input_conditions()]]
-:steps: 異常な応答または応答停止を模した子プロセスを使い、画面の通知、終了、保存先、ログを照合します。
+:steps: 異常な応答または応答停止を模した子プロセスを使い、画面の通知、終了、保存先、ログを照合する。
 :exp_message: Timeout
 :exp_starts: 1
 :exp_closed: 回収済み
@@ -763,7 +972,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べます。
+:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べる。
 :exp_message: InvalidPath
 :exp_starts: 0
 :exp_closed: 起動なし
@@ -783,7 +992,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べます。
+:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べる。
 :exp_message: InvalidPath
 :exp_starts: 0
 :exp_closed: 起動なし
@@ -803,7 +1012,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べます。
+:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べる。
 :exp_message: InvalidPath
 :exp_starts: 0
 :exp_closed: 起動なし
@@ -823,7 +1032,7 @@
 :pre: 共通設定を適用し、入力・時系列に示す条件だけを変更する
 :input_note: —
 :stimulus: [[input_conditions()]]
-:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べます。
+:steps: 出力先欄に指定のパスを入力し、生成を押して応答とファイルの有無を調べる。
 :exp_message: 生成完了
 :exp_starts: 1
 :exp_closed: 回収済み

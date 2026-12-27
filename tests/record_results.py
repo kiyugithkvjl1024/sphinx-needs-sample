@@ -59,12 +59,12 @@ def render(scope, tests, outcomes):
     lines = [
         "# テスト実行結果", "",
         " / ".join(f"**{title} {counts[key]}件**" for key, title in LABELS.items()), "",
-        f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）です。",
-        f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` です。", "",
-        "外部テストは Tk の画面を起動し、ボタンと入力欄を操作します。ファイル選択では OS のダイアログの戻り値を指定します。"
-        "モデル生成には別プロセスの Python 製 MATLAB スタブを使います。実際の MATLAB、Simulink、Windows バッチの試験は含みません。", "",
-        "`python tests/record_results.py` が実行した unittest の結果です。"
-        "ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出します。", "",
+        f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）である。",
+        f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` である。", "",
+        "外部テストは Tk の画面を起動し、ボタンと入力欄を操作する。ファイル選択では OS のダイアログの戻り値を指定する。"
+        "モデル生成には別プロセスの Python 製 MATLAB スタブを使う。実際の MATLAB、Simulink、Windows バッチは今回の実行対象外である。", "",
+        "`python tests/record_results.py` が実行した unittest の結果である。"
+        "ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出する。", "",
         "```{needtable}", ':filter: type in ("unit_result", "external_result")',
         ':columns: id;records as "項目";type_name as "種別";verdict as "判定"', "```", "",
     ]
@@ -96,7 +96,7 @@ def main():
             "run.bat", "main.py", "config.ini", "engine.py", "matlab_stub.py"
         )]),
         "spec_rev": revision([
-            "docs/spec.md", "docs/items.md", "docs/matrix.py", "docs/rationale.py", "docs/case_defaults.py",
+            "docs/spec.md", "docs/items.md", "docs/matrix.py", "docs/rationale.py", "docs/case_defaults.py", "docs/viewpoints.py",
             "tests/test_tool.py", "tests/gui_driver.py",
             *(path.relative_to(ROOT).as_posix() for path in sorted((DOCS / "features").glob("*.md"))),
         ]),
@@ -106,7 +106,7 @@ def main():
     if args.check:
         recorded = json.loads((DOCS / "run_scope.json").read_text(encoding="utf-8"))
         if any(scope[key] != recorded[key] for key in ("tool_ver", "spec_rev")):
-            raise SystemExit("記録後にツールまたは仕様が変わりました。テストを再実行してください。")
+            raise SystemExit("記録後にツールまたは仕様が変わったため、テストの再実行が必要である。")
         print("実行記録とツール版・仕様版が一致")
         return 0
     tests = [test for cls in GROUPS for test in unittest.defaultTestLoader.loadTestsFromTestCase(cls)]
@@ -116,10 +116,10 @@ def main():
     cases = set(read_cases(ITEMS))
     methods = {name.removeprefix("test_") for name in ids}
     if cases != methods:
-        raise SystemExit(f"項目とテストの ID が一致しません {sorted(cases ^ methods)}")
+        raise SystemExit(f"項目とテストの ID が不一致 {sorted(cases ^ methods)}")
     result = unittest.TextTestRunner(verbosity=2, resultclass=Recorder).run(unittest.TestSuite(tests))
     if set(result.outcomes) != set(tests):
-        raise SystemExit("全テストの判定を取得できませんでした")
+        raise SystemExit("全テストの判定を取得できなかった")
     # 結果と採用する実行回を分離し、取り込み途中の版を合格にしない。
     (DOCS / "results.md").write_text(render(scope, tests, result.outcomes), encoding="utf-8")
     (DOCS / "run_scope.json").write_text(json.dumps(scope, indent=2) + "\n", encoding="utf-8")

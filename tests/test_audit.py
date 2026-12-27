@@ -64,13 +64,14 @@ class CoverageTest(unittest.TestCase):
         for message in absent:
             self.assertNotIn(message, result.stdout)
 
-    def assert_table(self, heading, nid, present=True):
-        html = (self.work / "out/coverage.html").read_text(encoding="utf-8")
-        match = re.search(r"<h[2-4]\b[^>]*>" + re.escape(heading), html)
-        self.assertIsNotNone(match, heading)
-        section = html[match.end():].split("</section>", 1)[0]
-        self.assertEqual(bool(re.search(r'href="[^"]*#' + re.escape(nid) + '"', section)),
-                         present, f"{heading} {nid}")
+    def html(self):
+        return (self.work / "out/coverage.html").read_text(encoding="utf-8")
+
+    def trace_row(self, nid):
+        rows = re.findall(r'<tr\b[^>]*id="trace-' + re.escape(nid) + r'"[^>]*>(.*?)</tr>',
+                          self.html(), re.DOTALL)
+        self.assertEqual(len(rows), 1, nid)
+        return rows[0]
 
     def overview(self):
         html = (self.work / "out/coverage.html").read_text(encoding="utf-8")
@@ -127,7 +128,12 @@ class CoverageTest(unittest.TestCase):
         ratio = f"{len(specifications)}/{len(specifications)}"
         self.assert_overview_coverage(spec=ratio)
         self.assert_overview_verdict("完了", len(cases), total=len(cases))
-        self.assert_table("外部テスト項目がない仕様", "SP_ADD", present=False)
+        self.assertNotIn('class="audit-findings', self.html())
+        self.assertEqual(len(re.findall(r'id="trace-SP_', self.html())), len(specifications))
+        row = self.trace_row("SP_ADD")
+        for url in ("spec.html#REQ_MODEL", "spec.html#DS_MODEL", "spec.html#IMP_STUB",
+                    "items.html#TC_ADD", "results.html#ER_ADD", "features/blocks.html#UT_MODEL"):
+            self.assertIn(f'href="{url}"', row)
 
     def test_specification_requires_its_own_external_test_link(self):
         self.change(self.items, "TC_ADD", "REQ_MODEL, SP_ADD,", "REQ_MODEL,")
@@ -135,9 +141,11 @@ class CoverageTest(unittest.TestCase):
         self.build_and_audit(1, "SP_ADD 外部テスト項目がない仕様",
                              absent=("REQ_MODEL 外部テスト項目がない要求",))
         total = sum(n["type"] == "spec" for n in self.rows().values())
-        self.assert_table("外部テスト項目がない仕様", "SP_ADD")
+        row = self.trace_row("SP_ADD")
+        self.assertIn("直接リンクなし", row)
+        self.assertNotIn('href="items.html#TC_ADD"', row)
         self.assert_overview_coverage(spec=f"{total - 1}/{total}")
-        self.assertIn('href="spec.html#SP_ADD"', self.overview())
+        self.assertIn("外部テスト項目がない仕様", self.html())
 
     def test_missing_boundary_case_and_failed_result(self):
         self.omit(self.items, "TC_SUB")
@@ -145,12 +153,23 @@ class CoverageTest(unittest.TestCase):
         self.change(self.results, "ER_ADD", ":verdict: passed", ":verdict: failed")
         self.build_and_audit(1, "TV_MODEL 組み合わせ 不足 (減算, 2)",
                              "TC_ADD ER_ADD 実行結果 failed", "REQ_MODEL 未完")
-        self.assert_table("組み合わせに不足", "TV_MODEL")
-        self.assert_table("不合格または実行エラー", "TC_ADD")
-        self.assertIn('href="results.html#ER_ADD"', self.overview())
-        self.assertIn('href="#sec-pending"', self.overview())
+        self.assertIn("組み合わせ 不足 (減算, 2)", self.html())
+        self.assertIn('href="features/model.html#TV_MODEL"', self.html())
+        self.assertIn('href="results.html#ER_ADD"', self.trace_row("SP_ADD"))
+        self.assertIn("不合格", self.trace_row("SP_ADD"))
+        self.assertIn('href="#sec-audit"', self.overview())
         total = sum(n["type"] == "test" for n in self.rows().values())
         self.assert_overview_verdict("未完", total - 1, total=total)
+
+    def test_old_result_is_not_linked_as_current_evidence(self):
+        scope = json.loads((self.work / "docs/run_scope.json").read_text(encoding="utf-8"))
+        self.build_and_audit(0, "監査 OK")
+        self.change(self.results, "ER_ADD", ":run: " + scope["run"], ":run: historical-run")
+        self.build_and_audit(1, "TC_ADD 対象の結果なし")
+        row = self.trace_row("SP_ADD")
+        self.assertIn("判定不能", row)
+        self.assertIn('href="items.html#TC_ADD"', row)
+        self.assertNotIn('href="results.html#ER_ADD"', row)
 
 
 def read_needs(path):
@@ -302,6 +321,17 @@ class AuditTest(unittest.TestCase):
             findings, _ = self.report()
         self.assertIn("必須と省略が重複", findings["omissions"]["TV_MODEL"])
         self.assertIn("不足 (減算, 2)", findings["items"]["TV_MODEL"])
+
+    def test_editing_omissions_do_not_cover_missing_double_delete(self):
+        decisions = dict(self.auditor.DECISIONS)
+        decision = decisions["TV_KEYS"]
+        decisions["TV_KEYS"] = dataclasses.replace(decision, omitted=())
+        del self.rows["TC_BACK_REPEAT"]
+        with patch.object(self.auditor, "DECISIONS", decisions):
+            findings, _ = self.report()
+        self.assertIn("省略理由なし (削除, 空, 2回)", findings["omissions"]["TV_KEYS"])
+        self.assertIn("省略理由なし (クリア, 1文字, 2回)", findings["omissions"]["TV_KEYS"])
+        self.assertIn("8+2⌫⌫", findings["items"]["TV_KEYS"])
 
     def test_invalid_viewpoint_condition_and_number(self):
         self.rows["TC_ADD"]["operator_name"] = ""

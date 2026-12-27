@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from itertools import product
 
 from matrix import AXES, PLAN
+from viewpoints import edit_candidates, edit_class
 
 
 @dataclass(frozen=True)
@@ -22,40 +23,42 @@ class Decision:
 # 値は PLAN の axes 順。理由を共有できる候補だけをまとめて列挙する。
 DECISIONS = {
     "TV_PARSE": Decision(
-        "同じ桁制限が両辺にかかるため、片側ずつ上限を超えます。先頭ゼロのある除数で数値変換後の判定も確認します。",
+        "同じ桁制限が両辺にかかるため、片側ずつ上限を超える。先頭ゼロのある除数で数値変換後の判定も確認する。",
     ),
     "TV_BLOCK": Decision(
-        "左右が異なる値なら減算と除算の入力の入れ替わりも識別できます。",
+        "左右が異なる値なら減算と除算の入力の入れ替わりも識別できる。",
     ),
     "TV_FAULT": Decision(
-        "異常終了と誤った正常応答は終了コードだけでは区別できません。保存段階の失敗も別に確認します。",
+        "異常終了と誤った正常応答は終了コードだけでは区別できない。保存段階の失敗も別に確認する。",
     ),
     "TV_KEYS": Decision(
-        "式の途中まで戻す操作と、初期状態へ戻す操作を同じ入力から比較します。",
+        "数字は単発と連続、演算子は記号別に確認する。削除とクリアは空・1文字・複数文字で比較し、複数文字からの連続操作で消去範囲の違いを確認する。",
+        (Omission(tuple(product(("削除", "クリア"), ("空", "1文字"), ("2回",))),
+                  "空と1文字では初回で空になり、2回目は空からの1回と同じである。"),),
     ),
     "TV_PICK": Decision(
-        "OS 固有のダイアログ操作は戻り値だけを置き換え、GUI のボタンと出力先欄を使います。",
+        "選択を中止したときの意図しない上書きを検出するため、元の保存先を設定してから確定と取消を比較する。",
     ),
     "TV_REJECT": Decision(
-        "解析単体で細かな書式を押さえ、画面では原因の異なる代表値を選びます。",
+        "解析単体で細かな書式を押さえ、画面では原因の異なる代表値を選ぶ。",
     ),
     "TV_MODEL": Decision(
-        "演算の切り替えは右辺2にそろえて比較します。除算だけは、ゼロ除算と成功の境界を確かめるため右辺1を追加します。",
+        "演算の切り替えは右辺2にそろえて比較する。除算だけは、ゼロ除算と成功の境界を確かめるため右辺1を追加する。",
         (Omission((('加算', '1'), ('減算', '1'), ('乗算', '1')),
-                  "右辺1は除算の最小の正の除数として確認します。他の演算では右辺2でブロックの種類を判別できます。"),),
+                  "除算以外は右辺2で種類を判別できる。"),),
     ),
     "TV_SAVE": Decision(
-        "モデルとログの更新方式が異なるため、両方が既にある状態でも確認します。",
+        "モデルとログの更新方式が異なるため、両方が既にある状態でも確認する。",
         (Omission((('なし', 'あり'),),
-                  "ログの追記はモデルの有無で分岐しません。既存モデルありで全置換とログ追記の違いを確認します。"),),
+                  "ログの追記はモデルの有無で分岐しない。既存モデルありで全置換とログ追記の違いを確認する。"),),
     ),
     "TV_STOP": Decision(
-        "終了コードが正常でも中身が不正な場合と、応答自体が返らない場合では、プロセスの回収手順が異なります。",
+        "終了コードが正常でも中身が不正な場合と、応答自体が返らない場合では、プロセスの回収手順が異なる。",
         (Omission((('応答停止', 'なし'),),
-                  "応答期限の判定は保存先に依存しません。既存モデルありで終了とファイルの保護を同時に確認します。"),),
+                  "応答期限の判定は保存先に依存しない。既存モデルありで終了とファイルの保護を同時に確認する。"),),
     ),
     "TV_PATH": Decision(
-        "各項目でパスの条件を1つだけ変え、拡張子の大文字を有効な対照例にします。",
+        "各項目でパスの条件を1つだけ変え、拡張子の大文字を有効な対照例にする。",
     ),
 }
 
@@ -64,11 +67,17 @@ def omission_review(section, decision):
     """星取り表に出す値の直積を母集団とし、項目の増減に左右されずに判定する。"""
     required = set(section.required)
     candidates = set(product(*(set(values) for values in zip(*section.required))))
+    # 数字・演算・編集は排他的な操作であり、編集だけが表示状態と回数の直積を持つ。
+    if section.axes == ("keys",):
+        required = {edit_class(keys) for keys, in section.required}
+        candidates = set(edit_candidates())
     counts = Counter(case for group in decision.omitted for case in group.cases)
     explained = {case for group in decision.omitted if group.reason.strip() for case in group.cases}
     duplicates = {case for case, count in counts.items() if count > 1}
     optional = candidates - required
     issues = []
+    if len(required) != len(section.required) or required - candidates:
+        issues.append("観点の組み合わせが重複または範囲外")
     for label, cases in [
         ("省略理由なし", optional - explained),
         ("必須と省略が重複", required & counts.keys()),
@@ -94,51 +103,54 @@ def summary():
 
 # 節の内容は test_view の本文を使い、目的だけを別に記す。
 PURPOSES = {
-    "TV_PARSE": "数値に変換する前に桁数と書式を判定できるか確かめます。",
-    "TV_BLOCK": "演算の種類が変わっても左右の入力が逆転しないことを確かめます。",
-    "TV_FAULT": "途中まで作った結果が既存モデルを壊さないことを確かめます。",
-    "TV_KEYS": "押した順に式が表示され、修正範囲を選べることを確かめます。",
-    "TV_PICK": "選択を中止しても保存先が消えないことを確かめます。",
-    "TV_REJECT": "誤った式をスタブへ渡さずに修正できることを確かめます。",
-    "TV_MODEL": "入力した演算が保存ファイルとプレビューの両方に反映されることを確かめます。",
-    "TV_SAVE": "一度の操作で1件だけ生成し、終了後に保存と追記を完了できることを確かめます。",
-    "TV_STOP": "失敗した生成ジョブと元のモデルがどちらも放置されないことを確かめます。",
-    "TV_PATH": "保存できないパスを生成前に利用者に知らせることを確かめます。",
+    "TV_PARSE": "数値に変換する前に桁数と書式を判定できるか確かめる。",
+    "TV_BLOCK": "演算の種類が変わっても左右の入力が逆転しないことを確かめる。",
+    "TV_FAULT": "途中まで作った結果が既存モデルを壊さないことを確かめる。",
+    "TV_KEYS": "押した順に式が表示され、修正範囲を選べることを確かめる。",
+    "TV_PICK": "選択を中止しても保存先が消えないことを確かめる。",
+    "TV_REJECT": "誤った式をスタブへ渡さずに修正できることを確かめる。",
+    "TV_MODEL": "入力した演算が保存ファイルとプレビューの両方に反映されることを確かめる。",
+    "TV_SAVE": "一度の操作で1件だけ生成し、終了後に保存と追記を完了できることを確かめる。",
+    "TV_STOP": "失敗したジョブが終了し、元のモデルを保護できることを確かめる。",
+    "TV_PATH": "保存できないパスを生成前に利用者に知らせることを確かめる。",
 }
 
 ROW_NOTES = {
-    ("TV_PARSE", "formula", "8/00"): "文字数ではなく数値に変換してゼロを判定します。",
-    ("TV_BLOCK", "operator_name", "減算"): "左辺が第1端子です。逆順なら符号が変わります。",
-    ("TV_FAULT", "fault", "置換拒否"): "一時ファイルからの置換だけを失敗させます。",
-    ("TV_PICK", "selection", "キャンセル"): "ダイアログが空文字を返す場合です。",
-    ("TV_KEYS", "keys", "8+2 後に削除"): "式を確定する前の編集です。",
-    ("TV_REJECT", "formula", "8/0"): "スタブの起動前に通知します。",
-    ("TV_PATH", "path_kind", "拡張子.JSON"): "大文字でも生成できます。",
-    ("TV_MODEL", "right_value", "1"): "除数0は入力画面の拒否テストで扱います。",
-    ("TV_SAVE", "prior", "あり"): "モデルは全置換し、ログは追記します。",
-    ("TV_STOP", "prior", "あり"): "失敗前後のバイト列を比較します。",
+    ("TV_PARSE", "先頭ゼロ", "除数ゼロ"): "先頭ゼロを含めて値を判定する。",
+    ("TV_BLOCK", "演算", "減算"): "左右が逆なら結果の符号が変わる。",
+    ("TV_FAULT", "保存", "置換不可"): "一時ファイルからの置換だけを失敗させる。",
+    ("TV_PICK", "選択の終了方法", "取消"): "元のパスを保持する。",
+    ("TV_KEYS", "数字入力", "同じ数字を連続"): "先頭のゼロも表示に残す。",
+    ("TV_KEYS", "演算キー", "*"): "画面の × に対応。",
+    ("TV_KEYS", "演算キー", "÷"): "表示記号は / 。",
+    ("TV_REJECT", "除数", "ゼロ"): "構文が正しくても除算できない値。",
+    ("TV_PATH", "拡張子", "大文字"): "小文字と同じ扱い。",
+    ("TV_MODEL", "右辺", "1"): "除数0は式の拒否テストで扱う。",
+    ("TV_SAVE", "既存モデル", "あり"): "モデルは全置換、ログは追記。",
+    ("TV_STOP", "既存モデル", "あり"): "失敗前後のバイト列を比較する。",
 }
 
 SECTIONS = {vid: section for features in PLAN.values() for feature in features.values()
             for vid, section in feature.sections.items()}
 
 
-def omitted_label(axes, cases):
-    return "、".join(" × ".join(AXES[key][0] + "「" + value + "」"
-                                 for key, value in zip(axes, case)) for case in cases)
-
-
 def row_note(vid, axis, value):
-    """省略の組み合わせは最初の観点の該当行で説明し、他の行にも注意点を追加できる。"""
+    """省略理由を該当する行に表示し、補足と併記する。"""
     axes = SECTIONS[vid].axes
     parts = []
-    if axis == axes[0]:
-        for group in DECISIONS.get(vid, Decision()).omitted:
-            cases = [case for case in group.cases if case and case[0] == value]
-            if cases:
-                reason = group.reason.strip() or "省略理由が未記入です。"
-                parts.append(f"省略　{omitted_label(axes, cases)}。{reason}")
-    note = ROW_NOTES.get((vid, axis, value))
-    if note:
+    for group in DECISIONS.get(vid, Decision()).omitted:
+        for case in group.cases:
+            if vid == "TV_KEYS":
+                if len(case) != 3 or (axis, value) != (case[0] + "回数", case[2]):
+                    continue
+                states = "・".join(c[1] for c in group.cases if len(c) == 3
+                                  and (c[0], c[2]) == (case[0], case[2]))
+                prefix = f"{states}からの{value}操作を省略。"
+            elif len(case) == len(axes) and (axis, value) == (AXES[axes[0]][0], case[0]):
+                prefix = " × ".join(AXES[k][0] + "「" + v + "」" for k, v in zip(axes[1:], case[1:])) + "を省略。"
+            else:
+                continue
+            parts.append(prefix + (group.reason.strip() or "省略理由未記入"))
+    if note := ROW_NOTES.get((vid, axis, value)):
         parts.append(note)
-    return " ".join(parts)
+    return " ".join(dict.fromkeys(parts))

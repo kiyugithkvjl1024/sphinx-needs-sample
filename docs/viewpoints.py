@@ -1,0 +1,124 @@
+"""実入力から検証対象の同値クラスを求める。項目番号には依存しない。"""
+
+from itertools import product
+
+from matrix import AXES, EXPECTATIONS
+
+
+# 具体的な試験値と、それが代表する区分を分ける。1入力で複数の観点を確認できる。
+CLASSES = {
+    "TV_PARSE": {
+        "0+0": (("整数の境界", "最小"),),
+        "9999-9999": (("整数の境界", "最大"),),
+        "0008/02": (("先頭ゼロ", "非ゼロの値"),),
+        "10000+2": (("桁超過", "左辺"),),
+        "8+00002": (("桁超過", "右辺"), ("先頭ゼロ", "桁数に算入")),
+        "8/00": (("先頭ゼロ", "除数ゼロ"),),
+        "1.5+2": (("構文違反", "小数"),),
+        "8+2-1": (("構文違反", "演算子複数"),),
+    },
+    "TV_FAULT": {
+        "異常終了": (("プロセス", "終了失敗"),),
+        "不正JSON": (("応答の妥当性", "構文不正"),),
+        "ブロック欠落": (("応答の妥当性", "構造不正"),),
+        "置換拒否": (("保存", "置換不可"),),
+        "ログ先がディレクトリ": (("ログ先", "種別不正"),),
+        "出力とログが同一": (("ログ先", "モデルと競合"),),
+    },
+    "TV_PICK": {
+        "別名を選択": (("選択の終了方法", "確定"),),
+        "キャンセル": (("選択の終了方法", "取消"),),
+    },
+    "TV_REJECT": {
+        "8+": (("式の構造", "右辺欠落"),),
+        "10000+2": (("整数の範囲", "上限超過"),),
+        "8/0": (("除数", "ゼロ"),),
+    },
+    "TV_PATH": {
+        "相対パス": (("パス形式", "相対"), ("拡張子", "小文字"), ("親フォルダ", "あり")),
+        "拡張子.txt": (("パス形式", "絶対"), ("拡張子", "対象外"), ("親フォルダ", "あり")),
+        "親なし": (("パス形式", "絶対"), ("親フォルダ", "なし"), ("拡張子", "小文字")),
+        "拡張子.JSON": (("パス形式", "絶対"), ("拡張子", "大文字"), ("親フォルダ", "あり")),
+    },
+}
+
+
+def edit_class(keys):
+    """編集は操作前の表示と末尾の編集キーの回数で判定する。"""
+    if keys.isdigit():
+        count = "1回" if len(keys) == 1 else "同じ数字を連続" if len(set(keys)) == 1 else "異なる数字を連続"
+        return ("数字入力", count)
+    last = keys[-1]
+    if last in "+-*/":
+        return ("演算キー", "÷" if last == "/" else last)
+    before = keys.rstrip(last)
+    size = "空" if not before else "1文字" if len(before) == 1 else "複数文字"
+    return ({"⌫": "削除", "C": "クリア"}[last], size, f"{len(keys) - len(before)}回")
+
+
+def edit_candidates():
+    yield from product(("数字入力",), ("1回", "異なる数字を連続", "同じ数字を連続"))
+    yield from product(("演算キー",), ("+", "-", "*", "÷"))
+    yield from product(("削除", "クリア"), ("空", "1文字", "複数文字"), ("1回", "2回"))
+
+
+def classify(vid, axes, values):
+    if vid == "TV_KEYS":
+        action, value, *count = edit_class(values[0])
+        if count:
+            return ((action + "前の表示", value), (action + "回数", count[0]))
+        return ((action, value),)
+    if vid in CLASSES:
+        return CLASSES[vid][values[0]]
+    # 演算、除数、既存モデル・ログの有無などは元から観点値である。
+    return tuple((AXES[key][0], value) for key, value in zip(axes, values, strict=True))
+
+
+def matrix_groups(vid, section, items):
+    """計画から行を確定した後、観点値ごとに該当する項目へ印を付ける。"""
+    groups = {}
+    for values in section.required:
+        for axis, value in classify(vid, section.axes, values):
+            groups.setdefault(axis, {}).setdefault(value, [])
+    if vid == "TV_KEYS":
+        # 既存の項目番号を保ったまま、状態は小さい順に並べる。
+        for axis, choices in groups.items():
+            order = ("空", "1文字", "複数文字") if axis.endswith("前の表示") else ("1回",)
+            groups[axis] = {key: choices[key] for key in (*order, *choices) if key in choices}
+    for item in items:
+        values = tuple(item[key] for key in section.axes)
+        marks = classify(vid, section.axes, values) if values in section.required else ()
+        for axis, choices in groups.items():
+            for value, matches in choices.items():
+                matches.append((axis, value) in marks)
+    return groups
+
+
+# 項目表には差のある観測点だけを表示し、共通の期待と補助条件は直下へ移す。
+BELOW = {"exp_starts", "exp_closed", "exp_message"}
+LABELS = {"exp_message": "生成時の通知"}
+
+
+def item_columns(sid, items):
+    return [key for key in EXPECTATIONS[sid] if key not in BELOW
+            and len({item[key] for item in items}) > 1]
+
+
+def notes(sid, items):
+    shown = item_columns(sid, items)
+    for key, title in [("input_note", "追加条件"), *EXPECTATIONS[sid].items()]:
+        if key in shown:
+            continue
+        groups = {}
+        for item in items:
+            value = item[key]
+            if key == "input_note" and value == "—":
+                continue
+            groups.setdefault(value, []).append(item["case_no"])
+        if key == "exp_message" and list(groups) == ["操作なし"]:
+            yield "生成操作なし"
+            continue
+        if groups:
+            parts = [value if len(numbers) == len(items) else f"{'・'.join(numbers)} は {value}"
+                     for value, numbers in groups.items()]
+            yield f"{LABELS.get(key, title)}　{'、'.join(parts)}"

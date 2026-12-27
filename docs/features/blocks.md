@@ -5,7 +5,7 @@
 :layout: focus
 :targets: REQ_MODEL
 
-build_model を対象に、次の観点ごとにテスト項目を定めます。
+モデル構築関数 `build_model` の単体テスト仕様である。
 ```
 
 ## 演算子と端子順
@@ -17,7 +17,7 @@ build_model を対象に、次の観点ごとにテスト項目を定めます�
 :viewpoint: domain
 :technique: equivalence_partition
 
-build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・定数・端子順・配置を比較します。
+演算子ごとに、ブロックの種類、定数、端子順、配置を確認する。
 ```
 
 **観点表**　{{ TV_BLOCK }}
@@ -27,17 +27,6 @@ build_model に左辺8、右辺2と各演算子を渡し、ブロックの型・
 :style: table
 :filter-func: matrix.select(UT_MODEL,TV_BLOCK)
 :sort: case_no
-:columns: case_no as "No.";operator_name as "演算"
 ```
 
-**項目表**
-
-```{needtable}
-:class: review-items
-:style: table
-:filter-func: matrix.select(UT_MODEL,TV_BLOCK)
-:sort: case_no
-:columns: case_no as "No.";operator_name as "演算";input_note as "補足";exp_block as "演算ブロック";exp_values as "定数 A・B";exp_wires as "接続";exp_layout as "座標"
-```
-
-項目 No. から詳細へ進めます。実行した環境と判定は {doc}`../results` に記載します。
+項目 No. から詳細を開ける。実行環境と判定は {doc}`../results` に記載する。

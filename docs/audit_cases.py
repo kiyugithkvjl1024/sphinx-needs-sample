@@ -30,7 +30,7 @@ METHODS = [
 # テスト実行時に選んだ版・環境・実行回に一致する結果だけを採用する。
 SCOPE = json.loads(Path(__file__).with_name("run_scope.json").read_text(encoding="utf-8"))
 if set(SCOPE) != {"tool_ver", "spec_rev", "env", "run"} or not all(SCOPE.values()):
-    raise ValueError("採用する実行条件が不完全です")
+    raise ValueError("採用する実行条件が不完全である")
 
 IMPLEMENTATIONS = {
     "DS_FORM": {"IMP_GUI", "IMP_BAT", "IMP_INI"},
@@ -301,10 +301,10 @@ def coverage_counts(rows, findings):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="本流・テスト仕様・テスト結果を監査します")
+    parser = argparse.ArgumentParser(description="本流・テスト仕様・テスト結果を監査する")
     parser.add_argument("needs_json", type=Path, help="今回のビルドが出力した needs.json")
     parser.add_argument("--portable", action="store_true",
-                        help="互換性のため受理します。未実施も監査対象です")
+                        help="互換性のため受理する。未実施も監査対象である")
     args = parser.parse_args()
     try:
         data = json.loads(args.needs_json.read_text(encoding="utf-8"))

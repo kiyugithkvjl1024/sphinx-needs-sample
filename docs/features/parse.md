@@ -8,24 +8,66 @@
 式の解析関数 `parse_expression` の単体テスト仕様である。
 ```
 
-## 入力の境界と書式
+## 整数の範囲と桁数
 
-```{test_view} 入力の境界と書式
-:id: TV_PARSE
+```{test_view} 整数の範囲と桁数
+:id: TV_LIMIT
 :layout: focus
 :in_spec: UT_PARSE
 :viewpoint: boundary
 :technique: boundary_value
 
-左右の数値、桁数、先頭ゼロ、書式を変え、解析結果 `(左辺, 演算子, 右辺)` または例外コードを確認する。
+左右の数値を境界値または5桁とし、解析結果または桁数超過の例外を確認する。
 ```
 
-**観点表**　{{ TV_PARSE }}
+**観点表**　{{ TV_LIMIT }}
 
 ```{needtable}
 :class: review-matrix
 :style: table
-:filter-func: matrix.select(UT_PARSE,TV_PARSE)
+:filter-func: matrix.select(UT_PARSE,TV_LIMIT)
+:sort: case_no
+```
+
+## 先頭ゼロと数値変換
+
+```{test_view} 先頭ゼロと数値変換
+:id: TV_ZERO
+:layout: focus
+:in_spec: UT_PARSE
+:viewpoint: boundary
+:technique: boundary_value
+
+先頭ゼロ付きの数値を含む除算を解析し、数値変換結果またはゼロ除算の例外を確認する。
+```
+
+**観点表**　{{ TV_ZERO }}
+
+```{needtable}
+:class: review-matrix
+:style: table
+:filter-func: matrix.select(UT_PARSE,TV_ZERO)
+:sort: case_no
+```
+
+## 構文違反
+
+```{test_view} 構文違反
+:id: TV_SYNTAX
+:layout: focus
+:in_spec: UT_PARSE
+:viewpoint: domain
+:technique: equivalence_partition
+
+小数または複数の演算子を含む式を解析し、構文違反の例外を確認する。
+```
+
+**観点表**　{{ TV_SYNTAX }}
+
+```{needtable}
+:class: review-matrix
+:style: table
+:filter-func: matrix.select(UT_PARSE,TV_SYNTAX)
 :sort: case_no
 ```
 

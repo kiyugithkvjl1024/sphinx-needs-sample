@@ -7,7 +7,7 @@
 ```{test} 最小の整数
 :id: TC_MIN
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_LIMIT
 :case_no: U1-01
 :formula: 0+0
 :verifies: DS_PARSE
@@ -26,7 +26,7 @@
 ```{test} 両辺が上限
 :id: TC_MAX
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_LIMIT
 :case_no: U1-02
 :formula: 9999-9999
 :verifies: DS_PARSE
@@ -45,7 +45,7 @@
 ```{test} 先頭ゼロを十進数で解釈
 :id: TC_PAD
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_ZERO
 :case_no: U1-03
 :formula: 0008/02
 :verifies: DS_PARSE
@@ -64,7 +64,7 @@
 ```{test} 左辺が5桁
 :id: TC_LONG
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_LIMIT
 :case_no: U1-04
 :formula: 10000+2
 :verifies: DS_PARSE
@@ -83,7 +83,7 @@
 ```{test} 右辺が5桁
 :id: TC_LONG_RIGHT
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_LIMIT
 :case_no: U1-05
 :formula: 8+00002
 :verifies: DS_PARSE
@@ -102,7 +102,7 @@
 ```{test} 先頭ゼロを含むゼロ除算
 :id: TC_ZERO
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_ZERO
 :case_no: U1-06
 :formula: 8/00
 :verifies: DS_PARSE
@@ -121,7 +121,7 @@
 ```{test} 小数を拒否
 :id: TC_DECIMAL
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_SYNTAX
 :case_no: U1-07
 :formula: 1.5+2
 :verifies: DS_PARSE
@@ -140,7 +140,7 @@
 ```{test} 演算子が複数
 :id: TC_EXTRA
 :checks: UT_PARSE
-:covers: TV_PARSE
+:covers: TV_SYNTAX
 :case_no: U1-08
 :formula: 8+2-1
 :verifies: DS_PARSE
@@ -239,7 +239,7 @@
 ```{test} 異常終了
 :id: TC_EXIT
 :checks: UT_RUN
-:covers: TV_FAULT
+:covers: TV_RESPONSE
 :case_no: U3-01
 :fault: 異常終了
 :verifies: IMP_ENGINE
@@ -257,7 +257,7 @@
 ```{test} 不正JSON
 :id: TC_BAD_JSON
 :checks: UT_RUN
-:covers: TV_FAULT
+:covers: TV_RESPONSE
 :case_no: U3-02
 :fault: 不正JSON
 :verifies: IMP_ENGINE
@@ -275,7 +275,7 @@
 ```{test} ブロック欠落
 :id: TC_BAD_MODEL
 :checks: UT_RUN
-:covers: TV_FAULT
+:covers: TV_RESPONSE
 :case_no: U3-03
 :fault: ブロック欠落
 :verifies: IMP_ENGINE
@@ -293,7 +293,7 @@
 ```{test} 置換拒否
 :id: TC_SAVE_ERROR
 :checks: UT_RUN
-:covers: TV_FAULT
+:covers: TV_STORAGE
 :case_no: U3-04
 :fault: 置換拒否
 :verifies: IMP_ENGINE
@@ -311,7 +311,7 @@
 ```{test} ログ先がディレクトリ
 :id: TC_LOG_ERROR
 :checks: UT_RUN
-:covers: TV_FAULT
+:covers: TV_STORAGE
 :case_no: U3-05
 :fault: ログ先がディレクトリ
 :verifies: IMP_ENGINE
@@ -329,7 +329,7 @@
 ```{test} 出力とログが同一
 :id: TC_ALIAS
 :checks: UT_RUN
-:covers: TV_FAULT
+:covers: TV_STORAGE
 :case_no: U3-06
 :fault: 出力とログが同一
 :verifies: IMP_ENGINE
@@ -349,7 +349,7 @@
 ```{test} 数字を順に追記
 :id: TC_DIGIT
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_DIGIT
 :case_no: E1-01
 :keys: 1234567890
 :verifies: REQ_INPUT, SP_DIGIT
@@ -368,7 +368,7 @@
 ```{test} 加算キーと内部記号
 :id: TC_OPERATOR
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_OPERATOR
 :case_no: E1-02
 :keys: 8+
 :verifies: SP_OPERATOR
@@ -387,7 +387,7 @@
 ```{test} 末尾だけ削除
 :id: TC_BACK
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_DELETE
 :case_no: E1-03
 :keys: 8+2⌫
 :verifies: SP_BACK
@@ -406,7 +406,7 @@
 ```{test} 全体を消去
 :id: TC_CLEAR
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_CLEAR
 :case_no: E1-04
 :keys: 8+2C
 :verifies: SP_CLEAR
@@ -520,7 +520,7 @@
 ```{test} 数字を1回入力
 :id: TC_DIGIT_ONE
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_DIGIT
 :case_no: E1-10
 :keys: 8
 :verifies: SP_DIGIT
@@ -539,7 +539,7 @@
 ```{test} 同じ数字を連続入力
 :id: TC_DIGIT_REPEAT
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_DIGIT
 :case_no: E1-11
 :keys: 00
 :verifies: SP_DIGIT
@@ -558,7 +558,7 @@
 ```{test} 減算キーと内部記号
 :id: TC_OP_MINUS
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_OPERATOR
 :case_no: E1-12
 :keys: 8-
 :verifies: SP_OPERATOR
@@ -577,7 +577,7 @@
 ```{test} 乗算キーと内部記号
 :id: TC_OP_MULTIPLY
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_OPERATOR
 :case_no: E1-13
 :keys: 8*
 :verifies: SP_OPERATOR
@@ -596,7 +596,7 @@
 ```{test} 除算キーと内部記号
 :id: TC_OP_DIVIDE
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_OPERATOR
 :case_no: E1-14
 :keys: 8/
 :verifies: SP_OPERATOR
@@ -615,7 +615,7 @@
 ```{test} 空の式表示で削除
 :id: TC_BACK_EMPTY
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_DELETE
 :case_no: E1-15
 :keys: ⌫
 :verifies: SP_BACK
@@ -634,7 +634,7 @@
 ```{test} 1文字の式表示で削除
 :id: TC_BACK_ONE
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_DELETE
 :case_no: E1-16
 :keys: 0⌫
 :verifies: SP_BACK
@@ -653,7 +653,7 @@
 ```{test} 複数文字の式表示で連続削除
 :id: TC_BACK_REPEAT
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_DELETE
 :case_no: E1-17
 :keys: 8+2⌫⌫
 :verifies: SP_BACK
@@ -672,7 +672,7 @@
 ```{test} 空の式表示でクリア
 :id: TC_CLEAR_EMPTY
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_CLEAR
 :case_no: E1-18
 :keys: C
 :verifies: SP_CLEAR
@@ -691,7 +691,7 @@
 ```{test} 1文字の式表示でクリア
 :id: TC_CLEAR_ONE
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_CLEAR
 :case_no: E1-19
 :keys: 0C
 :verifies: SP_CLEAR
@@ -710,7 +710,7 @@
 ```{test} 複数文字の式表示で連続クリア
 :id: TC_CLEAR_REPEAT
 :checks: TS_INPUT
-:covers: TV_KEYS
+:covers: TV_CLEAR
 :case_no: E1-20
 :keys: 8+2CC
 :verifies: SP_CLEAR

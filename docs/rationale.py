@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from itertools import product
 
 from matrix import AXES, PLAN
-from viewpoints import edit_candidates, edit_class
+from viewpoints import EDIT_ACTIONS, edit_candidates, edit_class
 
 
 @dataclass(frozen=True)
@@ -22,19 +22,39 @@ class Decision:
 
 # 値は PLAN の axes 順。理由を共有できる候補だけをまとめて列挙する。
 DECISIONS = {
-    "TV_PARSE": Decision(
-        "桁制限は左右それぞれにかかるため、片側ずつ5桁で超過を確認する。先頭ゼロ付き除数により数値変換後のゼロ判定も検証する。",
+    "TV_LIMIT": Decision(
+        "桁制限は左右それぞれにかかるため、片側ずつ5桁で超過を確認する。",
+    ),
+    "TV_ZERO": Decision(
+        "先頭ゼロ付きの非ゼロ値とゼロを使い、十進整数への変換後に除算可否を判定することを確かめる。",
+    ),
+    "TV_SYNTAX": Decision(
+        "数値の書式違反と式全体の構造違反を分け、小数と演算子の重複を代表例とする。",
     ),
     "TV_BLOCK": Decision(
         "左右に異なる値（8と2）を与え、減算・除算での入力端子逆転を検出できるようにする。",
     ),
-    "TV_FAULT": Decision(
-        "異常終了と正常終了時の不正な応答は終了コードだけでは区別できない。保存段階・ログ段階・事前検証の障害も個別に確認する。",
+    "TV_RESPONSE": Decision(
+        "異常終了と正常終了時の不正な応答は終了コードだけでは区別できない。応答の構文違反と構造違反も個別に確認する。",
     ),
-    "TV_KEYS": Decision(
-        "数字は単発・異種連続・同種連続、演算子は4記号を個別に確認する。削除とクリアは操作前の表示値（空・1文字・複数文字）と連続操作で切り分ける。",
-        (Omission(tuple(product(("削除", "クリア"), ("空", "1文字"), ("2回",))),
-                  "空と1文字では初回で空になり、2回目は空からの1回と同じ状態に帰着する。"),),
+    "TV_STORAGE": Decision(
+        "置換時に起きる障害と、ログ先の種別・出力先との競合による障害は、発生段階に応じて例外とログが異なるため個別に確認する。",
+    ),
+    "TV_DIGIT": Decision(
+        "全数字を順に押す項目に加え、同じキーの連続入力が1回にまとまる不具合を検出するために 00 を選ぶ。",
+    ),
+    "TV_OPERATOR": Decision(
+        "キーと演算子の対応を1つずつ確認できるように、左辺を8にそろえて4種類を比較する。",
+    ),
+    "TV_DELETE": Decision(
+        "操作前の表示と回数を組み合わせ、複数文字では1回と2回の削除範囲を比較する。",
+        (Omission(tuple(product(("削除",), ("空", "1文字"), ("2回",))),
+                  "初回で空になり、2回目は空からの1回と同じになる。"),),
+    ),
+    "TV_CLEAR": Decision(
+        "複数文字では1回で全消去できることに加え、連続操作しても空表示を保つことを確認する。",
+        (Omission(tuple(product(("クリア",), ("空", "1文字"), ("2回",))),
+                  "初回で空になり、2回目は空からの1回と同じになる。"),),
     ),
     "TV_PICK": Decision(
         "キャンセル時の意図しない上書きを検出するため、元の保存先を設定した状態で確定と取消を比較する。",
@@ -63,14 +83,14 @@ DECISIONS = {
 }
 
 
-def omission_review(section, decision):
+def omission_review(vid, section, decision):
     """星取り表に出す値の直積を母集団とし、項目の増減に左右されずに判定する。"""
     required = set(section.required)
     candidates = set(product(*(set(values) for values in zip(*section.required))))
     # 数字・演算・編集は排他的な操作であり、編集だけが表示状態と回数の直積を持つ。
-    if section.axes == ("keys",):
+    if vid in EDIT_ACTIONS:
         required = {edit_class(keys) for keys, in section.required}
-        candidates = set(edit_candidates())
+        candidates = set(edit_candidates(vid))
     counts = Counter(case for group in decision.omitted for case in group.cases)
     explained = {case for group in decision.omitted if group.reason.strip() for case in group.cases}
     duplicates = {case for case, count in counts.items() if count > 1}
@@ -94,7 +114,7 @@ def summary():
     for features in PLAN.values():
         for feature in features.values():
             for vid, section in feature.sections.items():
-                count, justified, _ = omission_review(section, DECISIONS.get(vid, Decision()))
+                count, justified, _ = omission_review(vid, section, DECISIONS.get(vid, Decision()))
                 total += count
                 required += len(section.required)
                 explained += justified
@@ -106,10 +126,16 @@ def summary():
 
 # 節の内容は test_view の本文を使い、目的だけを別に記す。
 PURPOSES = {
-    "TV_PARSE": "数値変換前の桁数・書式判定と変換後のゼロ除算判定を確認する。",
+    "TV_LIMIT": "両辺の許容範囲と、桁の上限を超えた入力の拒否を確認する。",
+    "TV_ZERO": "先頭ゼロ付き整数の変換と、変換後のゼロ除算判定を確認する。",
+    "TV_SYNTAX": "式の書式に従わない入力を拒否することを確認する。",
     "TV_BLOCK": "演算子に応じたブロック種別と左右の端子接続順を確認する。",
-    "TV_FAULT": "各段階の障害時に適切な例外を返し、既存モデルを保持することを確認する。",
-    "TV_KEYS": "キー操作に応じた式表示の追記・1字削除・全消去を確認する。",
+    "TV_RESPONSE": "生成したモデルを受け取れない場合に適切な例外を返し、既存モデルを保持することを確認する。",
+    "TV_STORAGE": "保存やログ出力の障害時に適切な例外を返し、既存モデルを保持することを確認する。",
+    "TV_DIGIT": "数字キーの入力を順序どおり式表示に反映することを確認する。",
+    "TV_OPERATOR": "四則演算キーに対応する演算子を式表示に追加することを確認する。",
+    "TV_DELETE": "削除キーで末尾から1文字ずつ削除することを確認する。",
+    "TV_CLEAR": "クリアキーで式表示をすべて消去することを確認する。",
     "TV_PICK": "参照の確定による出力先更新と、キャンセルによる元パス維持を確認する。",
     "TV_REJECT": "不正な式での生成指示に対し、入力式を保持したまま理由別エラーを通知することを確認する。",
     "TV_MODEL": "四則演算と除数境界に応じた保存 JSON と画面プレビューの一致を確認する。",
@@ -119,13 +145,13 @@ PURPOSES = {
 }
 
 ROW_NOTES = {
-    ("TV_PARSE", "先頭ゼロ", "除数ゼロ"): "文字数ではなく十進整数変換後に0を判定する。",
+    ("TV_ZERO", "先頭ゼロ", "除数ゼロ"): "十進整数変換後に0を判定する。",
     ("TV_BLOCK", "演算", "減算"): "左辺を第1端子へ接続する。逆順では符号が反転する。",
-    ("TV_FAULT", "保存", "置換不可"): "一時ファイルからの置換のみを失敗させる。",
+    ("TV_STORAGE", "保存", "置換不可"): "一時ファイルからの置換のみを失敗させる。",
     ("TV_PICK", "選択の終了方法", "取消"): "ダイアログが空文字を返すケース。",
-    ("TV_KEYS", "数字入力", "同じ数字を連続"): "先頭のゼロも表示に残す。",
-    ("TV_KEYS", "演算キー", "*"): "画面上の × キーに対応。",
-    ("TV_KEYS", "演算キー", "÷"): "画面上の ÷ キーに対応（表示記号は /）。",
+    ("TV_DIGIT", "数字入力", "同じ数字を連続"): "先頭のゼロも表示に残す。",
+    ("TV_OPERATOR", "演算キー", "*"): "画面上の × キーに対応する。",
+    ("TV_OPERATOR", "演算キー", "÷"): "画面上の ÷ キーに対応する。表示記号は / である。",
     ("TV_REJECT", "除数", "ゼロ"): "構文は正しいが除算不可となる境界値。",
     ("TV_PATH", "拡張子", "大文字"): "小文字 .json と同等に受理する。",
     ("TV_MODEL", "右辺", "1"): "除数0は入力不備の通知（TV_REJECT）で確認する。",
@@ -147,7 +173,7 @@ def row_note(vid, axis, value):
     parts = []
     for group in DECISIONS.get(vid, Decision()).omitted:
         for case in group.cases:
-            if vid == "TV_KEYS":
+            if vid in EDIT_ACTIONS:
                 if len(case) != 3 or (axis, value) != (case[0] + "回数", case[2]):
                     continue
                 states = "・".join(c[1] for c in group.cases if len(c) == 3

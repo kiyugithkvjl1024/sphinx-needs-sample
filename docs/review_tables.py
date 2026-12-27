@@ -25,7 +25,7 @@ def design_notes(vid, section):
     box = nodes.container(classes=["test-rationale"])
     if decision.why.strip():
         box += nodes.paragraph("", "", nodes.strong("", "選定理由"), nodes.Text("　" + decision.why))
-    _, _, issues = omission_review(section, decision)
+    _, _, issues = omission_review(vid, section, decision)
     for message in issues:
         box += nodes.paragraph("", "要確認　" + message, classes=["decision-error"])
     return box
@@ -137,10 +137,19 @@ def build_matrices(app, doctree, docname):
             detail = item_table(app, docname, name + "-cases", sid, section, items)
             parts.append(nodes.container("", detail, classes=["needstable_wrapper"]))
             foot = list(notes(sid, items))
-            if vid == "TV_KEYS":
-                foot.insert(0, "操作列　⌫ は削除、C はクリア、* は ×、/ は ÷ のキーを示す。")
+            legend = {
+                "TV_DELETE": "⌫ は削除キーを示す。",
+                "TV_CLEAR": "C はクリアキーを示す。",
+                "TV_OPERATOR": "* は ×、/ は ÷ のキーを示す。",
+            }.get(vid)
+            if legend:
+                foot.append(legend)
             if foot:
-                parts.append(nodes.paragraph("", "　／　".join(foot), classes=["case-notes"]))
+                note = nodes.paragraph(classes=["case-notes"])
+                if not item_columns(sid, items):
+                    note += nodes.strong("", "共通の期待値・条件　")
+                note += nodes.Text("　／　".join(foot))
+                parts.append(note)
         else:
             parts.append(nodes.paragraph("", "該当項目なし"))
         node.replace_self(parts)

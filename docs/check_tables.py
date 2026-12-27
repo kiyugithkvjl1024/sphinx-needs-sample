@@ -28,6 +28,8 @@ class NeedTables(HTMLParser):
     def __init__(self):
         super().__init__()
         self.tables = []
+        self.sections = []
+        self.section_stack = []
         self.table = None
         self.in_head = False
         self.cell = None
@@ -36,6 +38,17 @@ class NeedTables(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        classes = set(attributes.get("class", "").split())
+        if tag == "section":
+            self.section_stack.append([])
+            self.sections.append(self.section_stack[-1])
+        if tag == "table" and self.section_stack:
+            section = self.section_stack[-1]
+            if "needs_type_test_view" in classes:
+                section.append(attributes.get("id"))
+            for role in ("review-matrix", "review-items"):
+                if role in classes:
+                    section.append(role)
         if tag == "p" and "case-notes" in attributes.get("class", "").split():
             self.in_note = True
         if tag == "table" and attributes.get("id", "").startswith("needtable-"):
@@ -60,6 +73,8 @@ class NeedTables(HTMLParser):
             self.cell.append(data)
 
     def handle_endtag(self, tag):
+        if tag == "section" and self.section_stack:
+            self.section_stack.pop()
         if tag == "p":
             self.in_note = False
         if self.table is None:
@@ -132,6 +147,10 @@ def check_feature(html, cases, sid, feature):
     parser.close()
     sections = feature.sections
     tables = parser.tables
+    # ページ全体で表の総数が正しくても、別の節に移動した表は受け入れない。
+    layout = [section for section in parser.sections if section]
+    if layout != [[vid, "review-matrix", "review-items"] for vid in sections]:
+        yield f"{sid} 各節に観点グループ・観点表・項目表が1組ずつ必要である。表示 {layout}"
     if len(tables) != 2 * len(sections):
         yield f"{sid} 表の数が不一致。期待 {2 * len(sections)}、表示 {len(tables)}"
         return
@@ -167,11 +186,14 @@ def check_feature(html, cases, sid, feature):
         restored, errors = restore_conditions(f"{label} 項目表", item_table.rows, axes)
         yield from errors
         item_table.rows = restored
+        groups = [header("No.", rows=2), header("入力・条件", cols=len(axes))]
+        if expectations:
+            groups.append(header("期待値", cols=len(expectations)))
+        elif "共通の期待値・条件" not in item_table.note:
+            yield f"{label} 共通の期待値が項目表の直下にない"
         yield from compare_table(
             f"{label} 項目表", item_table, "review-items",
-            [[header("No.", rows=2), header("入力・条件", cols=len(axes)),
-              header("期待値", cols=len(expectations))],
-             [*axis_headers, *expectation_headers]],
+            [groups, [*axis_headers, *expectation_headers]],
             expected_items,
         )
         columns = observation.headings[0][2:-1] if observation.headings else []

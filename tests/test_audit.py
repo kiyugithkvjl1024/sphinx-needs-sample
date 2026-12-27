@@ -285,7 +285,7 @@ class AuditTest(unittest.TestCase):
         self.assertFalse(findings["pending"])
 
     def test_wrong_view_or_target(self):
-        self.rows["TC_ADD"]["covers"] = ["TV_KEYS"]
+        self.rows["TC_ADD"]["covers"] = ["TV_DIGIT"]
         self.rows["TC_SUB"]["verifies"].append("SP_DIGIT")
         findings, _ = self.report()
         self.assertIn("TC_ADD", findings["orphan"])
@@ -324,14 +324,14 @@ class AuditTest(unittest.TestCase):
 
     def test_editing_omissions_do_not_cover_missing_double_delete(self):
         decisions = dict(self.auditor.DECISIONS)
-        decision = decisions["TV_KEYS"]
-        decisions["TV_KEYS"] = dataclasses.replace(decision, omitted=())
+        for vid in ("TV_DELETE", "TV_CLEAR"):
+            decisions[vid] = dataclasses.replace(decisions[vid], omitted=())
         del self.rows["TC_BACK_REPEAT"]
         with patch.object(self.auditor, "DECISIONS", decisions):
             findings, _ = self.report()
-        self.assertIn("省略理由なし (削除, 空, 2回)", findings["omissions"]["TV_KEYS"])
-        self.assertIn("省略理由なし (クリア, 1文字, 2回)", findings["omissions"]["TV_KEYS"])
-        self.assertIn("8+2⌫⌫", findings["items"]["TV_KEYS"])
+        self.assertIn("省略理由なし (削除, 空, 2回)", findings["omissions"]["TV_DELETE"])
+        self.assertIn("省略理由なし (クリア, 1文字, 2回)", findings["omissions"]["TV_CLEAR"])
+        self.assertIn("8+2⌫⌫", findings["items"]["TV_DELETE"])
 
     def test_invalid_viewpoint_condition_and_number(self):
         self.rows["TC_ADD"]["operator_name"] = ""

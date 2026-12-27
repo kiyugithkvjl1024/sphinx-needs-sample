@@ -14,7 +14,6 @@ html_theme = "sphinx_rtd_theme"
 html_theme_options = {"navigation_depth": 3}
 html_static_path = ["_static"]
 html_css_files = ["review.css"]
-html_js_files = ["matrix.js"]
 extensions = ["myst_parser", "sphinx_needs"]
 # 各節の観点表に共通の凡例。選択肢は星取り表の行に展開する。
 myst_enable_extensions = ["substitution"]

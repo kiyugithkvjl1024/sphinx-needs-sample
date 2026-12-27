@@ -209,22 +209,38 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertIn("TS_MODEL TV_MODEL 観点表 表の配置が不一致", result.stderr)
         self.assertIn("TS_MODEL TV_MODEL 項目表 表の配置が不一致", result.stderr)
 
+    def test_two_pairs_in_one_section_fail_even_if_totals_match(self):
+        self.page = self.output / "features/input.html"
+        self.patch_page(lambda html: re.sub(
+            r'</section>\s*<section [^>]+>', "", html, count=1,
+        ))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("TS_INPUT 各節に観点グループ・観点表・項目表が1組", result.stderr)
+        self.assertNotIn("表の数が不一致", result.stderr)
+
     def test_edit_coverage_and_compact_columns(self):
         sys.path.insert(0, str(ROOT / "docs"))
         self.addCleanup(sys.path.remove, str(ROOT / "docs"))
         from check_tables import NeedTables
         parser = NeedTables()
         parser.feed((self.output / "features/input.html").read_text(encoding="utf-8"))
-        stars, cases = parser.tables[:2]
-        self.assertEqual([name for name, *_ in cases.headings[1]], ["操作列", "式表示"])
-        self.assertIn("起動数　0", cases.note)
-        numbers = [name for name, *_ in stars.headings[0][2:-1]]
         covered = {}
-        for row in stars.rows:
-            if len(row) == len(numbers) + 3:
-                axis = row[0]
-            value, *marks = row[-len(numbers)-2:-1]
-            covered[axis, value] = {n for n, mark in zip(numbers, marks) if mark == "○"}
+        for stars, cases in zip(parser.tables[:8:2], parser.tables[1:8:2], strict=True):
+            numbers = [name for name, *_ in stars.headings[0][2:-1]]
+            self.assertEqual(numbers, [row[0] for row in cases.rows])
+            self.assertIn("起動数　0", cases.note)
+            columns = [name for name, *_ in cases.headings[1]]
+            if "tv-clear" in stars.classes:
+                self.assertEqual(columns, ["操作列"])
+                self.assertIn("式表示　空", cases.note)
+            else:
+                self.assertEqual(columns, ["操作列", "式表示"])
+            for row in stars.rows:
+                if len(row) == len(numbers) + 3:
+                    axis = row[0]
+                value, *marks = row[-len(numbers)-2:-1]
+                covered[axis, value] = {n for n, mark in zip(numbers, marks, strict=True) if mark == "○"}
         for key, number in zip("+-*÷", ("02", "12", "13", "14"), strict=True):
             self.assertEqual(covered["演算キー", key], {"E1-" + number})
         self.assertEqual(covered["数字入力", "同じ数字を連続"], {"E1-11"})
@@ -247,10 +263,12 @@ class FeatureTablesTest(unittest.TestCase):
 
         parsed = NeedTables()
         parsed.feed((self.output / "features/parse.html").read_text(encoding="utf-8"))
-        _, cases = parsed.tables
+        _, cases, _, zero, _, syntax = parsed.tables
         self.assertEqual([name for name, *_ in cases.headings[1]], ["入力式", "戻り値／例外"])
         self.assertIn(["U1-01", "0+0", "(0, +, 0)"], cases.rows)
-        self.assertIn(["U1-06", "8/00", "DivisionByZero"], cases.rows)
+        self.assertIn(["U1-06", "8/00", "DivisionByZero"], zero.rows)
+        self.assertIn("InvalidExpression", syntax.note)
+        self.assertEqual([name for name, *_ in syntax.headings[1]], ["入力式"])
 
         model = NeedTables()
         model.feed(self.page.read_text(encoding="utf-8"))

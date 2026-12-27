@@ -168,7 +168,7 @@ def check_spec(spec, feature, children, findings, accepted):
     if not items:
         findings["pending"][sid] = "テスト項目なし"
     for vid in sorted(views.keys() & plan.keys()):
-        _, _, issues = omission_review(plan[vid], DECISIONS.get(vid, Decision()))
+        _, _, issues = omission_review(vid, plan[vid], DECISIONS.get(vid, Decision()))
         if issues:
             findings["omissions"][vid] = " / ".join(issues)
         if not assigned[vid]:

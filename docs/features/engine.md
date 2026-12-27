@@ -8,24 +8,45 @@
 生成処理 `generate` の異常時の単体テスト仕様である。
 ```
 
-## 失敗した段階と元ファイルの保護
+## スタブの終了と応答
 
-```{test_view} 失敗した段階と元ファイルの保護
-:id: TV_FAULT
+```{test_view} スタブの終了と応答
+:id: TV_RESPONSE
 :layout: focus
 :in_spec: UT_RUN
 :viewpoint: fault_response
 :technique: error_guessing
 
-既存モデルがある状態で障害を1種類ずつ与え、例外コード、既存モデルの保持、ログの最終イベントを確認する。
+スタブの異常終了または不正な応答を与え、例外コード・既存モデル・ログの最終イベントを確認する。
 ```
 
-**観点表**　{{ TV_FAULT }}
+**観点表**　{{ TV_RESPONSE }}
 
 ```{needtable}
 :class: review-matrix
 :style: table
-:filter-func: matrix.select(UT_RUN,TV_FAULT)
+:filter-func: matrix.select(UT_RUN,TV_RESPONSE)
+:sort: case_no
+```
+
+## モデル保存とログ出力
+
+```{test_view} モデル保存とログ出力
+:id: TV_STORAGE
+:layout: focus
+:in_spec: UT_RUN
+:viewpoint: fault_response
+:technique: error_guessing
+
+モデル置換またはログ出力に関わる障害を与え、例外コード・既存モデル・ログの最終イベントを確認する。
+```
+
+**観点表**　{{ TV_STORAGE }}
+
+```{needtable}
+:class: review-matrix
+:style: table
+:filter-func: matrix.select(UT_RUN,TV_STORAGE)
 :sort: case_no
 ```
 

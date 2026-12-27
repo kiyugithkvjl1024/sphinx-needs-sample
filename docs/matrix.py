@@ -104,31 +104,41 @@ class Feature:
 PLAN = {
     "REQ_INPUT": {
         "UT_PARSE": Feature("unit_spec", "U1", {
-            "TV_PARSE": Section(("formula",), (
+            "TV_LIMIT": Section(("formula",), (
                 ("0+0",),
                 ("9999-9999",),
-                ("0008/02",),
                 ("10000+2",),
                 ("8+00002",),
+            )),
+            "TV_ZERO": Section(("formula",), (
+                ("0008/02",),
                 ("8/00",),
+            )),
+            "TV_SYNTAX": Section(("formula",), (
                 ("1.5+2",),
                 ("8+2-1",),
             )),
         }),
         "TS_INPUT": Feature("external_spec", "E1", {
-            "TV_KEYS": Section(("keys",), (
+            "TV_DIGIT": Section(("keys",), (
                 ("1234567890",),
-                ("8+",),
-                ("8+2⌫",),
-                ("8+2C",),
                 ("8",),
                 ("00",),
+            )),
+            "TV_OPERATOR": Section(("keys",), (
+                ("8+",),
                 ("8-",),
                 ("8*",),
                 ("8/",),
+            )),
+            "TV_DELETE": Section(("keys",), (
+                ("8+2⌫",),
                 ("⌫",),
                 ("0⌫",),
                 ("8+2⌫⌫",),
+            )),
+            "TV_CLEAR": Section(("keys",), (
+                ("8+2C",),
                 ("C",),
                 ("0C",),
                 ("8+2CC",),
@@ -165,10 +175,12 @@ PLAN = {
     },
     "REQ_RUN": {
         "UT_RUN": Feature("unit_spec", "U3", {
-            "TV_FAULT": Section(("fault",), (
+            "TV_RESPONSE": Section(("fault",), (
                 ("異常終了",),
                 ("不正JSON",),
                 ("ブロック欠落",),
+            )),
+            "TV_STORAGE": Section(("fault",), (
                 ("置換拒否",),
                 ("ログ先がディレクトリ",),
                 ("出力とログが同一",),

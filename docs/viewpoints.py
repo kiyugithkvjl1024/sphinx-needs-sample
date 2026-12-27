@@ -7,20 +7,26 @@ from matrix import AXES, EXPECTATIONS
 
 # 具体的な試験値と、それが代表する区分を分ける。1入力で複数の観点を確認できる。
 CLASSES = {
-    "TV_PARSE": {
+    "TV_LIMIT": {
         "0+0": (("整数の境界", "最小"),),
         "9999-9999": (("整数の境界", "最大"),),
-        "0008/02": (("先頭ゼロ", "非ゼロの値"),),
         "10000+2": (("桁超過", "左辺"),),
         "8+00002": (("桁超過", "右辺"), ("先頭ゼロ", "桁数に算入")),
+    },
+    "TV_ZERO": {
+        "0008/02": (("先頭ゼロ", "非ゼロの値"),),
         "8/00": (("先頭ゼロ", "除数ゼロ"),),
+    },
+    "TV_SYNTAX": {
         "1.5+2": (("構文違反", "小数"),),
         "8+2-1": (("構文違反", "演算子複数"),),
     },
-    "TV_FAULT": {
+    "TV_RESPONSE": {
         "異常終了": (("プロセス", "終了失敗"),),
         "不正JSON": (("応答の妥当性", "構文不正"),),
         "ブロック欠落": (("応答の妥当性", "構造不正"),),
+    },
+    "TV_STORAGE": {
         "置換拒否": (("保存", "置換不可"),),
         "ログ先がディレクトリ": (("ログ先", "種別不正"),),
         "出力とログが同一": (("ログ先", "モデルと競合"),),
@@ -43,6 +49,14 @@ CLASSES = {
 }
 
 
+EDIT_ACTIONS = {
+    "TV_DIGIT": "数字入力",
+    "TV_OPERATOR": "演算キー",
+    "TV_DELETE": "削除",
+    "TV_CLEAR": "クリア",
+}
+
+
 def edit_class(keys):
     """編集は操作前の表示と末尾の編集キーの回数で判定する。"""
     if keys.isdigit():
@@ -56,14 +70,18 @@ def edit_class(keys):
     return ({"⌫": "削除", "C": "クリア"}[last], size, f"{len(keys) - len(before)}回")
 
 
-def edit_candidates():
-    yield from product(("数字入力",), ("1回", "異なる数字を連続", "同じ数字を連続"))
-    yield from product(("演算キー",), ("+", "-", "*", "÷"))
-    yield from product(("削除", "クリア"), ("空", "1文字", "複数文字"), ("1回", "2回"))
+def edit_candidates(vid):
+    action = EDIT_ACTIONS[vid]
+    if action == "数字入力":
+        yield from product((action,), ("1回", "異なる数字を連続", "同じ数字を連続"))
+    elif action == "演算キー":
+        yield from product((action,), ("+", "-", "*", "÷"))
+    else:
+        yield from product((action,), ("空", "1文字", "複数文字"), ("1回", "2回"))
 
 
 def classify(vid, axes, values):
-    if vid == "TV_KEYS":
+    if vid in EDIT_ACTIONS:
         action, value, *count = edit_class(values[0])
         if count:
             return ((action + "前の表示", value), (action + "回数", count[0]))
@@ -80,7 +98,7 @@ def matrix_groups(vid, section, items):
     for values in section.required:
         for axis, value in classify(vid, section.axes, values):
             groups.setdefault(axis, {}).setdefault(value, [])
-    if vid == "TV_KEYS":
+    if vid in EDIT_ACTIONS:
         # 既存の項目番号を保ったまま、状態は小さい順に並べる。
         for axis, choices in groups.items():
             order = ("空", "1文字", "複数文字") if axis.endswith("前の表示") else ("1回",)
@@ -116,7 +134,7 @@ def preview_matches_block(sid, items):
 
 def item_columns(sid, items):
     if sid == "UT_PARSE":
-        return ["exp_parse_summary"]
+        return ["exp_parse_summary"] if len({item_value(item, "exp_parse_summary") for item in items}) > 1 else []
     matching_preview = preview_matches_block(sid, items)
     return [key for key in EXPECTATIONS[sid]
             if key not in BELOW and not (key == "exp_preview" and matching_preview)
@@ -125,18 +143,19 @@ def item_columns(sid, items):
 
 def notes(sid, items):
     shown = item_columns(sid, items)
-    for key, title in [("input_note", "追加条件"), *EXPECTATIONS[sid].items()]:
+    expectations = (
+        [("exp_parse_summary", LABELS["exp_parse_summary"])]
+        if sid == "UT_PARSE" else EXPECTATIONS[sid].items()
+    )
+    for key, title in [("input_note", "追加条件"), *expectations]:
         if key in shown:
-            continue
-        if sid == "UT_PARSE" and key != "input_note":
-            # この仕様の期待値は「戻り値／例外」欄にまとめて記載する。
             continue
         if key == "exp_preview" and preview_matches_block(sid, items):
             yield f"{title}　演算ブロックと同名"
             continue
         groups = {}
         for item in items:
-            value = item[key]
+            value = item_value(item, key)
             if key == "input_note" and value == "—":
                 continue
             groups.setdefault(value, []).append(item["case_no"])

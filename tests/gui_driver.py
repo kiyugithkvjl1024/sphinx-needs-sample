@@ -15,6 +15,7 @@ from tool import engine, main
 
 
 OPERATORS = {"加算": "+", "減算": "-", "乗算": "*", "除算": "/"}
+EDIT_VIEWS = ("TV_DIGIT", "TV_OPERATOR", "TV_DELETE", "TV_CLEAR")
 EDIT_KEYS = {"⌫": "BS"}
 ORIGINAL_MODEL = b'{"original": true}\r\n'
 ORIGINAL_LOG = b'{"event":"previous"}\n'
@@ -80,7 +81,7 @@ def observe_input(test, app, item, initial, alternate, processes):
     test.assertEqual(app.expression.get(), "")
     test.assertEqual(Path(app.output.get()), initial)
     test.assertEqual(len(processes), 0)
-    if view == "TV_KEYS":
+    if view in EDIT_VIEWS:
         press(app, (EDIT_KEYS.get(key, key) for key in item["keys"]))
     elif view == "TV_PICK":
         press(app, "8+2")
@@ -228,7 +229,7 @@ def observe(test, item, folder):
 
         with (patch.object(engine.subprocess, "Popen", side_effect=record_start),
               patch.object(Path, "replace", autospec=True, side_effect=record_replace)):
-            if view in ("TV_KEYS", "TV_PICK", "TV_REJECT"):
+            if item["checks"] == "TS_INPUT":
                 return observe_input(test, app, item, output, alternate, processes)
             if view == "TV_MODEL":
                 return observe_model_gui(test, app, item, output, processes, replaced)

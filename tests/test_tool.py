@@ -11,7 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tool import engine, matlab_stub
-from gui_driver import OPERATORS, observe_gui
+from gui_driver import EDIT_VIEWS, OPERATORS, observe_gui
 
 ITEMS = ROOT / "docs/items.md"
 
@@ -89,15 +89,15 @@ def observe_fault(test, fault):
 
 
 def observe_unit(test, item):
-    if item["covers"] == "TV_PARSE":
+    if item["checks"] == "UT_PARSE":
         try:
             left, op, right = engine.parse_expression(item["formula"])
         except engine.GenerationError as exc:
             return dict(exp_left="なし", exp_symbol="なし", exp_right="なし", exp_error=exc.code)
         return dict(exp_left=str(left), exp_symbol=op, exp_right=str(right), exp_error="なし")
-    if item["covers"] == "TV_BLOCK":
+    if item["checks"] == "UT_MODEL":
         return observe_model(test, matlab_stub.build_model(8, OPERATORS[item["operator_name"]], 2))
-    test.assertEqual(item["covers"], "TV_FAULT")
+    test.assertEqual(item["checks"], "UT_RUN")
     return observe_fault(test, item["fault"])
 
 
@@ -113,7 +113,7 @@ def make_test(item, observe):
     def run(test):
         expected = {k: v for k, v in item.items() if k.startswith("exp_")}
         note = "—"
-        if item["covers"] == "TV_FAULT":
+        if item["checks"] == "UT_RUN":
             note = "既存モデルあり"
         elif item.get("response_kind") == "応答停止":
             note = "期限0.2秒"
@@ -126,10 +126,10 @@ def make_test(item, observe):
 
 # 実行できる入力の種類を節単位で登録する。新しい節の未実装を見逃さない。
 DRIVERS = {
-    "UT_PARSE": ("TV_PARSE",),
+    "UT_PARSE": ("TV_LIMIT", "TV_ZERO", "TV_SYNTAX"),
     "UT_MODEL": ("TV_BLOCK",),
-    "UT_RUN": ("TV_FAULT",),
-    "TS_INPUT": ("TV_KEYS", "TV_PICK", "TV_REJECT"),
+    "UT_RUN": ("TV_RESPONSE", "TV_STORAGE"),
+    "TS_INPUT": (*EDIT_VIEWS, "TV_PICK", "TV_REJECT"),
     "TS_MODEL": ("TV_MODEL",),
     "TS_RUN": ("TV_SAVE", "TV_STOP", "TV_PATH"),
 }

@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 
 from case_defaults import DEFAULTS
-from viewpoints import matrix_groups, item_columns, LABELS, notes
+from viewpoints import matrix_groups, item_columns, item_value, LABELS, notes
 from matrix import AXES, EXPECTATIONS, PLAN
 from rationale import row_note
 
@@ -150,13 +150,13 @@ def check_feature(html, cases, sid, feature):
         group = [item for item in cases if item["covers"] == [vid]]
         observation_rows, spans = expected_observations(vid, section, group)
         expectations = item_columns(sid, group)
-        expectation_headers = [header(LABELS.get(k, EXPECTATIONS[sid][k])) for k in expectations]
+        expectation_headers = [header(LABELS.get(k) or EXPECTATIONS[sid][k]) for k in expectations]
         for note in notes(sid, group):
             if note not in item_table.note:
                 yield f"{label} 項目表直下の補足が不一致 {note}"
         expected_items = [
             [item["case_no"], *(item[key] for key in axes),
-             *(item[key] for key in expectations)]
+             *(item_value(item, key) for key in expectations)]
             for item in group
         ]
         yield from compare_table(

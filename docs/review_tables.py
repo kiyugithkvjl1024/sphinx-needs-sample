@@ -8,7 +8,7 @@ from sphinx_needs.directives.needtable import Needtable
 from sphinx_needs.filter_common import process_filters
 
 from case_defaults import DEFAULTS
-from viewpoints import matrix_groups, notes, item_columns, LABELS
+from viewpoints import matrix_groups, notes, item_columns, item_value, LABELS
 from matrix import AXES, PLAN, EXPECTATIONS
 from rationale import DECISIONS, PURPOSES, Decision, omission_review, row_note
 
@@ -86,7 +86,7 @@ def item_table(app, docname, table_id, sid, section, items):
             continue
         first += nodes.entry("", nodes.paragraph("", title), morecols=len(fields) - 1)
         for key in fields:
-            label = AXES[key][0] if key in inputs else LABELS.get(key, EXPECTATIONS[sid][key])
+            label = AXES[key][0] if key in inputs else LABELS.get(key) or EXPECTATIONS[sid][key]
             second += cell(label, "needs_" + key)
     group += nodes.thead("", first, second)
     body = nodes.tbody()
@@ -97,7 +97,7 @@ def item_table(app, docname, table_id, sid, section, items):
                             nodes.Text(item["case_no"]), item["title"])
         row += nodes.entry("", nodes.paragraph("", "", link), classes=["needs_case_no"])
         for key in inputs + outputs:
-            value = item[key]
+            value = item_value(item, key)
             if key in inputs and DEFAULTS.get(key) == value:
                 value = "—"
             row += cell(value, "needs_" + key)

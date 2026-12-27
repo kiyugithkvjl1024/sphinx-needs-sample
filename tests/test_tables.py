@@ -77,7 +77,7 @@ class FeatureTablesTest(unittest.TestCase):
         self.patch_review_table(
             "review-matrix",
             lambda table: table.replace(
-                "除算以外は右辺2で種類を判別できる。",
+                "除算以外は右辺2でブロック種別を判別できる。",
                 "誤った省略理由。",
                 1,
             ),
@@ -174,7 +174,7 @@ class FeatureTablesTest(unittest.TestCase):
 
     def test_expectations_header_span_mismatch(self):
         def change_colspan(table):
-            return re.sub(r'(<th\b[^>]*\bcolspan=")3("[^>]*>\s*<p>期待値</p>)',
+            return re.sub(r'(<th\b[^>]*\bcolspan=")2("[^>]*>\s*<p>期待値</p>)',
                           r"\g<1>1\g<2>", table, count=1)
 
         self.patch_review_table("review-items", change_colspan)
@@ -238,3 +238,26 @@ class FeatureTablesTest(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("項目表直下の補足が不一致", result.stderr)
+
+    def test_parse_and_preview_expectations_remain_visible_in_compact_form(self):
+        sys.path.insert(0, str(ROOT / "docs"))
+        self.addCleanup(sys.path.remove, str(ROOT / "docs"))
+        from check_tables import NeedTables
+        from viewpoints import item_columns
+
+        parsed = NeedTables()
+        parsed.feed((self.output / "features/parse.html").read_text(encoding="utf-8"))
+        _, cases = parsed.tables
+        self.assertEqual([name for name, *_ in cases.headings[1]], ["入力式", "戻り値／例外"])
+        self.assertIn(["U1-01", "0+0", "(0, +, 0)"], cases.rows)
+        self.assertIn(["U1-06", "8/00", "DivisionByZero"], cases.rows)
+
+        model = NeedTables()
+        model.feed(self.page.read_text(encoding="utf-8"))
+        _, cases = model.tables
+        self.assertNotIn("画面の OP", [name for name, *_ in cases.headings[1]])
+        self.assertIn("画面の OP　演算ブロックと同名", cases.note)
+        expectations = {"exp_values": "8・2", "exp_wires": "規定の3本", "exp_layout": "規定位置"}
+        first = {**expectations, "exp_block": "Add", "exp_preview": "Add"}
+        second = {**expectations, "exp_block": "Divide", "exp_preview": "Multiply"}
+        self.assertIn("exp_preview", item_columns("TS_MODEL", [first, second]))

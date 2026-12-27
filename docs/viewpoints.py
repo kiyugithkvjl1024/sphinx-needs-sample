@@ -96,11 +96,30 @@ def matrix_groups(vid, section, items):
 
 # 項目表には差のある観測点だけを表示し、共通の期待と補助条件は直下へ移す。
 BELOW = {"exp_starts", "exp_closed", "exp_message"}
-LABELS = {"exp_message": "生成時の通知"}
+LABELS = {"exp_message": "生成時の通知", "exp_parse_summary": "戻り値／例外"}
+
+
+def item_value(item, key):
+    """解析結果の観測点を表示時だけ1セルにまとめる。"""
+    if key != "exp_parse_summary":
+        return item[key]
+    if item["exp_error"] != "なし":
+        return item["exp_error"]
+    return f"({item['exp_left']}, {item['exp_symbol']}, {item['exp_right']})"
+
+
+def preview_matches_block(sid, items):
+    return sid == "TS_MODEL" and bool(items) and all(
+        item["exp_preview"] and item["exp_preview"] == item["exp_block"] for item in items
+    )
 
 
 def item_columns(sid, items):
-    return [key for key in EXPECTATIONS[sid] if key not in BELOW
+    if sid == "UT_PARSE":
+        return ["exp_parse_summary"]
+    matching_preview = preview_matches_block(sid, items)
+    return [key for key in EXPECTATIONS[sid]
+            if key not in BELOW and not (key == "exp_preview" and matching_preview)
             and len({item[key] for item in items}) > 1]
 
 
@@ -108,6 +127,12 @@ def notes(sid, items):
     shown = item_columns(sid, items)
     for key, title in [("input_note", "追加条件"), *EXPECTATIONS[sid].items()]:
         if key in shown:
+            continue
+        if sid == "UT_PARSE" and key != "input_note":
+            # この仕様の期待値は「戻り値／例外」欄にまとめて記載する。
+            continue
+        if key == "exp_preview" and preview_matches_block(sid, items):
+            yield f"{title}　演算ブロックと同名"
             continue
         groups = {}
         for item in items:

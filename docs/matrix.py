@@ -23,7 +23,7 @@ EXPECTATIONS = {
     "TS_INPUT": {
         "exp_display": "式表示",
         "exp_path": "出力先",
-        "exp_message": "生成操作の応答",
+        "exp_message": "生成時の通知",
         "exp_starts": "起動数",
     },
     "TS_MODEL": {
@@ -44,9 +44,9 @@ EXPECTATIONS = {
 EXPECTATION_FIELDS = {k: v for fields in EXPECTATIONS.values() for k, v in fields.items()}
 
 AXES = {
-    "formula": ('入力式', ('0+0', '9999-9999', '0008/02', '10000+2', '8+00002', '8/00', '1.5+2', '8+2-1', '8+', '8/0')),
-    "operator_name": ('演算', ('加算', '減算', '乗算', '除算')),
-    "fault": ('障害', ('異常終了', '不正JSON', 'ブロック欠落', '置換拒否', 'ログ先がディレクトリ', '出力とログが同一')),
+    "formula": ("入力式", ("0+0", "9999-9999", "0008/02", "10000+2", "8+00002", "8/00", "1.5+2", "8+2-1", "8+", "8/0")),
+    "operator_name": ("演算", ("加算", "減算", "乗算", "除算")),
+    "fault": ("障害", ("異常終了", "不正JSON", "ブロック欠落", "置換拒否", "ログ先がディレクトリ", "出力とログが同一")),
     "keys": ("操作列", (
         "1234567890",
         "8+",
@@ -64,12 +64,12 @@ AXES = {
         "0C",
         "8+2CC",
     )),
-    "selection": ('参照結果', ('別名を選択', 'キャンセル')),
-    "right_value": ('右辺', ('2', '1')),
-    "prior": ('既存モデル', ('なし', 'あり')),
-    "history": ('既存ログ', ('なし', 'あり')),
-    "response_kind": ('スタブ応答', ('ブロック欠落', '応答停止')),
-    "path_kind": ('出力先', ('相対パス', '拡張子.txt', '親なし', '拡張子.JSON')),
+    "selection": ("参照結果", ("別名を選択", "キャンセル")),
+    "right_value": ("右辺", ("2", "1")),
+    "prior": ("既存モデル", ("なし", "あり")),
+    "history": ("既存ログ", ("なし", "あり")),
+    "response_kind": ("スタブ応答", ("ブロック欠落", "応答停止")),
+    "path_kind": ("出力先", ("相対パス", "拡張子.txt", "親なし", "拡張子.JSON")),
 }
 
 
@@ -104,15 +104,15 @@ class Feature:
 PLAN = {
     "REQ_INPUT": {
         "UT_PARSE": Feature("unit_spec", "U1", {
-            "TV_PARSE": Section(('formula',), (
-                ('0+0',),
-                ('9999-9999',),
-                ('0008/02',),
-                ('10000+2',),
-                ('8+00002',),
-                ('8/00',),
-                ('1.5+2',),
-                ('8+2-1',),
+            "TV_PARSE": Section(("formula",), (
+                ("0+0",),
+                ("9999-9999",),
+                ("0008/02",),
+                ("10000+2",),
+                ("8+00002",),
+                ("8/00",),
+                ("1.5+2",),
+                ("8+2-1",),
             )),
         }),
         "TS_INPUT": Feature("external_spec", "E1", {
@@ -133,63 +133,63 @@ PLAN = {
                 ("0C",),
                 ("8+2CC",),
             )),
-            "TV_PICK": Section(('selection',), (
-                ('別名を選択',),
-                ('キャンセル',),
+            "TV_PICK": Section(("selection",), (
+                ("別名を選択",),
+                ("キャンセル",),
             )),
-            "TV_REJECT": Section(('formula',), (
-                ('8+',),
-                ('10000+2',),
-                ('8/0',),
+            "TV_REJECT": Section(("formula",), (
+                ("8+",),
+                ("10000+2",),
+                ("8/0",),
             )),
         }),
     },
     "REQ_MODEL": {
         "UT_MODEL": Feature("unit_spec", "U2", {
-            "TV_BLOCK": Section(('operator_name',), (
-                ('加算',),
-                ('減算',),
-                ('乗算',),
-                ('除算',),
+            "TV_BLOCK": Section(("operator_name",), (
+                ("加算",),
+                ("減算",),
+                ("乗算",),
+                ("除算",),
             )),
         }),
         "TS_MODEL": Feature("external_spec", "E2", {
-            "TV_MODEL": Section(('operator_name', 'right_value'), (
-                ('加算', '2'),
-                ('減算', '2'),
-                ('乗算', '2'),
-                ('除算', '2'),
-                ('除算', '1'),
+            "TV_MODEL": Section(("operator_name", "right_value"), (
+                ("加算", "2"),
+                ("減算", "2"),
+                ("乗算", "2"),
+                ("除算", "2"),
+                ("除算", "1"),
             )),
         }),
     },
     "REQ_RUN": {
         "UT_RUN": Feature("unit_spec", "U3", {
-            "TV_FAULT": Section(('fault',), (
-                ('異常終了',),
-                ('不正JSON',),
-                ('ブロック欠落',),
-                ('置換拒否',),
-                ('ログ先がディレクトリ',),
-                ('出力とログが同一',),
+            "TV_FAULT": Section(("fault",), (
+                ("異常終了",),
+                ("不正JSON",),
+                ("ブロック欠落",),
+                ("置換拒否",),
+                ("ログ先がディレクトリ",),
+                ("出力とログが同一",),
             )),
         }),
         "TS_RUN": Feature("external_spec", "E3", {
-            "TV_SAVE": Section(('prior', 'history'), (
-                ('なし', 'なし'),
-                ('あり', 'あり'),
-                ('あり', 'なし'),
+            "TV_SAVE": Section(("prior", "history"), (
+                ("なし", "なし"),
+                ("あり", "あり"),
+                ("あり", "なし"),
             )),
-            "TV_STOP": Section(('response_kind', 'prior'), (
-                ('ブロック欠落', 'なし'),
-                ('ブロック欠落', 'あり'),
-                ('応答停止', 'あり'),
+            "TV_STOP": Section(("response_kind", "prior"), (
+                ("ブロック欠落", "なし"),
+                ("ブロック欠落", "あり"),
+                ("応答停止", "あり"),
             )),
-            "TV_PATH": Section(('path_kind',), (
-                ('相対パス',),
-                ('拡張子.txt',),
-                ('親なし',),
-                ('拡張子.JSON',),
+            "TV_PATH": Section(("path_kind",), (
+                ("相対パス",),
+                ("拡張子.txt",),
+                ("親なし",),
+                ("拡張子.JSON",),
             )),
         }),
     },

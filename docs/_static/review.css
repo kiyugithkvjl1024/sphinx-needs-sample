@@ -48,7 +48,7 @@
     background: #e5eff6;
     color: #1c4561;
 }
-/* 星取り表。横に長い節では観点と値を残し、項目列と補足をスクロールする。 */
+/* 星取り表。幅が不足する場合は matrix.js で観点ごとに分ける。 */
 .rst-content table.review-matrix {
     --axis-width: 128px;
     --value-width: 144px;
@@ -176,21 +176,6 @@
     .wy-nav-content-wrap .wy-nav-content { padding: 16px; }
     .rst-content p:has(+ .review-matrix) strong { display: block; }
     .rst-content table.review-matrix { --axis-width: 72px; --value-width: 96px; }
-    /* 固定2列と左右の余白を除き、右端まで送ったときに補足の全文が読める幅にする。 */
-    .rst-content table.review-matrix .row-note {
-        --note-width: min(300px, calc(100vw - 208px));
-        width: var(--note-width);
-        min-width: var(--note-width);
-        max-width: var(--note-width);
-    }
-    .rst-content table.review-matrix .case-link { min-width: 64px; }
-    .rst-content p:has(+ .review-matrix) strong::after {
-        content: "横にスクロールして補足を確認 →";
-        padding-left: 12px;
-        color: #465f72;
-        font-size: 0.8rem;
-        font-weight: normal;
-    }
     .rst-content table.review-matrix :is(.axis,.choice,.case-link) p { font-size: 13px; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) p { font-size: 13px; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) {
@@ -245,19 +230,19 @@
 .trace-issue { color: #942f10; font-weight: bold; }
 .trace-shortcut { font-size: 13px; }
 .rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings),
-.rst-content #common-settings table.docutils {
+.rst-content :is(#common-settings,#expected-notation) table.docutils {
     width: 100%;
     table-layout: fixed;
 }
-.rst-content #common-settings table.docutils :is(th,td),
+.rst-content :is(#common-settings,#expected-notation) table.docutils :is(th,td),
 .rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) :is(th,td) {
     white-space: normal;
     overflow-wrap: anywhere;
     padding: 8px 12px;
     vertical-align: top;
 }
-.rst-content #common-settings table.docutils th:first-child { width: 23%; }
-.rst-content #common-settings table.docutils th,
+.rst-content :is(#common-settings,#expected-notation) table.docutils th:first-child { width: 23%; }
+.rst-content :is(#common-settings,#expected-notation) table.docutils th,
 .rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) th {
     background: #215f86;
     color: white;
@@ -292,6 +277,55 @@
     .rst-content table.review-matrix.tv-keys { --axis-width: 72px; --value-width: 96px; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) { padding: 8px 4px; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) p { font-size: 13px; }
-    .rst-content .wy-table-responsive table.trace-matrix { min-width: 700px; }
-    .rst-content #common-settings table.docutils :is(th,td) { padding: 8px; }
+    /* 仕様を先頭にし、同じ行の要求・設計と実行結果を2列で続ける。 */
+    .rst-content .wy-table-responsive table.trace-matrix :is(thead,colgroup) { display: none; }
+    .rst-content table.trace-matrix, .rst-content table.trace-matrix tbody { display: block; }
+    .rst-content table.trace-matrix tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-bottom: 16px;
+    }
+    .rst-content table.trace-matrix td:is(:nth-child(2),:last-child) { grid-column: 1 / -1; }
+    .rst-content table.trace-matrix td:nth-child(2) { order: -1; background: #edf4f8; }
+    .rst-content table.trace-matrix td::before {
+        display: block;
+        font-weight: bold;
+        color: #1c4561;
+        margin-bottom: 4px;
+    }
+    .rst-content table.trace-matrix td:first-child::before { content: "要求"; }
+    .rst-content table.trace-matrix td:nth-child(2)::before { content: "仕様"; }
+    .rst-content table.trace-matrix td:nth-child(3)::before { content: "設計 → 実装"; }
+    .rst-content table.trace-matrix td:last-child::before { content: "外部項目 → 判定"; }
+    .rst-content :is(#common-settings,#expected-notation) table.docutils :is(th,td) { padding: 8px; }
+}
+
+/* 幅の狭い画面でも値と該当 No. を同時に読めるようにする。 */
+.rst-content .needstable_wrapper [hidden] { display: none; }
+.rst-content .axis-tables table.docutils {
+    width: 100%;
+    table-layout: fixed;
+    margin-bottom: 12px;
+}
+.rst-content .axis-tables table.docutils :is(th,td) {
+    text-align: center;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 8px 4px;
+    line-height: 1.5;
+}
+.rst-content .axis-tables table.docutils thead th { background: #e5eff6; color: #1c4561; }
+.rst-content .axis-tables table.docutils th:first-child { width: 28%; }
+.rst-content .axis-tables table.docutils td.selected p { color: #136460; font-size: 18px; }
+.rst-content .axis-tables table.docutils td.axis-note {
+    text-align: left;
+    color: #334c60;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+.rst-content .axis-tables .uncovered th { background: #fff1d6; }
+@media print {
+    .rst-content .needstable_wrapper table.review-matrix[hidden] { display: table; }
+    .rst-content .axis-tables { display: none; }
 }

@@ -1,6 +1,9 @@
 /* 網羅性とその関連ページ。状態の色は、棒・凡例・表で同じものを使う。 */
 :root {
+    --side-spec: #4f7d2f;
+    --side-result: #7a4d94;
     --state-passed: #1b7f77;
+    --state-covered: #4f7d2f;
     --state-waived: #9fb2c0;
     --state-stale: #b98a00;
     --state-unknown: #d9731a;
@@ -36,7 +39,8 @@
 .verdict-figures .alert strong { color: #8a4b00; }
 .verdict-figures .clear strong { color: #115951; }
 
-.rst-content .overview-label { margin: 0 0 4px; font-weight: bold; color: #1c4561; font-size: 14px; }
+.rst-content .overview-label { margin: 0 0 4px; color: #465f72; font-size: 14px; }
+.overview-label strong { color: #1c4561; font-size: 15px; }
 .state-bar { display: flex; gap: 2px; height: 16px; }
 .state-bar span { flex: 0 1 0; min-width: 4px; }
 .rst-content ul.state-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 12px; }
@@ -46,6 +50,7 @@
 .state-legend b { font-variant-numeric: tabular-nums; }
 .state-legend .zero { color: #5a6b78; }
 .state-passed { background: var(--state-passed); }
+.state-covered { background: var(--state-covered); }
 .state-waived { background: var(--state-waived); }
 .state-stale { background: var(--state-stale); }
 .state-unknown { background: var(--state-unknown); }
@@ -73,11 +78,20 @@
 .rst-content .finding-title { margin: 16px 0 4px; color: #7d1a14; }
 
 .guide-list th:first-child { width: 62%; }
-.metric-list th:is(:first-child,:nth-child(2)) { width: 24%; }
+.metric-list th:first-child { width: 15%; }
+.metric-list th:nth-child(2) { width: 18%; }
+.metric-list th:nth-child(3) { width: 24%; }
 .priority-list th:first-child { width: 20%; }
 .ai-list th:first-child { width: 24%; }
 .ai-list th:last-child { width: 10%; }
 .ai-list em { font-style: normal; }
+
+/* テスト仕様（定義）とテスト結果（記録）を、どのページでも同じ2色で区別する。 */
+.rst-content .wy-table-responsive table.priority-counts th.side-spec,
+.rst-content .wy-table-responsive table.trace-matrix th:nth-child(5) { background: var(--side-spec); }
+.rst-content .wy-table-responsive table.priority-counts th.side-result,
+.rst-content .wy-table-responsive table.trace-matrix th:nth-child(6) { background: var(--side-result); }
+.rst-content .wy-table-responsive table.priority-counts th { vertical-align: middle; }
 
 .trace-model { margin: 0; }
 .trace-model svg { display: block; width: 100%; max-width: 520px; }
@@ -87,6 +101,8 @@
 .trace-model text.beside { text-anchor: start; }
 .trace-model text.short { fill: #942f10; }
 .trace-model text.optional { fill: #5a6b78; font-weight: normal; }
+.trace-model rect.side-spec { fill: #eef5e8; stroke: var(--side-spec); }
+.trace-model rect.side-result { fill: #f5edf8; stroke: var(--side-result); }
 .trace-model path { fill: none; stroke: #1b7f77; stroke-width: 1.6; }
 .trace-model path.short { stroke: #b3261e; }
 .trace-model path.optional { stroke: #7a8b98; stroke-dasharray: 5 4; }
@@ -113,6 +129,17 @@
 #explorer label { display: inline-block; font-weight: bold; color: #1c4561; margin: 0 8px 0 0; }
 #explorer select { width: auto; max-width: min(100%, 460px); margin: 0 24px 8px 0; padding: 6px; font-size: 14px; }
 .rst-content #explore-view .tier { margin: 12px 0 4px; font-weight: bold; color: #1c4561; }
+.rst-content #explore-view section { margin-top: 20px; }
+.rst-content #explore-view .side-spec { padding: 12px 16px 16px; border-left: 6px solid var(--side-spec); background: #f5f9f1; }
+.rst-content #explore-view .side-result { padding: 12px 16px 16px; border-left: 6px solid var(--side-result); background: #faf5fc; }
+.rst-content #explore-view h2 { margin: 0; font-size: 1.2rem; }
+.rst-content #explore-view .area-note { margin: 0; font-size: 14px; color: #465f72; }
+.rst-content #explore-view :is(.side-spec,.side-result) li { background: white; }
+.rst-content #explore-view :is(.side-spec,.side-result) ul { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.rst-content #explore-view dl { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 0 8px; margin: 4px 0 0; }
+.rst-content #explore-view :is(dt,dd) { margin: 0; line-height: 1.5; }
+.rst-content #explore-view .side-result div > dl { margin: 0 0 8px; font-size: 13px; }
+.rst-content #explore-view dt { font-weight: normal; color: #5a6b78; }
 .rst-content #explore-view ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin: 0; }
 .rst-content #explorer { margin-bottom: 24px; }
 .rst-content #explore-view li {
@@ -136,7 +163,8 @@
     .rst-content .wy-table-responsive table.coverage-table :is(th,td) { padding: 6px; }
     .rst-content .wy-table-responsive table.coverage-table :is(th,td) p { font-size: 13px; }
     #explorer select { width: 100%; margin-right: 0; }
-    .rst-content #explore-view ul { grid-template-columns: minmax(0, 1fr); }
+    .rst-content #explore-view :is(ul,.side-spec ul,.side-result ul) { grid-template-columns: minmax(0, 1fr); }
+    .rst-content #explore-view :is(.side-spec,.side-result) { padding: 8px 8px 12px; }
     .rst-content .dataTables_wrapper :is(.dataTables_filter,.dt-buttons) { float: none; text-align: left; margin-bottom: 8px; }
 
     /* 列の多い表は1件ずつのまとまりにし、見出しを各値の前に付ける。 */
@@ -159,13 +187,14 @@
         font-weight: bold;
         color: #1c4561;
     }
-    .rst-content table.trace-matrix td:nth-child(2) { grid-column: 1 / -1; }
+    .rst-content table.trace-matrix td:is(:nth-child(2),:nth-child(4)) { grid-column: 1 / -1; }
     .rst-content table.trace-matrix td:nth-child(2) { order: -1; background: #edf4f8; }
     .rst-content table.trace-matrix td:first-child::before { content: "要求"; }
     .rst-content table.trace-matrix td:nth-child(2)::before { content: "仕様"; }
     .rst-content table.trace-matrix td:nth-child(3)::before { content: "優先度"; }
     .rst-content table.trace-matrix td:nth-child(4)::before { content: "設計 → 実装"; }
-    .rst-content table.trace-matrix td:nth-child(5)::before { content: "外部項目 → 判定"; }
+    .rst-content table.trace-matrix td:nth-child(5)::before { content: "外部テスト項目"; }
+    .rst-content table.trace-matrix td:nth-child(6)::before { content: "テスト結果"; }
     .rst-content table.audit-findings td:nth-child(2)::before { content: "優先度"; }
     .rst-content table.audit-findings td:nth-child(3)::before { content: "不足している段"; }
     .rst-content table.audit-findings td:nth-child(4)::before { content: "指摘"; }
@@ -173,7 +202,7 @@
     .rst-content table.impact-list td:nth-child(2)::before { content: "変更"; }
     .rst-content table.impact-list td:nth-child(3)::before { content: "最終変更"; }
     .rst-content table.impact-list td:nth-child(4)::before { content: "影響するテスト項目"; }
-    .rst-content table.impact-list td:nth-child(5)::before { content: "状態"; }
+    .rst-content table.impact-list td:nth-child(5)::before { content: "テスト結果"; }
     .rst-content table.ai-list td:nth-child(2)::before { content: "根拠（原文の引用）"; }
     .rst-content table.ai-list td:nth-child(3)::before { content: "食い違いと対応の候補"; }
     .rst-content table.ai-list td:nth-child(4)::before { content: "採否"; }

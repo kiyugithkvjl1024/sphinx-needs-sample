@@ -11,6 +11,7 @@ from sphinx_needs.data import SphinxNeedsData
 import changes
 import health
 from audit_cases import SCOPE, WAIVER_FIELDS, audit_report
+from matrix import expected_observations
 
 
 # 分類ごとに、不足している段と次の処置を定める。
@@ -36,15 +37,20 @@ ACTIONS = {
     "number": ("項目番号", "項目番号の重複・書式を直す"),
     "failed": ("実行結果", "原因を直して再実行する"),
     "unknown": ("実行結果", "対象の版と環境で実行する"),
-    "stale": ("再確認", "変更後の内容で再実行する"),
+    "stale": ("合格の鮮度", "変更後の内容で再実行する"),
 }
-GROUPS = {"gap": "リンク・項目の抜け", "run": "失敗・未実施", "stale": "合格後の変更（要再確認）"}
+GROUPS = {
+    "gap": "仕様・テスト仕様　リンク・項目の抜け",
+    "run": "テスト結果　失敗・未実施",
+    "stale": "テスト結果　合格後の変更（要再確認）",
+}
 VERDICTS = {
     "passed": "合格", "failed": "不合格", "error": "実行エラー",
-    "skipped": "未実施", "unknown": "判定不能",
+    "skipped": "未実施",
 }
 KINDS = {
     "req": "要求", "spec": "仕様", "design": "設計", "impl": "実装", "test": "テスト項目",
+    "unit_result": "テスト結果", "external_result": "テスト結果",
 }
 
 
@@ -69,6 +75,19 @@ def table(style, headings, widths, body):
 
 def raw(text):
     return nodes.raw("", text, format="html")
+
+
+def state_bar(title, population, states, counts):
+    total = sum(counts.values())
+    bar = "".join(f'<span class="state-{key}" style="flex-grow:{counts[key]}"></span>'
+                  for key in states if counts[key])
+    legend = "".join(
+        f'<li class="{"" if counts[key] else "zero"}"><i class="state-{key}"></i>'
+        f'{escape(label)} <b>{counts[key]}/{total}</b></li>' for key, label in states.items())
+    return [
+        line("overview-label", nodes.strong("", title), "　" + population),
+        raw(f'<div class="state-bar" aria-hidden="true">{bar}</div><ul class="state-legend">{legend}</ul>'),
+    ]
 
 
 class Report:
@@ -121,40 +140,35 @@ class Report:
     def verdict(self):
         status = health.verdict(self.rows, self.findings)
         waiting = len(health.pending_waivers(self.rows))
-        items = [n for n in self.rows.values() if n["type"] == "test"]
-        passed = sum(health.item_state(n, self.findings, self.accepted) == "passed" for n in items)
         style = {"不可": "incomplete", "条件付き可": "conditional", "可": "complete"}[status]
         box = nodes.container(classes=["coverage-verdict", style])
-        box += line("verdict-title", nodes.strong("", status), f"{len(items)}項目中{passed}件合格")
+        box += line("verdict-title", nodes.strong("", status))
         box += line("verdict-detail", {
-            "不可": "必須の網羅または実行結果に不足がある。下の指摘を処置する。",
-            "条件付き可": f"必須の網羅に不足はない。残る条件は、省略・対象外{waiting}件の承認である。",
-            "可": "必須の網羅に不足はなく、省略・対象外はすべて承認済みである。",
+            "不可": "テスト仕様の網羅またはテスト結果に不足がある。下の指摘を処置する。",
+            "条件付き可": f"テスト仕様の必須の網羅とテスト結果に不足はない。残る条件は、省略・対象外{waiting}件の承認である。",
+            "可": "テスト仕様の必須の網羅とテスト結果に不足はなく、省略・対象外はすべて承認済みである。",
         }[status])
 
         figures = nodes.bullet_list(classes=["verdict-figures"])
         for count, label, anchor in (
-            (len(self.problems["gap"]), "リンク・項目の抜け", "sec-action"),
-            (len(self.problems["run"]) + len(self.problems["stale"]), "失敗・未実施・要再確認", "sec-action"),
+            (len(self.problems["gap"]), "仕様・テスト仕様の抜け", "sec-action"),
+            (len(self.problems["run"]) + len(self.problems["stale"]), "テスト結果の失敗・未実施・要再確認", "sec-action"),
             (waiting, "省略・対象外の承認待ち", "sec-waivers"),
         ):
             jump = nodes.reference("", "", nodes.strong("", f"{count}件"), nodes.Text(label),
                                    refuri="#" + anchor, internal=True)
             figures += nodes.list_item("", line(None, jump), classes=["alert" if count else "clear"])
-        return [box, figures, *self.state_bar(), self.delta()]
+        return [box, figures, *self.state_bars(), self.delta()]
 
-    def state_bar(self):
-        counts = health.combination_states(self.rows, self.findings, self.accepted)
-        total = sum(counts.values())
-        order = ["passed", "stale", "unknown", "failed", "gap", "waived"]
-        bar = "".join(f'<span class="state-{key}" style="flex-grow:{counts[key]}"></span>'
-                      for key in order if counts[key])
-        legend = "".join(
-            f'<li class="{"" if counts[key] else "zero"}"><i class="state-{key}"></i>'
-            f'{escape(health.STATES[key])} <b>{counts[key]}/{total}</b></li>' for key in order)
+    def state_bars(self):
+        """テスト仕様の網羅とテスト結果を、母集団の異なる2本の棒に分ける。"""
+        spec = health.specification_counts(self.rows)
+        result = health.result_counts(self.rows, self.findings, self.accepted)
         return [
-            line("overview-label", f"星取り表の組み合わせ候補{total}通りの内訳"),
-            raw(f'<div class="state-bar" aria-hidden="true">{bar}</div><ul class="state-legend">{legend}</ul>'),
+            *state_bar("テスト仕様の網羅", f"組み合わせ候補{sum(spec.values())}通りに対する項目の有無",
+                       health.SPEC_STATES, spec),
+            *state_bar("テスト結果", f"定義済みの{sum(result.values())}項目を実行した結果",
+                       health.RESULT_STATES, result),
         ]
 
     def delta(self):
@@ -175,34 +189,49 @@ class Report:
                 self.rank(f[1]), list(ACTIONS).index(f[0]), self.number(self.rows[f[1]])))
             if not found:
                 continue
-            body = list(self.stale_rows(found)) if group == "stale" else []
-            for category, nid, detail in found if group != "stale" else ():
-                need = self.rows[nid]
-                stage, action = ACTIONS[category]
-                shown = [line(None, detail)]
-                if nid in self.accepted and category in health.RUN:
-                    result = self.accepted[nid]
-                    shown = [line(None, self.link(result, VERDICTS.get(result["verdict"], result["verdict"])))]
-                    reason = result["content"].partition(f"**{result['verdict']}**")[2].strip()
-                    if reason:
-                        shown.append(line(None, reason))
-                body.append(nodes.row(
-                    "", entry(line(None, self.link(need, self.number(need))), need["title"]),
-                    entry(self.level(nid)), entry(stage), entry(*shown), entry(action)))
+            make = {"gap": self.gap_row, "run": self.run_row}.get(group)
+            body = [make(*finding) for finding in found] if make else list(self.stale_rows(found))
+            subject = "対象" if group == "gap" else "テスト結果"
             parts += [line("finding-title", nodes.strong("", f"{title}　{len(found)}件")),
-                      table("audit-findings", ["対象", "優先度", "不足している段", "指摘", "次の処置"],
+                      table("audit-findings", [subject, "優先度", "不足している段", "指摘", "次の処置"],
                             [28, 10, 16, 24, 22], body)]
-        return parts or [line(None, "リンク・項目の抜け、失敗・未実施、合格後の変更はない。")]
+        return parts or [line(None, "仕様・テスト仕様の抜けはない。テスト結果に失敗・未実施・要再確認はない。")]
+
+    def gap_row(self, category, nid, detail):
+        need = self.rows[nid]
+        stage, action = ACTIONS[category]
+        return nodes.row("", entry(line(None, self.link(need, self.number(need))), need["title"]),
+                         entry(self.level(nid)), entry(stage), entry(detail), entry(action))
+
+    def run_row(self, category, nid, detail):
+        item, result = self.rows[nid], self.accepted.get(nid)
+        stage, action = ACTIONS[category]
+        shown = [detail]
+        if result:
+            reason = result["content"].partition(f"**{result['verdict']}**")[2].strip()
+            shown = [VERDICTS[result["verdict"]], *([reason] if reason else [])]
+        return nodes.row(
+            "", entry(line(None, self.link(result) if result else "結果なし"),
+                      line("trace-shortcut", "対象項目　", self.link(item, self.number(item)), "　" + item["title"])),
+            entry(self.level(nid)), entry(stage), entry(*shown), entry(action))
 
     def stale_rows(self, found):
-        """同じ変更で古くなった項目は、処置も同じなので1行にまとめる。"""
+        """同じ変更で古くなった結果は、処置も同じなので1行にまとめる。"""
         causes = defaultdict(list)
         for _, nid, detail in found:
             causes[detail].append(nid)
         stage, action = ACTIONS["stale"]
         for detail, ids in causes.items():
-            yield nodes.row("", entry(self.numbers(self.rows[nid] for nid in ids)), entry(self.level(ids[0])),
-                            entry(stage), entry(detail), entry(action))
+            yield nodes.row(
+                "", entry(self.results(ids), line("trace-shortcut", "対象項目　", *self.numbers(
+                    self.rows[nid] for nid in ids).children)),
+                entry(self.level(ids[0])), entry(stage), entry(detail), entry(action))
+
+    def results(self, ids):
+        links = nodes.paragraph()
+        for nid in ids:
+            links += [self.link(self.accepted[nid]), nodes.Text(" ")]
+        return links
 
     def numbers(self, items):
         links = nodes.paragraph()
@@ -230,10 +259,18 @@ class Report:
             cells = [entry(f"{counts[k]}/{total}", style=None if counts[k] == total else "short")
                      for k in ("linked", "executed", "passed")]
             body.append(nodes.row("", entry(line(None, self.page("ledger", label, f"?priority={label}"))), *cells))
-        return table("priority-counts", ["優先度", "項目がある", "実行した", "合格した"], [25, 25, 25, 25], body)
+        made = table("priority-counts", ["優先度", "項目がある", "実行した", "合格した"], [25, 25, 25, 25], body)
+        head = next(made.findall(nodes.thead))
+        first = head[0].pop(0)
+        first["morerows"] = 1
+        spec, result = entry("テスト仕様", style="side-spec"), entry("テスト結果", style="side-result")
+        result["morecols"] = 1
+        head.insert(0, nodes.row("", first, spec, result))
+        return made
 
     def model(self):
-        return raw(model_figure(list(health.stages(self.rows, self.findings, self.accepted)), self.rows))
+        return raw(model_figure(list(health.stages(self.rows, self.findings, self.accepted)),
+                                self.rows, len(self.accepted)))
 
     # 監査用の全件表
 
@@ -271,30 +308,30 @@ class Report:
                     if self.rows[sid]["type"] == "unit_spec" and sid not in findings["links"]:
                         requirement += line("trace-shortcut", self.link(self.rows[sid], "単体 " + sid))
 
-            evidence = nodes.entry()
-            for item in verified[spid]:
-                evidence += line(None, self.link(item, self.number(item)), " → ", self.result(item))
-            if not evidence.children:
-                evidence += line("trace-issue", "直接リンクなし")
+            # 同じ順に並べ、項目と結果を左右で対応させる。
+            items = entry(*(line(None, self.link(item, self.number(item))) for item in verified[spid]))
+            results = entry(*(line(None, *self.result(item)) for item in verified[spid]))
+            if not verified[spid]:
+                items += line("trace-issue", "直接リンクなし")
+                results += line(None, "—")
             state = "合格" if states[spid]["passed"] else "要処置"
             body.append(nodes.row(
                 "", requirement,
                 entry(line(None, self.link(spec)), spec["title"],
                       line("trace-shortcut", f"変更 {self.changed(spid)}　", self.explore(spid))),
-                entry(self.level(spid)), chain, evidence,
+                entry(self.level(spid)), chain, items, results,
                 ids=["trace-" + spid], classes=["priority-" + spec["priority"], "ok" if state == "合格" else "action"]))
-        return table("trace-matrix", ["要求", "仕様", "優先度", "設計 → 実装", "外部項目 → 判定"],
-                     [17, 35, 9, 19, 20], body)
+        return table("trace-matrix", ["要求", "仕様", "優先度", "設計 → 実装", "外部テスト項目", "テスト結果"],
+                     [15, 30, 8, 16, 11, 20], body)
 
     def result(self, item):
         result = self.accepted.get(item["id"])
         if result is None:
-            return nodes.inline("", "判定不能", classes=["trace-issue"])
+            return [nodes.inline("", "結果なし", classes=["trace-issue"])]
         stale = item["id"] in self.findings["stale"]
-        shown = self.link(result, "要再確認" if stale else VERDICTS.get(result["verdict"], result["verdict"]))
-        if stale or result["verdict"] != "passed":
-            shown["classes"].append("trace-issue")
-        return shown
+        verdict = "要再確認" if stale else VERDICTS[result["verdict"]]
+        ok = not stale and result["verdict"] == "passed"
+        return [self.link(result), " ", nodes.inline("", verdict, classes=[] if ok else ["trace-issue"])]
 
     # 変更の影響
 
@@ -334,35 +371,46 @@ class Report:
         for nid in sorted(kinds, key=lambda n: (self.now.get(n) == pending.get(n), self.rank(n), n)):
             need = self.rows.get(nid)
             stale = self.now.get(nid) != pending.get(nid)
-            state = "再実行済み" if not stale else "要再確認" if affected[nid] else "影響なし"
+            outdated = [item["id"] for item in sorted(affected[nid], key=self.number)
+                        if item["id"] in self.findings["stale"]] if stale else []
+            state = [line("trace-issue", "要再確認"), self.results(outdated)] if outdated else [
+                line(None, "影響なし" if not affected[nid] else "再実行が必要" if stale else "再実行済み")]
             body.append(nodes.row(
                 "", entry(line(None, self.link(need)), need["title"]) if need else entry(nid),
                 entry(kinds[nid]), entry(self.changed(nid) if need else "—"),
                 entry(self.numbers(affected[nid]) if affected[nid] else "なし"),
-                entry(state, style="short" if state == "要再確認" else None)))
-        return [table("impact-list", ["対象", "変更", "最終変更", "影響するテスト項目", "状態"],
-                      [30, 10, 18, 28, 14], body)]
+                entry(*state)))
+        return [table("impact-list", ["対象", "変更", "最終変更", "影響するテスト項目", "テスト結果"],
+                      [28, 9, 17, 21, 25], body)]
 
     # 影響範囲の探索
 
     def graph(self):
+        """テスト項目には定義だけ、テスト結果には実行の記録だけを持たせる。"""
+        faulty = {nid for _, nid, _ in self.problems["gap"]}
+        parents = {"test": "verifies", "unit_result": "records", "external_result": "records"} | changes.UP
+        adopted = {result["id"]: nid for nid, result in self.accepted.items()}
         found = {}
         for nid, need in self.rows.items():
-            if need["type"] not in KINDS:
+            kind = need["type"]
+            if kind not in KINDS or (kind in ("unit_result", "external_result") and nid not in adopted):
                 continue
-            link = {"test": "verifies"} | changes.UP
-            state, result = "", None
-            if need["type"] == "test":
-                state = health.item_state(need, self.findings, self.accepted)
-                result = self.accepted.get(nid)
-            elif nid in {n for group in self.problems.values() for _, n, _ in group}:
-                state = "gap"
-            found[nid] = {
-                "kind": KINDS[need["type"]], "label": self.number(need), "title": need["title"],
-                "up": list(need[link[need["type"]]]) if need["type"] in link else [],
-                "url": self.url(need), "result": self.url(result) if result else "",
-                "state": state, "note": health.STATES.get(state, ""),
-            }
+            node = {"kind": KINDS[kind], "label": self.number(need), "title": need["title"], "url": self.url(need),
+                    "up": list(need[parents[kind]]) if kind in parents else [],
+                    "note": "抜けあり" if nid in faulty else "", "order": self.number(need)}
+            if kind == "test":
+                views = [self.rows[vid]["title"] for vid in need["covers"] if vid in self.rows]
+                node |= {"view": "・".join(views), "input": need["stimulus"],
+                         "expected": expected_observations(self.app, need, None)}
+            elif nid in adopted:
+                item = self.rows[adopted[nid]]
+                stale = item["id"] in self.findings["stale"]
+                node |= {"title": f"対象 {self.number(item)} {item['title']}", "order": self.number(item), "verdict": VERDICTS[need["verdict"]],
+                         "passed": need["verdict"] == "passed",
+                         "fresh": self.findings["stale"].get(item["id"], "実行後の変更なし"), "stale": stale,
+                         "run": changes.moment(need["run"]), "env": need["env"],
+                         "version": f"ツール {need['tool_ver']}／仕様 {need['spec_rev']}"}
+            found[nid] = node
         data = json.dumps(found, ensure_ascii=False).replace("<", "\\u003c")
         return [raw(
             '<div id="explorer"><p><label for="explore-start">起点</label>'
@@ -374,14 +422,14 @@ class Report:
             f'<script type="application/json" id="explore-data">{data}</script>')]
 
 
-def model_figure(stages, rows):
+def model_figure(stages, rows, results):
     """網羅の規則を1枚に描く。実線は必須、破線は任意の関係を示す。"""
     done = {(s.parent, s.child): s for s in stages}
     total = {kind: sum(n["type"] == kind for n in rows.values()) for kind in ("req", "spec", "design", "impl", "test")}
     shapes = []
 
-    def box(x, y, height, label, count):
-        shapes.append(f'<rect x="{x}" y="{y}" width="118" height="{height}" rx="4"/>'
+    def box(x, y, height, label, count, side=""):
+        shapes.append(f'<rect class="{side}" x="{x}" y="{y}" width="118" height="{height}" rx="4"/>'
                       f'<text x="{x + 59}" y="{y + height / 2 + 5}">{label} {count}</text>')
 
     def arrow(stage, path, x, y, prefix=""):
@@ -395,16 +443,16 @@ def model_figure(stages, rows):
         box(2, 2 + 76 * index, 44, label, total[kind])
     for index, pair in enumerate((("要求", "仕様"), ("仕様", "設計"), ("設計", "実装"))):
         arrow(done[pair], f"M61 {46 + 76 * index}v26", 72, 65 + 76 * index)
-    box(240, 2, 196, "テスト項目", total["test"])
+    box(240, 2, 196, "テスト項目", total["test"], "side-spec")
     arrow(done["要求", "外部テスト項目"], "M120 24h114", 178, 18, "外部 ")
     arrow(done["仕様", "外部テスト項目"], "M120 100h114", 178, 94, "外部 ")
     arrow(done["設計（要テスト）", "テスト項目"], "M120 168h114", 178, 162, "要テスト ")
     arrow(done["設計（任意）", "テスト項目"], "M120 186h114", 178, 204)
-    box(240, 230, 44, "合格した結果", done["テスト項目", "合格した結果"].done)
-    arrow(done["テスト項目", "合格した結果"], "M299 198v26", 310, 217)
+    box(240, 230, 44, "テスト結果", results, "side-result")
+    arrow(done["テスト項目", "合格した結果"], "M299 198v26", 310, 217, "合格 ")
     spoken = "、".join(f"{s.parent}から{s.child} {s.done}/{s.total}{'' if s.required else '（任意）'}" for s in stages)
     return (
-        '<figure class="trace-model"><svg viewBox="0 0 390 276" role="img" aria-labelledby="tim-title">'
+        '<figure class="trace-model"><svg viewBox="0 0 430 276" role="img" aria-labelledby="tim-title">'
         f'<title id="tim-title">網羅の規則と満たす数。{spoken}</title>'
         '<defs><marker id="tim-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" '
         'orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>' + "".join(shapes) +

@@ -97,7 +97,9 @@ class CoverageTest(unittest.TestCase):
         self.assertIsNotNone(verdict)
         visible = re.sub(r"\s+|<[^>]*>", "", verdict[1])
         self.assertTrue(visible.startswith(status), visible)
-        self.assertIn(f"{total}項目中{passed}件合格", visible)
+        # テスト結果の棒は、テスト仕様の網羅とは別の母集団で数える。
+        results = re.sub(r"\s+|<[^>]*>", "", overview.partition("を実行した結果")[2])
+        self.assertTrue(results.startswith(f"合格{passed}/{total}"), results[:40])
 
     def rows(self):
         return read_needs(self.work / "out/needs.json")
@@ -128,6 +130,34 @@ class CoverageTest(unittest.TestCase):
         for url in ("spec.html#REQ_MODEL", "spec.html#DS_MODEL", "spec.html#IMP_STUB",
                     "items.html#TC_ADD", "results.html#ER_ADD", "features/blocks.html#UT_MODEL"):
             self.assertIn(f'href="{url}"', row)
+
+    def test_test_specifications_and_results_are_separate(self):
+        self.build_and_audit(0, "監査 OK")
+        rows = self.rows()
+        # 全件表では、定義へのリンクと記録へのリンクを別の列に置く。
+        for spec in (n["id"] for n in rows.values() if n["type"] == "spec"):
+            *others, items, results = re.findall(r"<td\b[^>]*>(.*?)</td>", self.trace_row(spec), re.DOTALL)
+            self.assertIn("items.html#TC_", items)
+            self.assertNotRegex(items, "results.html|合格")
+            self.assertIn("results.html#ER_", results)
+            self.assertNotIn("items.html", results)
+            self.assertNotIn("results.html", "".join(others))
+            self.assertEqual(items.count("<p>"), results.count("<p>"))
+        # 探索では、項目に実行の記録を、結果に確認内容の定義を持たせない。
+        data = re.search(r'id="explore-data">(.*?)</script>', self.html("explore"), re.DOTALL)[1]
+        nodes = json.loads(data)
+        definition, record = {"view", "input", "expected"}, {"verdict", "passed", "fresh", "stale", "run", "env", "version"}
+        for nid, need in rows.items():
+            if need["type"] == "test":
+                node = nodes[nid]
+                self.assertEqual(node["kind"], "テスト項目")
+                self.assertTrue(all(node[key] for key in definition), nid)
+                self.assertFalse(record & node.keys())
+                self.assertNotIn("results.html", json.dumps(node))
+                result = nodes[need["records_back"][0]]
+                self.assertEqual((result["kind"], result["up"]), ("テスト結果", [nid]))
+                self.assertLessEqual(record, result.keys())
+                self.assertFalse(definition & result.keys())
 
     def test_specification_requires_its_own_external_test_link(self):
         self.change(self.items, "TC_ADD", "REQ_MODEL, SP_ADD,", "REQ_MODEL,")
@@ -161,7 +191,7 @@ class CoverageTest(unittest.TestCase):
         self.change(self.results, "ER_ADD", ":run: " + scope["run"], ":run: historical-run")
         self.build_and_audit(1, "TC_ADD 対象の結果なし")
         row = self.trace_row("SP_ADD")
-        self.assertIn("判定不能", row)
+        self.assertIn("結果なし", row)
         self.assertIn('href="items.html#TC_ADD"', row)
         self.assertNotIn('href="results.html#ER_ADD"', row)
 
@@ -177,12 +207,13 @@ class CoverageTest(unittest.TestCase):
         # 要求全体を代表する項目と、同じ設計の実装を直接検証する単体項目も再確認する。
         stale = {"TC_START", "TC_TIMEOUT"} | {n["id"] for n in cases if n["verifies"] == ["IMP_ENGINE"]}
         self.assert_overview_verdict("不可", len(cases) - len(stale), total=len(cases))
-        self.assertIn(f"合格後の変更（要再確認）　{len(stale)}件", self.html())
+        self.assertIn(f"テスト結果　合格後の変更（要再確認）　{len(stale)}件", self.html())
         self.assertIn("要再確認", self.trace_row("SP_TIMEOUT"))
         self.assertIn("最終実行より後", self.trace_row("SP_TIMEOUT"))
         impact = re.search(r'<table class="[^"]*impact-list.*?</table>', self.html("changes"), re.DOTALL)[0]
         self.assertIn('href="spec.html#SP_TIMEOUT"', impact)
         self.assertIn('href="items.html#TC_TIMEOUT"', impact)
+        self.assertIn('href="results.html#ER_TIMEOUT"', impact)
         self.assertIn("要再確認", impact)
         self.assertNotIn('href="items.html#TC_ADD"', impact)
 
@@ -376,23 +407,27 @@ class AuditTest(unittest.TestCase):
         self.assertIn(f"余分 {extra}", findings["expectations"]["TC_ADD"])
         self.assertIn("exp_preview は1回分必要", findings["expectations"]["TC_SUB"])
 
-    def states(self):
+    def counts(self):
         rows, findings, accepted = self.auditor.audit_report(self.rows.values())
-        return self.auditor.health.combination_states(rows, findings, accepted)
+        health = self.auditor.health
+        return health.specification_counts(rows), health.result_counts(rows, findings, accepted)
 
-    def test_waived_combinations_are_not_counted_as_passed(self):
+    def test_specification_coverage_and_results_are_counted_separately(self):
         cases = sum(n["type"] == "test" for n in self.rows.values())
-        before = self.states()
-        self.assertEqual(before["passed"], cases)
-        self.assertGreater(before["waived"], 0)
-        self.assertEqual(sum(before.values()), before["passed"] + before["waived"])
-        del self.rows["TC_SUB"]
+        spec, result = self.counts()
+        self.assertEqual((spec["covered"], spec["gap"], result["passed"]), (cases, 0, cases))
+        self.assertGreater(spec["waived"], 0)
+        # 結果が変わっても、テスト仕様の網羅は変わらない。
         self.rows["ER_MUL"]["verdict"] = "failed"
         self.rows["ER_DIV"]["verdict"] = "skipped"
-        after = self.states()
-        self.assertEqual((after["gap"], after["failed"], after["unknown"]), (1, 1, 1))
-        self.assertEqual(after["waived"], before["waived"])
-        self.assertEqual(sum(after.values()), sum(before.values()))
+        self.assertEqual(self.counts()[0], spec)
+        self.assertEqual(self.counts()[1], {"passed": cases - 2, "failed": 1, "unknown": 1})
+        # 項目の抜けはテスト仕様だけの不足とし、結果の未実施に数えない。
+        del self.rows["TC_SUB"]
+        after, result = self.counts()
+        self.assertEqual((after["covered"], after["gap"], after["waived"]), (cases - 1, 1, spec["waived"]))
+        self.assertEqual(sum(after.values()), sum(spec.values()))
+        self.assertEqual((sum(result.values()), result["unknown"]), (cases - 1, 1))
 
     def test_waiver_needs_every_field_and_one_record_per_section(self):
         self.rows["WV_WINDOWS"]["risk"] = ""

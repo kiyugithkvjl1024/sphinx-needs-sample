@@ -57,18 +57,42 @@ function setupExplorer() {
     const start = document.getElementById("explore-start");
     const range = document.getElementById("explore-range");
     const view = document.getElementById("explore-view");
-    const kinds = ["要求", "仕様", "設計", "実装", "テスト項目"];
+    // テスト仕様は確認内容の定義、テスト結果は実行の記録として、領域を分ける。
+    const areas = [
+        ["", "", ["要求", "仕様", "設計", "実装"], cards],
+        ["テスト仕様", "何を・どの観点で・何を期待して確認するか", ["テスト項目"], definitions],
+        ["テスト結果", "いつ・どの版で実行し、どうだったか", ["テスト結果"], records],
+    ];
+    const kinds = areas.flatMap(area => area[2]);
     const down = {};
     for (const [id, need] of Object.entries(needs)) {
         for (const parent of need.up) (down[parent] = down[parent] || []).push(id);
     }
     for (const kind of kinds) {
-        const group = document.createElement("optgroup");
+        const group = element("optgroup");
         group.label = kind;
-        for (const [id, need] of Object.entries(needs)) {
-            if (need.kind === kind) group.append(new Option(`${need.label}　${need.title}`, id));
+        for (const id of sorted(Object.keys(needs).filter(n => needs[n].kind === kind))) {
+            group.append(new Option(`${needs[id].label}　${needs[id].title}`, id));
         }
         start.append(group);
+    }
+
+    function element(tag, text, className) {
+        const node = document.createElement(tag);
+        if (text) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+    }
+
+    function link(text, href) {
+        const node = element("a", text);
+        node.href = href;
+        return node;
+    }
+
+    function sorted(ids) {
+        return ["要求", "仕様", "設計", "実装"].includes(needs[ids[0]]?.kind) ? ids
+            : ids.sort((a, b) => needs[a].order.localeCompare(needs[b].order));
     }
 
     function walk(id, next) {
@@ -80,45 +104,80 @@ function setupExplorer() {
         return seen;
     }
 
-    function chip(id) {
+    // 見出しの ID は起点の切り替え、「原文」は定義または記録そのものへのリンクにする。
+    function heading(id) {
         const need = needs[id];
-        const item = document.createElement("li");
-        const center = document.createElement("a");
-        center.href = "#" + id;
-        center.textContent = need.label;
-        const title = document.createElement("span");
-        title.textContent = need.title;
-        const source = document.createElement("a");
-        source.href = need.url;
-        source.textContent = "原文";
+        const source = link("原文", need.url);
         source.setAttribute("aria-label", need.label + " の原文");
-        item.append(center, title);
-        if (need.note) {
-            const note = document.createElement(need.result ? "a" : "span");
-            if (need.result) note.href = need.result;
-            if (need.state !== "passed") note.className = "trace-issue";
-            note.textContent = need.note;
-            item.append(note);
+        const parts = [link(need.label, "#" + id), element("span", need.title)];
+        if (need.note) parts.push(element("strong", need.note, "trace-issue"));
+        return [...parts, source];
+    }
+
+    function list(ids, fill) {
+        const node = element("ul");
+        for (const id of ids) {
+            const item = element("li");
+            fill(item, id);
+            if (id === start.value) item.setAttribute("aria-current", "true");
+            node.append(item);
         }
-        item.append(source);
-        if (id === start.value) item.setAttribute("aria-current", "true");
-        return item;
+        return node;
+    }
+
+    function cards(ids) {
+        return list(ids, (item, id) => item.append(...heading(id)));
+    }
+
+    function details(rows) {
+        const node = element("dl");
+        for (const [name, value, className] of rows) node.append(element("dt", name), element("dd", value, className));
+        return node;
+    }
+
+    function definitions(ids) {
+        return list(ids, (item, id) => item.append(...heading(id), details([
+            ["観点", needs[id].view], ["条件", needs[id].input], ["期待値", needs[id].expected],
+        ])));
+    }
+
+    // 採用する結果は実行回・環境・版がすべて同じなので、結果ごとに繰り返さない。
+    function records(ids) {
+        const box = element("div");
+        const {run, env, version} = needs[ids[0]];
+        box.append(details([["実行", run], ["環境", env], ["版", version]]), list(ids, (item, id) => {
+            const need = needs[id];
+            item.append(...heading(id), details([
+                ["判定", need.verdict, need.passed ? "" : "trace-issue"],
+                ["鮮度", need.stale ? "要再確認　" + need.fresh : need.fresh, need.stale ? "trace-issue" : ""],
+            ]));
+        }));
+        return box;
     }
 
     function draw() {
         const id = start.value;
         const found = new Set([...walk(id, n => needs[n].up), id, ...walk(id, n => down[n] || [])]);
         view.replaceChildren();
-        for (const kind of kinds) {
-            const ids = [...found].filter(n => needs[n].kind === kind)
-                .sort((a, b) => needs[a].label.localeCompare(needs[b].label));
-            if (!ids.length) continue;
-            const heading = document.createElement("p");
-            heading.className = "tier";
-            heading.textContent = `${kind}　${ids.length}件`;
-            const list = document.createElement("ul");
-            list.append(...ids.map(chip));
-            view.append(heading, list);
+        for (const [title, description, tiers, render] of areas) {
+            const area = element("section");
+            for (const kind of tiers) {
+                const ids = sorted([...found].filter(n => needs[n].kind === kind));
+                if (!ids.length) continue;
+                area.append(element("p", `${kind === "テスト結果" ? "実行の記録" : kind}　${ids.length}件`, "tier"), render(ids));
+            }
+            if (title === "テスト結果") {
+                const missing = [...found].filter(n => needs[n].kind === "テスト項目" && !(down[n] || []).length);
+                if (missing.length) {
+                    area.append(element("p", "結果がない項目　" + missing.map(n => needs[n].label).join("、"), "trace-issue"));
+                }
+            }
+            if (!area.children.length) continue;
+            if (title) {
+                area.className = title === "テスト仕様" ? "side-spec" : "side-result";
+                area.prepend(element("h2", title), element("p", description, "area-note"));
+            }
+            view.append(area);
         }
     }
 

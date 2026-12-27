@@ -9,15 +9,10 @@ from rationale import DECISIONS, Decision, omission_review
 
 PRIORITIES = {"high": "高", "medium": "中", "low": "低"}
 UNAPPROVED = "未承認"
-# 順序は悪い状態から。1つの組み合わせを複数の状態に数えない。
-STATES = {
-    "gap": "抜け",
-    "failed": "失敗",
-    "unknown": "未実施",
-    "stale": "要再確認",
-    "passed": "合格",
-    "waived": "省略（理由あり）",
-}
+# テスト仕様は「確認することを決めたか」、テスト結果は「実行してどうだったか」を表す。
+# 母集団も状態も異なるため、別々に数える。
+SPEC_STATES = {"covered": "項目あり", "gap": "抜け", "waived": "省略（理由あり）"}
+RESULT_STATES = {"passed": "合格", "stale": "要再確認", "unknown": "未実施・結果なし", "failed": "失敗"}
 # 失敗・未実施・合格後の変更以外は、すべてリンクまたは定義の不足として扱う。
 RUN = {"failed", "unknown"}
 
@@ -58,22 +53,25 @@ def external_items(rows, findings):
     return verified
 
 
-def combination_states(rows, findings, accepted):
-    """星取り表の組み合わせ候補を母集団とし、省略は合格に含めずに数える。"""
+def specification_counts(rows):
+    """テスト仕様の網羅。星取り表の組み合わせ候補を数え、実行結果は参照しない。"""
     counts = Counter()
     for features in PLAN.values():
         for sid, feature in features.items():
             for vid, section in feature.sections.items():
-                assigned = defaultdict(list)
-                for item in rows.values():
-                    if item["type"] == "test" and item["checks"] == [sid] and item["covers"] == [vid]:
-                        assigned[tuple(item[key] for key in section.axes)].append(item_state(item, findings, accepted))
-                for values in section.required:
-                    counts[min(assigned[values], key=list(STATES).index, default="gap")] += 1
+                assigned = {
+                    tuple(item[key] for key in section.axes) for item in rows.values()
+                    if item["type"] == "test" and item["checks"] == [sid] and item["covers"] == [vid]
+                }
+                covered = len(assigned & set(section.required))
                 total, explained, _ = omission_review(vid, section, DECISIONS.get(vid, Decision()))
-                counts["waived"] += explained
-                counts["gap"] += total - len(section.required) - explained
+                counts.update(covered=covered, waived=explained, gap=total - covered - explained)
     return counts
+
+
+def result_counts(rows, findings, accepted):
+    """テスト結果の状態。定義済みのテスト項目を母集団とし、項目の抜けは含めない。"""
+    return Counter(item_state(n, findings, accepted) for n in rows.values() if n["type"] == "test")
 
 
 def priorities(rows):
@@ -101,7 +99,7 @@ def priorities(rows):
 
 
 def spec_states(rows, findings, accepted):
-    """仕様ごとに「項目がある」「実行した」「合格した」を区別する。"""
+    """仕様ごとに、テスト仕様の有無（linked）とテスト結果（executed・passed）を区別する。"""
     verified = external_items(rows, findings)
     states = {}
     for sid in (n["id"] for n in rows.values() if n["type"] == "spec"):

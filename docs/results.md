@@ -2,8 +2,8 @@
 
 **合格 53件** / **不合格 0件** / **実行エラー 0件** / **未実施 0件**
 
-実行環境は `Linux-Python3.11.15-Tk-MATLAB-stub`、実行回は `20261227T205645.146441Z`（UTC）である。
-ツール版は `67c323a906d9`、仕様版は `fc03ed57b573` である。
+実行環境は `Linux-Python3.11.15-Tk-MATLAB-stub`、実行回は `20261227T212350.912799Z`（UTC）である。
+ツール版は `67c323a906d9`、仕様版は `aa88c02620fe` である。
 
 外部テストは Tk の画面を起動し、ボタンと入力欄を操作する。ファイル選択では OS のダイアログの戻り値を指定する。モデル生成には別プロセスの Python 製 MATLAB スタブを使う。実際の MATLAB、Simulink、Windows バッチは今回の実行対象外である。
 
@@ -20,9 +20,9 @@
 :id: UR_ALIAS
 :records: TC_ALIAS
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U3-06　出力とログが同一
@@ -34,9 +34,9 @@
 :id: UR_BAD_JSON
 :records: TC_BAD_JSON
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U3-02　不正JSON
@@ -48,9 +48,9 @@
 :id: UR_BAD_MODEL
 :records: TC_BAD_MODEL
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U3-03　ブロック欠落
@@ -62,9 +62,9 @@
 :id: UR_BLOCK_ADD
 :records: TC_BLOCK_ADD
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U2-01　加算の構築
@@ -76,9 +76,9 @@
 :id: UR_BLOCK_DIVIDE
 :records: TC_BLOCK_DIVIDE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U2-04　除算の構築
@@ -90,9 +90,9 @@
 :id: UR_BLOCK_MULTIPLY
 :records: TC_BLOCK_MULTIPLY
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U2-03　乗算の構築
@@ -104,9 +104,9 @@
 :id: UR_BLOCK_SUBTRACT
 :records: TC_BLOCK_SUBTRACT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U2-02　減算の構築
@@ -118,9 +118,9 @@
 :id: UR_DECIMAL
 :records: TC_DECIMAL
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-07　小数を拒否
@@ -132,9 +132,9 @@
 :id: UR_EXIT
 :records: TC_EXIT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U3-01　異常終了
@@ -146,9 +146,9 @@
 :id: UR_EXTRA
 :records: TC_EXTRA
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-08　演算子が複数
@@ -160,9 +160,9 @@
 :id: UR_LOG_ERROR
 :records: TC_LOG_ERROR
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U3-05　ログ先がディレクトリ
@@ -174,9 +174,9 @@
 :id: UR_LONG
 :records: TC_LONG
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-04　左辺が5桁
@@ -188,9 +188,9 @@
 :id: UR_LONG_RIGHT
 :records: TC_LONG_RIGHT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-05　右辺が5桁
@@ -202,9 +202,9 @@
 :id: UR_MAX
 :records: TC_MAX
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-02　両辺が上限
@@ -216,9 +216,9 @@
 :id: UR_MIN
 :records: TC_MIN
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-01　最小の整数
@@ -230,9 +230,9 @@
 :id: UR_PAD
 :records: TC_PAD
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-03　先頭ゼロを十進数で解釈
@@ -244,9 +244,9 @@
 :id: UR_SAVE_ERROR
 :records: TC_SAVE_ERROR
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U3-04　置換拒否
@@ -258,9 +258,9 @@
 :id: UR_ZERO
 :records: TC_ZERO
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　U1-06　先頭ゼロを含むゼロ除算
@@ -274,9 +274,9 @@
 :id: ER_ADD
 :records: TC_ADD
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E2-01　加算モデルの生成
@@ -288,9 +288,9 @@
 :id: ER_BACK
 :records: TC_BACK
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-03　末尾だけ削除
@@ -302,9 +302,9 @@
 :id: ER_BACK_EMPTY
 :records: TC_BACK_EMPTY
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-15　空の式表示で削除
@@ -316,9 +316,9 @@
 :id: ER_BACK_ONE
 :records: TC_BACK_ONE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-16　1文字の式表示で削除
@@ -330,9 +330,9 @@
 :id: ER_BACK_REPEAT
 :records: TC_BACK_REPEAT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-17　複数文字の式表示で連続削除
@@ -344,9 +344,9 @@
 :id: ER_CANCEL
 :records: TC_CANCEL
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-06　キャンセル
@@ -358,9 +358,9 @@
 :id: ER_CLEAR
 :records: TC_CLEAR
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-04　全体を消去
@@ -372,9 +372,9 @@
 :id: ER_CLEAR_EMPTY
 :records: TC_CLEAR_EMPTY
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-18　空の式表示でクリア
@@ -386,9 +386,9 @@
 :id: ER_CLEAR_ONE
 :records: TC_CLEAR_ONE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-19　1文字の式表示でクリア
@@ -400,9 +400,9 @@
 :id: ER_CLEAR_REPEAT
 :records: TC_CLEAR_REPEAT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-20　複数文字の式表示で連続クリア
@@ -414,9 +414,9 @@
 :id: ER_DIGIT
 :records: TC_DIGIT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-01　数字を順に追記
@@ -428,9 +428,9 @@
 :id: ER_DIGITS
 :records: TC_DIGITS
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-08　上限を超える桁数
@@ -442,9 +442,9 @@
 :id: ER_DIGIT_ONE
 :records: TC_DIGIT_ONE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-10　数字を1回入力
@@ -456,9 +456,9 @@
 :id: ER_DIGIT_REPEAT
 :records: TC_DIGIT_REPEAT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-11　同じ数字を連続入力
@@ -470,9 +470,9 @@
 :id: ER_DIV
 :records: TC_DIV
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E2-04　除算モデルの生成
@@ -484,9 +484,9 @@
 :id: ER_DIV_ONE
 :records: TC_DIV_ONE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E2-05　除算モデルの生成（除数1）
@@ -498,9 +498,9 @@
 :id: ER_DIV_ZERO
 :records: TC_DIV_ZERO
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-09　除数がゼロ
@@ -512,9 +512,9 @@
 :id: ER_EXTENSION
 :records: TC_EXTENSION
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-08　拡張子.txt
@@ -526,9 +526,9 @@
 :id: ER_INCOMPLETE
 :records: TC_INCOMPLETE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-07　右辺なし
@@ -540,9 +540,9 @@
 :id: ER_MUL
 :records: TC_MUL
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E2-03　乗算モデルの生成
@@ -554,9 +554,9 @@
 :id: ER_NEW_LOG
 :records: TC_NEW_LOG
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-03　既存モデルを置換して新規記録
@@ -568,9 +568,9 @@
 :id: ER_NO_DIR
 :records: TC_NO_DIR
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-09　親なし
@@ -582,9 +582,9 @@
 :id: ER_OPERATOR
 :records: TC_OPERATOR
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-02　加算キーと内部記号
@@ -596,9 +596,9 @@
 :id: ER_OP_DIVIDE
 :records: TC_OP_DIVIDE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-14　除算キーと内部記号
@@ -610,9 +610,9 @@
 :id: ER_OP_MINUS
 :records: TC_OP_MINUS
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-12　減算キーと内部記号
@@ -624,9 +624,9 @@
 :id: ER_OP_MULTIPLY
 :records: TC_OP_MULTIPLY
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-13　乗算キーと内部記号
@@ -638,9 +638,9 @@
 :id: ER_OVERWRITE
 :records: TC_OVERWRITE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-02　既存モデルを置換して追記
@@ -652,9 +652,9 @@
 :id: ER_PICK
 :records: TC_PICK
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E1-05　別名を選択
@@ -666,9 +666,9 @@
 :id: ER_PROTECT
 :records: TC_PROTECT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-05　ブロック欠落・既存モデルあり
@@ -680,9 +680,9 @@
 :id: ER_RELATIVE
 :records: TC_RELATIVE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-07　相対パス
@@ -694,9 +694,9 @@
 :id: ER_RESPONSE
 :records: TC_RESPONSE
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-04　ブロック欠落・既存モデルなし
@@ -708,9 +708,9 @@
 :id: ER_START
 :records: TC_START
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-01　生成と終了を確認
@@ -722,9 +722,9 @@
 :id: ER_SUB
 :records: TC_SUB
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E2-02　減算モデルの生成
@@ -736,9 +736,9 @@
 :id: ER_TIMEOUT
 :records: TC_TIMEOUT
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-06　応答停止・既存モデルあり
@@ -750,9 +750,9 @@
 :id: ER_UPPER
 :records: TC_UPPER
 :tool_ver: 67c323a906d9
-:spec_rev: fc03ed57b573
+:spec_rev: aa88c02620fe
 :env: Linux-Python3.11.15-Tk-MATLAB-stub
-:run: 20261227T205645.146441Z
+:run: 20261227T212350.912799Z
 :verdict: passed
 
 検証内容　E3-10　拡張子.JSON

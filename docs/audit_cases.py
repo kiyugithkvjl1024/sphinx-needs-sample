@@ -6,6 +6,8 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import changes
+import health
 from matrix import AXES, EXPECTATIONS, EXPECTATION_FIELDS, PLAN, condition_text
 from rationale import DECISIONS, Decision, omission_review, summary
 
@@ -178,6 +180,46 @@ def check_spec(spec, feature, children, findings, accepted):
             findings["items"][vid] = f"組み合わせ {gap}"
 
 
+WAIVER_FIELDS = {
+    "reason": "理由",
+    "risk": "残るリスク",
+    "alternative": "代替確認",
+    "review_when": "見直し条件",
+    "approval": "承認",
+}
+
+
+def check_waivers(rows, findings):
+    """省略した節に記録が1件ずつあり、レビューに必要な5項目がそろうことを確かめる。"""
+    records = defaultdict(list)
+    for nid, node in rows.items():
+        if node["type"] != "waiver":
+            continue
+        missing = [label for key, label in WAIVER_FIELDS.items() if not (node.get(key) or "").strip()]
+        unknown = [target for target in node["waives"] if target not in rows]
+        if missing or unknown or not node["waives"]:
+            findings["waiver"][nid] = f"省略の記録が不完全 {'・'.join(missing + unknown) or '対象なし'}"
+        for target in node["waives"]:
+            if rows.get(target, {}).get("type") == "test_view":
+                records[target].append(nid)
+    omitted = {vid for vid, decision in DECISIONS.items() if decision.omitted}
+    for vid in sorted((omitted | records.keys()) & rows.keys()):
+        if len(records[vid]) != (vid in omitted):
+            findings["waiver"][vid] = f"省略の記録が{'ない・重複している' if vid in omitted else '不要'}"
+
+
+def check_freshness(rows, findings, accepted):
+    """合格した後に、検証対象・上流・下流・項目自身が変わった項目を再確認の対象にする。"""
+    tested = changes.load()["tested"]
+    if tested["run"] != SCOPE["run"]:
+        raise ValueError("最終実行時の内容と採用する実行回が一致しない")
+    changed = changes.compare(tested["needs"], changes.current()).keys()
+    for iid, result in accepted.items():
+        causes = sorted(changed & changes.related(rows, rows[iid]))
+        if result["verdict"] == "passed" and causes:
+            findings["stale"][iid] = f"合格後に変更 {', '.join(causes)}"
+
+
 def audit(needs):
     rows, findings, _ = audit_report(needs)
     return rows, findings
@@ -251,6 +293,9 @@ def audit_report(needs):
                 findings["links"][sid] = f"テスト仕様の種別が不正 {spec['type']}"
             check_spec(spec, plan[sid], children, findings, accepted)
 
+    check_waivers(rows, findings)
+    check_freshness(rows, findings, accepted)
+
     # どの枝の不備も、親をたどって該当する要求の未完一覧に反映する。
     for nid in sorted(set().union(*findings.values())):
         rid = root_of(nid, parent)
@@ -309,14 +354,18 @@ def main():
     try:
         data = json.loads(args.needs_json.read_text(encoding="utf-8"))
         needs = data["versions"][data["current_version"]]["needs"]
-        rows, findings = audit(needs.values())
+        rows, findings, accepted = audit_report(needs.values())
     except (OSError, KeyError, ValueError) as error:
         print(f"監査エラー {error}")
         return 1
 
     for group, label, covered, total in coverage_counts(rows, findings):
         print(f"直接リンク網羅 {label} {covered}/{total}")
+    for _, label, total, counts in health.priority_counts(rows, findings, accepted):
+        print(f"優先度{label}の仕様 項目あり {counts['linked']}/{total}"
+              f" 実行済み {counts['executed']}/{total} 合格 {counts['passed']}/{total}")
     print(summary())
+    print(f"判定 {health.verdict(rows, findings)}。省略・対象外の承認待ち {len(health.pending_waivers(rows))}件")
     problems = [f"{nid} {msg}" for group in findings.values() for nid, msg in group.items()]
     if problems:
         print("\n".join(problems))

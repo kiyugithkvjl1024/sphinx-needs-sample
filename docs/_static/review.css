@@ -175,73 +175,20 @@
     }
 }
 
-/* 網羅性ページ。先頭で「項目がある」と「合格した」を分け、根拠に直接つなぐ。 */
-.document:has(#sec-summary) section { scroll-margin-top: 64px; }
-.rst-content .coverage-overview { margin-bottom: 16px; overflow-wrap: anywhere; }
-.rst-content .coverage-overview p { margin: 0; line-height: 1.5; }
-.coverage-overview a { text-decoration: underline; text-underline-offset: 3px; color: #185a85; }
-.coverage-verdict, .verdict-title, .overview-checks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-    align-items: center;
-}
-.coverage-verdict {
-    padding: 12px 16px;
-    border-left: 4px solid #136460;
-    background: #f2f9f8;
-    color: #115951;
-}
-.coverage-verdict.incomplete {
-    background: #fff5df;
-    border-color: #b86200;
-    color: #773e08;
-}
-.rst-content .verdict-title { font-weight: bold; font-size: 18px; }
-.verdict-title strong { font-size: 22px; }
-.rst-content .coverage-overview .overview-label {
-    font-weight: bold;
-    color: #1c4561;
-    margin-top: 16px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid #92bcb9;
-}
-.coverage-metric {
-    display: grid;
-    grid-template-columns: 24% 16% 1fr auto;
-    align-items: center;
-    gap: 8px;
-}
-.coverage-metric, .overview-checks, .review-issue {
-    padding: 8px 12px;
-    border-bottom: 1px solid #c9d6df;
-}
-.coverage-metric span:first-of-type { font-variant-numeric: tabular-nums; font-weight: bold; }
-.coverage-metric span:last-of-type { color: #465f72; font-size: 14px; }
-
-.trace-issue { color: #942f10; font-weight: bold; }
-.trace-shortcut { font-size: 13px; }
-.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings),
 .rst-content :is(#common-settings,#expected-notation) table.docutils {
     width: 100%;
     table-layout: fixed;
 }
-.rst-content :is(#common-settings,#expected-notation) table.docutils :is(th,td),
-.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) :is(th,td) {
+.rst-content :is(#common-settings,#expected-notation) table.docutils :is(th,td) {
     white-space: normal;
     overflow-wrap: anywhere;
     padding: 8px 12px;
     vertical-align: top;
 }
 .rst-content :is(#common-settings,#expected-notation) table.docutils th:first-child { width: 23%; }
-.rst-content :is(#common-settings,#expected-notation) table.docutils th,
-.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) th {
+.rst-content :is(#common-settings,#expected-notation) table.docutils th {
     background: #215f86;
     color: white;
-}
-.rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings) td p {
-    margin: 0;
-    line-height: 1.5;
 }
 .rst-content .case-notes {
     font-size: 14px;
@@ -253,35 +200,8 @@
 .rst-content table.review-items thead tr:first-child th:first-child { width: 76px; }
 .rst-content table.review-items td p { overflow-wrap: anywhere; }
 @media screen and (max-width: 768px) {
-    .coverage-metric, .overview-checks { padding: 8px 0; }
-    .coverage-metric { grid-template-columns: 1.3fr auto 1fr; }
-    .rst-content .coverage-overview .coverage-metric { font-size: 14px; }
-    .coverage-metric span:last-of-type { text-align: right; font-size: 13px; }
-    .coverage-verdict { padding: 8px 12px; gap: 4px 12px; }
-    .rst-content .verdict-title { gap: 8px; font-size: 16px; }
-    .verdict-title strong { font-size: 18px; }
     .rst-content table.review-items thead tr:first-child th:first-child { width: 54px; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) { padding: 8px 4px; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) p { font-size: 13px; }
-    /* 仕様を先頭にし、同じ行の要求・設計と実行結果を2列で続ける。 */
-    .rst-content .wy-table-responsive table.trace-matrix :is(thead,colgroup) { display: none; }
-    .rst-content table.trace-matrix, .rst-content table.trace-matrix tbody { display: block; }
-    .rst-content table.trace-matrix tr {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        margin-bottom: 16px;
-    }
-    .rst-content table.trace-matrix td:is(:nth-child(2),:last-child) { grid-column: 1 / -1; }
-    .rst-content table.trace-matrix td:nth-child(2) { order: -1; background: #edf4f8; }
-    .rst-content table.trace-matrix td::before {
-        display: block;
-        font-weight: bold;
-        color: #1c4561;
-        margin-bottom: 4px;
-    }
-    .rst-content table.trace-matrix td:first-child::before { content: "要求"; }
-    .rst-content table.trace-matrix td:nth-child(2)::before { content: "仕様"; }
-    .rst-content table.trace-matrix td:nth-child(3)::before { content: "設計 → 実装"; }
-    .rst-content table.trace-matrix td:last-child::before { content: "外部項目 → 判定"; }
     .rst-content :is(#common-settings,#expected-notation) table.docutils :is(th,td) { padding: 8px; }
 }

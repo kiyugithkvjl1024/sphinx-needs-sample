@@ -1,0 +1,9 @@
+**理由**　{ndf}`omission_reason()`
+
+**残るリスク**　{{ risk }}
+
+**代替確認**　{{ alternative }}
+
+**見直し条件**　{{ review_when }}
+
+**承認**　{{ approval }}

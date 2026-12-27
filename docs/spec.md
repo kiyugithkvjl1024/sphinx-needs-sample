@@ -1,6 +1,18 @@
 # モデル生成の要求・仕様・設計・実装
 
-1つの仕様 ID に、合否を個別に判定できる振る舞いを1つ記載する。各仕様の「検証するテスト項目」から条件と期待値を確認できる。
+1つの仕様 ID に、合否を個別に判定できる振る舞いを1つ記載する。各仕様の「検証するテスト項目」から条件と期待値を確認できる。1件を起点とした上流・下流は {doc}`explore` で調べる。
+
+`priority` は、その仕様が満たされないときの影響で決める。
+
+```{table}
+:class: coverage-table priority-list
+
+| 優先度 | 基準 |
+|---|---|
+| 高（high） | 既存のデータを失う、または誤ったモデルを正しい結果として保存する |
+| 中（medium） | 不正な入力や異常を適切に扱えない、保存先を取り違える、処理の経過を追えない |
+| 低（low） | 画面の表示や編集操作の誤りで、利用者がその場で気づいてやり直せる |
+```
 
 ## 電卓画面で式と保存先を指定し、誤入力を修正できる
 
@@ -12,31 +24,37 @@
 
 ```{spec} 数字キーを押すと、押した数字が式の末尾に加わる
 :id: SP_DIGIT
+:priority: low
 :specifies: REQ_INPUT
 ```
 
 ```{spec} 四則演算キーは式に対応する半角記号（+、-、*、/）を追加する
 :id: SP_OPERATOR
+:priority: low
 :specifies: REQ_INPUT
 ```
 
 ```{spec} 1字削除で式の末尾だけを取り除く
 :id: SP_BACK
+:priority: low
 :specifies: REQ_INPUT
 ```
 
 ```{spec} クリアで式全体を空にする
 :id: SP_CLEAR
+:priority: low
 :specifies: REQ_INPUT
 ```
 
 ```{spec} 参照で確定したファイルのパスが出力先欄に入る
 :id: SP_PICK
+:priority: medium
 :specifies: REQ_INPUT
 ```
 
 ```{spec} 参照をキャンセルすると元のパスを維持する
 :id: SP_CANCEL
+:priority: medium
 :specifies: REQ_INPUT
 ```
 
@@ -72,16 +90,19 @@
 
 ```{spec} 2つの整数と演算子1個の形でない式は起動前に InvalidExpression で拒否する
 :id: SP_SYNTAX
+:priority: medium
 :specifies: REQ_INPUT
 ```
 
 ```{spec} 片方でも5桁以上なら起動前に InvalidExpression で拒否する
 :id: SP_LIMIT
+:priority: medium
 :specifies: REQ_INPUT
 ```
 
 ```{spec} 除数が0なら起動前に DivisionByZero で拒否する
 :id: SP_ZERO
+:priority: medium
 :specifies: REQ_INPUT
 ```
 
@@ -111,41 +132,49 @@
 
 ```{spec} 加算なら OP に Add を置く
 :id: SP_ADD
+:priority: high
 :specifies: REQ_MODEL
 ```
 
 ```{spec} 減算なら OP に Subtract を置く
 :id: SP_SUB
+:priority: high
 :specifies: REQ_MODEL
 ```
 
 ```{spec} 乗算なら OP に Multiply を置く
 :id: SP_MUL
+:priority: high
 :specifies: REQ_MODEL
 ```
 
 ```{spec} 除算なら OP に Divide を置く
 :id: SP_DIV
+:priority: high
 :specifies: REQ_MODEL
 ```
 
 ```{spec} 左右の入力値をそれぞれ定数ブロック A、B に設定する
 :id: SP_CONSTANT
+:priority: high
 :specifies: REQ_MODEL
 ```
 
 ```{spec} A を OP の端子1、B を端子2、OP の出力を Outport の Y に接続する
 :id: SP_WIRE
+:priority: high
 :specifies: REQ_MODEL
 ```
 
 ```{spec} A、B、OP、Y の位置を順に (40,40)、(40,140)、(200,90)、(360,90) とする
 :id: SP_LAYOUT
+:priority: low
 :specifies: REQ_MODEL
 ```
 
 ```{spec} 保存成功後、生成した演算ブロックを画面に表示する
 :id: SP_PREVIEW
+:priority: low
 :specifies: REQ_MODEL
 ```
 
@@ -175,76 +204,91 @@
 
 ```{spec} 有効な式とパスで生成を押すと MATLAB スタブを別プロセスで1回起動する
 :id: SP_START
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} 処理中は生成ボタンを無効にして重複起動を防ぐ
 :id: SP_BUSY
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} 正常応答後は起動したプロセスの終了を確認してから保存する
 :id: SP_CLOSE
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} 指定した絶対パスにモデルを UTF-8 の JSON として保存する
 :id: SP_SAVE
+:priority: high
 :specifies: REQ_RUN
 ```
 
 ```{spec} 保存に成功したら既存モデルを新しいモデルで全置換する
 :id: SP_REPLACE
+:priority: high
 :specifies: REQ_RUN
 ```
 
 ```{spec} 保存成功後、画面に「生成完了」を表示する
 :id: SP_COMPLETE
+:priority: low
 :specifies: REQ_RUN
 ```
 
 ```{spec} 相対パスを指定すると起動前に InvalidPath で拒否する
 :id: SP_ABSOLUTE
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} 拡張子が .json 以外なら起動前に InvalidPath で拒否する（大文字小文字は区別しない）
 :id: SP_SUFFIX
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} 親フォルダがない場合は起動前に InvalidPath で拒否する
 :id: SP_FOLDER
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} スタブの出力がモデルの契約と異なる場合は StubError を表示する
 :id: SP_RESPONSE
+:priority: high
 :specifies: REQ_RUN
 ```
 
 ```{spec} 応答期限を超えたスタブを強制終了して回収する
 :id: SP_TIMEOUT
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} スタブの異常時は既存モデルのバイト列を保持する
 :id: SP_PRESERVE
+:priority: high
 :specifies: REQ_RUN
 ```
 
 ```{spec} 成功時のログに start、generated、close、saved の順で記録する
 :id: SP_LOG
+:priority: medium
 :specifies: REQ_RUN
 ```
 
 ```{spec} 再生成時は前回までのログを残して末尾に追加する
 :id: SP_APPEND
+:priority: high
 :specifies: REQ_RUN
 ```
 
 ```{spec} 失敗時はログの末尾に error と理由コードを記録する
 :id: SP_ERROR_LOG
+:priority: medium
 :specifies: REQ_RUN
 ```
 

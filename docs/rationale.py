@@ -109,6 +109,12 @@ def omission_review(vid, section, decision):
     return len(candidates), len((optional & explained) - duplicates), issues
 
 
+def omission_reason(app, need, needs):
+    """Sphinx-Needs の動的関数。省略の記録に、節で定めた理由をそのまま引用する。"""
+    groups = [group for vid in need["waives"] for group in DECISIONS.get(vid, Decision()).omitted]
+    return " ".join(group.reason for group in groups) if groups else need["reason"]
+
+
 def summary():
     total = required = explained = 0
     for features in PLAN.values():

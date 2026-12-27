@@ -4,7 +4,7 @@
 
 ## 構成と参照手順
 
-1. {doc}`coverage` で要求・仕様・設計のトレーサビリティマトリックスと実行結果を確認する。
+1. {doc}`coverage` で全体の判定と、処置が必要なものを確認する。
 2. {doc}`spec` で各仕様 ID の振る舞いと対応設計・実装を確認する。
 3. 各機能のテスト仕様（U1〜U3、E1〜E3）で観点表から対象項目 No. を特定し、直下の項目表で入力と期待値を確認する。項目 No. から {doc}`items` の詳細および {doc}`results` へ移動できる。
 
@@ -38,6 +38,7 @@
 ```{toctree}
 :maxdepth: 2
 
+coverage
 spec
 features/parse
 features/blocks
@@ -47,5 +48,4 @@ features/model
 features/run
 items
 results
-coverage
 ```

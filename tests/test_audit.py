@@ -64,18 +64,18 @@ class CoverageTest(unittest.TestCase):
         for message in absent:
             self.assertNotIn(message, result.stdout)
 
-    def html(self):
-        return (self.work / "out/coverage.html").read_text(encoding="utf-8")
+    def html(self, page="coverage"):
+        return (self.work / f"out/{page}.html").read_text(encoding="utf-8")
 
     def trace_row(self, nid):
         rows = re.findall(r'<tr\b[^>]*id="trace-' + re.escape(nid) + r'"[^>]*>(.*?)</tr>',
-                          self.html(), re.DOTALL)
+                          self.html("ledger"), re.DOTALL)
         self.assertEqual(len(rows), 1, nid)
         return rows[0]
 
     def overview(self):
-        html = (self.work / "out/coverage.html").read_text(encoding="utf-8")
-        start = re.search(r'<div class="[^"]*\bcoverage-overview\b[^"]*"[^>]*>', html)
+        html = self.html()
+        start = re.search(r'<div class="verdict docutils[^"]*"[^>]*>', html)
         self.assertIsNotNone(start)
         depth = 1
         for tag in re.finditer(r"</?div\b[^>]*>", html[start.end():]):
@@ -85,16 +85,10 @@ class CoverageTest(unittest.TestCase):
         self.fail("概要の終端がありません")
 
     def assert_overview_coverage(self, *, spec, req="3/3", design="2/2"):
-        overview = self.overview()
-        metrics = re.findall(r'<p class="[^"]*\bcoverage-metric\b[^"]*"[^>]*>(.*?)</p>',
-                             overview, re.DOTALL)
-        self.assertEqual(len(metrics), 3)
-        for metric, (label, ratio) in zip(
-            metrics, [("仕様", spec), ("要求", req), ("テストが必要な設計", design)]
-        ):
-            content = re.sub(r"<[^>]*>", " ", metric)
-            self.assertIn(label, content)
-            self.assertRegex(content, rf"(?<![0-9]){ratio}(?![0-9])")
+        figure = re.search(r'<title id="tim-title">(.*?)</title>', self.html())[1]
+        for relation, ratio in (("仕様から外部テスト項目", spec), ("要求から外部テスト項目", req),
+                                ("設計（要テスト）からテスト項目", design)):
+            self.assertRegex(figure, rf"{relation} {ratio}(?![0-9])")
 
     def assert_overview_verdict(self, status, passed, *, total):
         overview = self.overview()
@@ -102,9 +96,7 @@ class CoverageTest(unittest.TestCase):
                             overview, re.DOTALL)
         self.assertIsNotNone(verdict)
         visible = re.sub(r"\s+|<[^>]*>", "", verdict[1])
-        self.assertIn(status, visible)
-        if status == "完了":
-            self.assertNotIn("未完", visible)
+        self.assertTrue(visible.startswith(status), visible)
         self.assertIn(f"{total}項目中{passed}件合格", visible)
 
     def rows(self):
@@ -127,9 +119,11 @@ class CoverageTest(unittest.TestCase):
             self.assertEqual(rows[rid]["verdict"], "passed")
         ratio = f"{len(specifications)}/{len(specifications)}"
         self.assert_overview_coverage(spec=ratio)
-        self.assert_overview_verdict("完了", len(cases), total=len(cases))
-        self.assertNotIn('class="audit-findings', self.html())
-        self.assertEqual(len(re.findall(r'id="trace-SP_', self.html())), len(specifications))
+        self.assert_overview_verdict("条件付き可", len(cases), total=len(cases))
+        # 冒頭のページには例外だけを置き、全件は監査用のページに残す。
+        self.assertNotIn("audit-findings", self.html())
+        self.assertNotIn('id="trace-SP_', self.html())
+        self.assertEqual(len(re.findall(r'id="trace-SP_', self.html("ledger"))), len(specifications))
         row = self.trace_row("SP_ADD")
         for url in ("spec.html#REQ_MODEL", "spec.html#DS_MODEL", "spec.html#IMP_STUB",
                     "items.html#TC_ADD", "results.html#ER_ADD", "features/blocks.html#UT_MODEL"):
@@ -157,9 +151,9 @@ class CoverageTest(unittest.TestCase):
         self.assertIn('href="features/model.html#TV_MODEL"', self.html())
         self.assertIn('href="results.html#ER_ADD"', self.trace_row("SP_ADD"))
         self.assertIn("不合格", self.trace_row("SP_ADD"))
-        self.assertIn('href="#sec-audit"', self.overview())
+        self.assertIn('href="#sec-action"', self.overview())
         total = sum(n["type"] == "test" for n in self.rows().values())
-        self.assert_overview_verdict("未完", total - 1, total=total)
+        self.assert_overview_verdict("不可", total - 1, total=total)
 
     def test_old_result_is_not_linked_as_current_evidence(self):
         scope = json.loads((self.work / "docs/run_scope.json").read_text(encoding="utf-8"))
@@ -170,6 +164,35 @@ class CoverageTest(unittest.TestCase):
         self.assertIn("判定不能", row)
         self.assertIn('href="items.html#TC_ADD"', row)
         self.assertNotIn('href="results.html#ER_ADD"', row)
+
+    def test_change_after_pass_requires_reconfirmation(self):
+        spec = self.work / "docs/spec.md"
+        text = spec.read_text(encoding="utf-8")
+        title = "応答期限を超えたスタブを強制終了して回収する"
+        self.assertEqual(text.count(title), 1)
+        spec.write_text(text.replace(title, "応答期限を超えたスタブを停止する"), encoding="utf-8")
+        self.build_and_audit(1, "TC_TIMEOUT 合格後に変更 SP_TIMEOUT", "REQ_RUN 未完",
+                             absent=("TC_ADD 合格後に変更",))
+        cases = [n for n in self.rows().values() if n["type"] == "test"]
+        # 要求全体を代表する項目と、同じ設計の実装を直接検証する単体項目も再確認する。
+        stale = {"TC_START", "TC_TIMEOUT"} | {n["id"] for n in cases if n["verifies"] == ["IMP_ENGINE"]}
+        self.assert_overview_verdict("不可", len(cases) - len(stale), total=len(cases))
+        self.assertIn(f"合格後の変更（要再確認）　{len(stale)}件", self.html())
+        self.assertIn("要再確認", self.trace_row("SP_TIMEOUT"))
+        self.assertIn("最終実行より後", self.trace_row("SP_TIMEOUT"))
+        impact = re.search(r'<table class="[^"]*impact-list.*?</table>', self.html("changes"), re.DOTALL)[0]
+        self.assertIn('href="spec.html#SP_TIMEOUT"', impact)
+        self.assertIn('href="items.html#TC_TIMEOUT"', impact)
+        self.assertIn("要再確認", impact)
+        self.assertNotIn('href="items.html#TC_ADD"', impact)
+
+    def test_tool_change_requires_reconfirmation_but_priority_does_not(self):
+        self.change(self.work / "docs/spec.md", "SP_DIGIT", ":priority: low", ":priority: high")
+        self.build_and_audit(0, "監査 OK")
+        with (self.work / "tool/matlab_stub.py").open("a", encoding="utf-8") as stream:
+            stream.write("# 変更\n")
+        self.audit(1, "TC_BLOCK_ADD 合格後に変更 IMP_STUB", "TC_ADD 合格後に変更 IMP_STUB",
+                   absent=("TC_DIGIT 合格後に変更",))
 
 
 def read_needs(path):
@@ -352,6 +375,88 @@ class AuditTest(unittest.TestCase):
         self.assertIn("不足 exp_block", findings["expectations"]["TC_ADD"])
         self.assertIn(f"余分 {extra}", findings["expectations"]["TC_ADD"])
         self.assertIn("exp_preview は1回分必要", findings["expectations"]["TC_SUB"])
+
+    def states(self):
+        rows, findings, accepted = self.auditor.audit_report(self.rows.values())
+        return self.auditor.health.combination_states(rows, findings, accepted)
+
+    def test_waived_combinations_are_not_counted_as_passed(self):
+        cases = sum(n["type"] == "test" for n in self.rows.values())
+        before = self.states()
+        self.assertEqual(before["passed"], cases)
+        self.assertGreater(before["waived"], 0)
+        self.assertEqual(sum(before.values()), before["passed"] + before["waived"])
+        del self.rows["TC_SUB"]
+        self.rows["ER_MUL"]["verdict"] = "failed"
+        self.rows["ER_DIV"]["verdict"] = "skipped"
+        after = self.states()
+        self.assertEqual((after["gap"], after["failed"], after["unknown"]), (1, 1, 1))
+        self.assertEqual(after["waived"], before["waived"])
+        self.assertEqual(sum(after.values()), sum(before.values()))
+
+    def test_waiver_needs_every_field_and_one_record_per_section(self):
+        self.rows["WV_WINDOWS"]["risk"] = ""
+        del self.rows["WV_DELETE"]
+        self.rows["WV_COPY"] = {**self.rows["WV_CLEAR"], "id": "WV_COPY"}
+        self.rows["WV_EXTRA"] = {**self.rows["WV_CLEAR"], "id": "WV_EXTRA", "waives": ["TV_PATH"]}
+        findings, _ = self.report()
+        self.assertIn("残るリスク", findings["waiver"]["WV_WINDOWS"])
+        self.assertEqual(set(findings["waiver"]), {"WV_WINDOWS", "TV_DELETE", "TV_CLEAR", "TV_PATH"})
+
+    def test_verdict_depends_on_approval_only_without_problems(self):
+        health = self.auditor.health
+        findings, _ = self.report()
+        self.assertEqual(health.verdict(self.rows, findings), "条件付き可")
+        for node in self.rows.values():
+            if node["type"] == "waiver":
+                node["approval"] = "担当者 2026-12-28"
+        self.assertEqual(health.verdict(self.rows, findings), "可")
+        del self.rows["TC_SUB"]
+        findings, _ = self.report()
+        self.assertEqual(health.verdict(self.rows, findings), "不可")
+
+    def test_specification_counts_separate_linked_executed_and_passed(self):
+        self.rows["ER_ADD"]["verdict"] = "failed"
+        self.rows["ER_MUL"]["verdict"] = "skipped"
+        self.rows["TC_SUB"]["verifies"] = ["REQ_MODEL"]
+        rows, findings, accepted = self.auditor.audit_report(self.rows.values())
+        states = self.auditor.health.spec_states(rows, findings, accepted)
+        self.assertEqual(states["SP_ADD"], {"linked": True, "executed": True, "passed": False})
+        self.assertEqual(states["SP_MUL"], {"linked": True, "executed": False, "passed": False})
+        self.assertEqual(states["SP_SUB"], {"linked": False, "executed": False, "passed": False})
+        counts = {key: (total, count) for key, _, total, count
+                  in self.auditor.health.priority_counts(rows, findings, accepted)}
+        total, high = counts["high"]
+        self.assertEqual(high["linked"], total - 1)
+        self.assertLess(high["passed"], high["executed"])
+        self.assertEqual(sum(total for total, _ in counts.values()),
+                         sum(n["type"] == "spec" for n in rows.values()))
+
+    def test_priority_is_inherited_from_the_highest_specification(self):
+        found = self.auditor.health.priorities(self.rows)
+        self.assertEqual(found["REQ_INPUT"], "medium")
+        self.assertEqual(found["TC_ADD"], "high")
+        self.assertEqual(found["TV_DIGIT"], "medium")
+        self.assertEqual(found["TC_OPERATOR"], "low")
+
+    def test_quotes_and_case_numbers_still_exist(self):
+        """AI の指摘と省略の記録が、変更後の原稿に対して古くならないようにする。"""
+        docs = ROOT / "docs"
+        sources = "\n".join(path.read_text(encoding="utf-8") for path in (
+            docs / "spec.md", docs / "items.md", ROOT / "tool/main.py", ROOT / "tool/engine.py"))
+        review = (docs / "ai_review.md").read_text(encoding="utf-8")
+        rows = [line for line in review.splitlines() if line.startswith("| {need}")]
+        self.assertTrue(rows)
+        for row in rows:
+            quotes = re.findall("「(.+?)」", row.split("|")[2])
+            self.assertTrue(quotes, row)
+            for quote in quotes:
+                self.assertIn(quote, sources)
+        numbers = {n["case_no"] for n in self.rows.values() if n["type"] == "test"}
+        records = " ".join(n["alternative"] for n in self.rows.values() if n["type"] == "waiver")
+        mentioned = set(re.findall(r"[UE][0-9]-[0-9]{2}", records + review))
+        self.assertTrue(mentioned)
+        self.assertLessEqual(mentioned, numbers)
 
     def test_result_must_match_scope_and_type(self):
         self.rows["ER_ADD"]["spec_rev"] = "stale"

@@ -2,10 +2,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS
+from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS, WAIVER_FIELDS
 from case_defaults import DEFAULTS
 from matrix import AXES, EXPECTATION_FIELDS, PLAN, input_conditions, expected_observations
-from rationale import summary
+from health import PRIORITIES
+from rationale import omission_reason, summary
 
 project = "四則演算モデル生成ツールのテスト仕様"
 language = "ja"
@@ -13,7 +14,8 @@ html_show_copyright = False
 html_theme = "sphinx_rtd_theme"
 html_theme_options = {"navigation_depth": 3}
 html_static_path = ["_static"]
-html_css_files = ["review.css"]
+html_css_files = ["review.css", "coverage.css"]
+html_js_files = ["coverage.js"]
 extensions = ["myst_parser", "sphinx_needs"]
 # 各節の観点表に共通の凡例。選択肢は星取り表の行に展開する。
 myst_enable_extensions = ["substitution"]
@@ -26,6 +28,11 @@ myst_substitutions["decision_summary"] = summary()
 myst_substitutions["defaults"] = DEFAULTS
 exclude_patterns = ["_build"]
 needs_template_folder = "_templates"
+# 記録の項目は本文に日本語の見出しで示すため、フィールド一覧を重ねて出さない。
+needs_layouts = {"record": {"grid": "simple", "layout": {
+    "head": ['**<<meta("title")>>** <<meta_id()>>'],
+    "meta": ["<<meta_links_all()>>"],
+}}}
 needs_build_json = True
 needs_id_required = True
 needs_types = [
@@ -41,12 +48,13 @@ needs_types = [
         ("test", "テスト項目", "TC_", "#F8EBDD"),
         ("unit_result", "単体テスト結果", "UR_", "#F1E5F5"),
         ("external_result", "外部テスト結果", "ER_", "#F1E5F5"),
+        ("waiver", "省略・対象外の記録", "WV_", "#FFF1D6"),
     ]
 ]
 case_fields = ["case_no", "input_note", "pre", "stimulus", "steps", "criterion"]
 scope_fields = list(SCOPE)
 needs_extra_options = [
-    "design_test", "test_reason", "viewpoint", "technique", *AXES, *EXPECTATION_FIELDS, *case_fields, *scope_fields, "verdict",
+    "priority", *WAIVER_FIELDS, "design_test", "test_reason", "viewpoint", "technique", *AXES, *EXPECTATION_FIELDS, *case_fields, *scope_fields, "verdict",
 ]
 needs_extra_links = [
     # 本流だけを標準の links / links_back にも集め、一覧で前後の工程をたどる。
@@ -58,6 +66,7 @@ needs_extra_links = [
     dict(option="checks", incoming="所属するテスト項目", outgoing="所属テスト仕様"),
     dict(option="covers", incoming="対応テスト項目", outgoing="対応観点"),
     dict(option="verifies", incoming="検証するテスト項目", outgoing="検証対象"),
+    dict(option="waives", incoming="省略・対象外の記録", outgoing="省略・対象外の対象"),
     dict(option="records", incoming="テスト結果", outgoing="対象テスト項目"),
 ]
 
@@ -94,7 +103,7 @@ result_fields = {
     "verdict": {"enum": ["passed", "failed", "error", "skipped"]},
 }
 needs_schema_definitions = {"schemas": [
-    rule("spec", {}),
+    rule("spec", {"priority": {"enum": list(PRIORITIES)}}),
     rule("design", {
         "design_test": {"enum": ["required", "optional"]},
         "test_reason": {"minLength": 1},
@@ -110,15 +119,23 @@ needs_schema_definitions = {"schemas": [
 ]}
 
 
+# 監査結果から本文を作るページ。
+GENERATED = ("coverage", "ledger", "changes", "explore")
+
+
 def track_rationale(app, docname, source):
     # 理由の文面だけを編集した場合も、差分ビルドで該当ページを更新する。
-    if docname == "coverage":
+    if docname in GENERATED:
         for source in Path(app.srcdir).rglob("*.md"):
-            if source.name != "coverage.md":
-                app.env.note_dependency(source.relative_to(app.srcdir).as_posix())
-        for source_file in ("audit_cases.py", "coverage_overview.py", "run_scope.json", "matrix.py"):
+            name = source.relative_to(app.srcdir).as_posix()
+            if name != docname + ".md":
+                app.env.note_dependency(name)
+        for source_file in ("audit_cases.py", "coverage_overview.py", "health.py", "changes.py",
+                            "change_ledger.json", "run_scope.json", "matrix.py"):
             app.env.note_dependency(source_file)
-    if docname.startswith("features/") or docname == "coverage":
+        for source_file in Path(app.srcdir).parent.glob("tool/*.*"):
+            app.env.note_dependency(str(source_file))
+    if docname.startswith("features/") or docname in GENERATED or docname == "omissions":
         app.env.note_dependency("rationale.py")
         app.env.note_dependency("viewpoints.py")
         app.env.note_dependency("review_tables.py")
@@ -129,13 +146,14 @@ def track_rationale(app, docname, source):
 def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
-    from coverage_overview import overview
+    from coverage_overview import fill
     from review_tables import build_matrices, describe_sections
 
     add_dynamic_function(app, input_conditions)
     add_dynamic_function(app, expected_observations)
+    add_dynamic_function(app, omission_reason)
     app.connect("source-read", track_rationale)
     # 0件でも計画上の行を残せるよう、観点表だけは標準の表変換より先に処理する。
-    app.connect("doctree-resolved", overview, priority=450)
+    app.connect("doctree-resolved", fill, priority=450)
     app.connect("doctree-resolved", build_matrices, priority=450)
     app.connect("doctree-resolved", describe_sections, priority=600)

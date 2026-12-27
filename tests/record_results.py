@@ -11,7 +11,8 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "docs")]
+import changes
 from test_tool import ITEMS, ExternalTests, UnitTests, read_cases
 
 DOCS = ROOT / "docs"
@@ -117,12 +118,14 @@ def main():
     methods = {name.removeprefix("test_") for name in ids}
     if cases != methods:
         raise SystemExit(f"項目とテストの ID が不一致 {sorted(cases ^ methods)}")
+    contents = changes.current()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Recorder).run(unittest.TestSuite(tests))
     if set(result.outcomes) != set(tests):
         raise SystemExit("全テストの判定を取得できなかった")
     # 結果と採用する実行回を分離し、取り込み途中の版を合格にしない。
     (DOCS / "results.md").write_text(render(scope, tests, result.outcomes), encoding="utf-8")
     (DOCS / "run_scope.json").write_text(json.dumps(scope, indent=2) + "\n", encoding="utf-8")
+    changes.record_run(scope["run"], contents)
     return 0 if result.wasSuccessful() else 1
 
 

@@ -8,7 +8,15 @@ from sphinx_needs.directives.needtable import Needtable
 from sphinx_needs.filter_common import process_filters
 
 from case_defaults import DEFAULTS
-from viewpoints import matrix_groups, notes, item_columns, item_value, LABELS
+from viewpoints import (
+    matrix_groups,
+    condition_notes,
+    expectation_notes,
+    item_columns,
+    item_value,
+    LABELS,
+    KEY_LEGENDS,
+)
 from matrix import AXES, PLAN, EXPECTATIONS
 from rationale import DECISIONS, PURPOSES, Decision, omission_review, row_note
 
@@ -105,6 +113,22 @@ def item_table(app, docname, table_id, sid, section, items):
     return table
 
 
+def note_paragraph(label, entries):
+    """共通の条件や共通の期待値を1行の注記段落にまとめる。"""
+    paragraph = nodes.paragraph(classes=["case-notes"])
+    paragraph += nodes.strong("", label)
+    paragraph += nodes.Text("　")
+    for index, entry in enumerate(entries):
+        if index:
+            paragraph += nodes.Text("　／　")
+        if isinstance(entry, str):
+            paragraph += nodes.Text(entry)
+        else:
+            for child in entry:
+                paragraph += child
+    return paragraph
+
+
 def build_matrices(app, doctree, docname):
     for node in list(doctree.findall(Needtable)):
         if "review-matrix" not in node["classes"]:
@@ -115,41 +139,32 @@ def build_matrices(app, doctree, docname):
         needs = SphinxNeedsData(app.env).get_needs_view()
         items = process_filters(app, needs, node.attributes, origin="needtable", location=node)
         items.sort(key=lambda item: item[node["sort"]])
-        # 凡例と星取り表の間には挟まず、節の説明に続けて表示する。
+        # 選定理由は観点表の見出し直下に置き、組み合わせを読む直前に目に入るようにする。
+        parts = []
         reasons = design_notes(vid, section)
         if reasons.children:
-            parent = node.parent
-            index = parent.index(node)
-            while index and isinstance(parent[index - 1], nodes.target):
-                index -= 1
-            if index and isinstance(parent[index - 1], nodes.paragraph):
-                index -= 1
-            parent.insert(index, reasons)
+            parts.append(reasons)
         name = node["target_id"]
         stars = star_table(name + "-table_node", vid, section, items)
-        heading = nodes.paragraph("", "", nodes.strong("", "項目表"))
-        if any(item[k] == DEFAULTS.get(k) for item in items for k in section.axes):
-            heading += nodes.Text("　— は")
-            heading += make_refnode(app.builder, docname, "index", "common-settings", nodes.Text("共通設定"))
-            heading += nodes.Text("と同じ")
-        parts = [nodes.container("", stars, classes=["needstable_wrapper"]), heading]
+        parts.append(nodes.container("", stars, classes=["needstable_wrapper"]))
+        parts.append(nodes.paragraph("", "", nodes.strong("", "項目表")))
         if items:
+            conditions = list(condition_notes(sid, items))
+            if any(item[k] == DEFAULTS.get(k) for item in items for k in section.axes):
+                conditions.append([
+                    nodes.Text("— は"),
+                    make_refnode(app.builder, docname, "index", "common-settings", nodes.Text("共通設定")),
+                    nodes.Text("と同じ"),
+                ])
+            if legend := KEY_LEGENDS.get(vid):
+                conditions.append(legend)
+            if conditions:
+                parts.append(note_paragraph("共通の条件", conditions))
+            expectations = list(expectation_notes(sid, items))
+            if expectations:
+                parts.append(note_paragraph("共通の期待値", expectations))
             detail = item_table(app, docname, name + "-cases", sid, section, items)
             parts.append(nodes.container("", detail, classes=["needstable_wrapper"]))
-            foot = list(notes(sid, items))
-            legend = {
-                "TV_DELETE": "⌫ は削除キーを示す。",
-                "TV_CLEAR": "C はクリアキーを示す。",
-                "TV_OPERATOR": "* は ×、/ は ÷ のキーを示す。",
-            }.get(vid)
-            if legend:
-                foot.append(legend)
-            if foot:
-                note = nodes.paragraph(classes=["case-notes"])
-                if not item_columns(sid, items):
-                    note += nodes.strong("", "共通の期待値・条件　")
-                note += nodes.Text("　／　".join(foot))
-                parts.append(note)
         else:
             parts.append(nodes.paragraph("", "該当項目なし"))
         node.replace_self(parts)

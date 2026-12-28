@@ -112,8 +112,15 @@ def matrix_groups(vid, section, items):
     return groups
 
 
-# 項目表には差のある観測点だけを表示し、共通の期待と補助条件は直下へ移す。
-BELOW = {"exp_starts", "exp_closed", "exp_message"}
+# 項目表には差のある観測点と最低1列の期待値を表示し、共通の条件と期待値は表の前に分けて示す。
+KEY_LEGENDS = {
+    "TV_DELETE": "削除キー　⌫",
+    "TV_CLEAR": "クリアキー　C",
+    "TV_OPERATOR": "キー表記　×＝*、÷＝/",
+}
+
+
+NOTE_FIELDS = {"exp_starts", "exp_closed", "exp_message"}
 LABELS = {"exp_message": "生成時の通知", "exp_parse_summary": "戻り値／例外"}
 
 
@@ -133,36 +140,73 @@ def preview_matches_block(sid, items):
 
 
 def item_columns(sid, items):
+    if not items:
+        return []
     if sid == "UT_PARSE":
-        return ["exp_parse_summary"] if len({item_value(item, "exp_parse_summary") for item in items}) > 1 else []
+        return ["exp_parse_summary"]
     matching_preview = preview_matches_block(sid, items)
-    return [key for key in EXPECTATIONS[sid]
-            if key not in BELOW and not (key == "exp_preview" and matching_preview)
-            and len({item[key] for item in items}) > 1]
+    candidates = [key for key in EXPECTATIONS[sid]
+                  if key not in NOTE_FIELDS and not (key == "exp_preview" and matching_preview)]
+    varying = [key for key in candidates if len({item[key] for item in items}) > 1]
+    if varying:
+        return varying
+    return candidates[:1] or list(EXPECTATIONS[sid])[:1]
 
 
-def notes(sid, items):
+def _group_values(items, key):
+    groups = {}
+    for item in items:
+        value = item_value(item, key)
+        if key == "input_note" and value == "—":
+            continue
+        groups.setdefault(value, []).append(item["case_no"])
+    return groups
+
+
+def _format_groups(items, key, title, groups):
+    parts = [value if len(numbers) == len(items) else f"{'・'.join(numbers)} は {value}"
+             for value, numbers in groups.items()]
+    label = LABELS.get(key, title)
+    return (label + "　" if label else "") + "、".join(parts)
+
+
+def _no_generation(sid, items):
+    if "exp_message" not in EXPECTATIONS[sid] or "exp_message" in item_columns(sid, items):
+        return False
+    groups = _group_values(items, "exp_message")
+    return list(groups) == ["操作なし"]
+
+
+def condition_notes(sid, items):
+    """項目表の前に示す共通の条件を返す。"""
+    groups = _group_values(items, "input_note")
+    if groups:
+        yield _format_groups(items, "input_note", "", groups)
+    if _no_generation(sid, items):
+        yield "生成操作なし"
+
+
+def expectation_notes(sid, items):
+    """項目表の前に示す共通の期待値を返す。"""
     shown = item_columns(sid, items)
     expectations = (
         [("exp_parse_summary", LABELS["exp_parse_summary"])]
         if sid == "UT_PARSE" else EXPECTATIONS[sid].items()
     )
-    for key, title in [("input_note", "追加条件"), *expectations]:
+    for key, title in expectations:
         if key in shown:
             continue
         if key == "exp_preview" and preview_matches_block(sid, items):
             yield f"{title}　演算ブロックと同名"
             continue
-        groups = {}
-        for item in items:
-            value = item_value(item, key)
-            if key == "input_note" and value == "—":
-                continue
-            groups.setdefault(value, []).append(item["case_no"])
+        groups = _group_values(items, key)
         if key == "exp_message" and list(groups) == ["操作なし"]:
-            yield "生成操作なし"
             continue
         if groups:
-            parts = [value if len(numbers) == len(items) else f"{'・'.join(numbers)} は {value}"
-                     for value, numbers in groups.items()]
-            yield f"{LABELS.get(key, title)}　{'、'.join(parts)}"
+            yield _format_groups(items, key, title, groups)
+
+
+def notes(sid, items):
+    """条件と期待値の注記をまとめて返す。"""
+    yield from condition_notes(sid, items)
+    yield from expectation_notes(sid, items)

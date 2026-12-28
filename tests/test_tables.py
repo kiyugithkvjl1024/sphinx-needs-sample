@@ -229,13 +229,11 @@ class FeatureTablesTest(unittest.TestCase):
         for stars, cases in zip(parser.tables[:8:2], parser.tables[1:8:2], strict=True):
             numbers = [name for name, *_ in stars.headings[0][2:-1]]
             self.assertEqual(numbers, [row[0] for row in cases.rows])
-            self.assertIn("起動数　0", cases.note)
+            self.assertTrue(any("起動数　0" in note for note in cases.notes))
             columns = [name for name, *_ in cases.headings[1]]
+            self.assertEqual(columns, ["操作列", "式表示"])
             if "tv-clear" in stars.classes:
-                self.assertEqual(columns, ["操作列"])
-                self.assertIn("式表示　空", cases.note)
-            else:
-                self.assertEqual(columns, ["操作列", "式表示"])
+                self.assertTrue(all(row[-1] == "空" for row in cases.rows))
             for row in stars.rows:
                 if len(row) == len(numbers) + 3:
                     axis = row[0]
@@ -253,7 +251,57 @@ class FeatureTablesTest(unittest.TestCase):
         self.patch_page(lambda html: html.replace("規定の3本", "配線不明", 1))
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("項目表直下の補足が不一致", result.stderr)
+        self.assertIn("項目表前の注記が不一致", result.stderr)
+
+    def test_selection_reason_precedes_each_matrix(self):
+        for page in (self.output / "features").glob("*.html"):
+            with self.subTest(page=page.name):
+                html = page.read_text(encoding="utf-8")
+                self.assertNotIn("○ はその項目で確認する値", html)
+                self.assertNotIn("項目 No. から詳細を開ける", html)
+                sections = html.split("<h2>")[1:]
+                self.assertTrue(sections)
+                for section in sections:
+                    heading = section.index("<strong>観点表</strong>")
+                    reason = section.index("<strong>選定理由</strong>")
+                    table = section.index('<table class="NEEDS_TABLE review-matrix')
+                    self.assertLess(heading, reason)
+                    self.assertLess(reason, table)
+
+    def test_common_exception_stays_in_response_table(self):
+        sys.path.insert(0, str(ROOT / "docs"))
+        self.addCleanup(sys.path.remove, str(ROOT / "docs"))
+        from check_tables import NeedTables
+
+        parsed = NeedTables()
+        parsed.feed((self.output / "features/engine.html").read_text(encoding="utf-8"))
+        stars, cases = parsed.tables[:2]
+        self.assertEqual(stars.notes, [])
+        self.assertEqual(cases.headings[1][-1][0], "例外")
+        self.assertEqual([row[-1] for row in cases.rows], ["StubError"] * 3)
+        self.assertEqual(cases.notes, [
+            "共通の条件　既存モデルあり",
+            "共通の期待値　出力ファイル　保持　／　ログ末尾　error",
+        ])
+
+    def test_condition_note_label_mismatch(self):
+        self.patch_page(lambda html: html.replace("<strong>共通の条件</strong>", "<strong>共通の期待値</strong>", 1))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("TS_MODEL TV_MODEL 項目表前の注記が不一致", result.stderr)
+
+    def test_notes_moved_after_item_table(self):
+        pattern = r'(<p class="case-notes">.*?</p>\s*)(<p class="case-notes">.*?</p>\s*)(<div[^>]*>\s*<table\b[^>]*\breview-items\b.*?</table>\s*</div>)'
+        self.patch_page(lambda html: re.sub(pattern, r"\g<3>\g<1>\g<2>", html, count=1, flags=re.DOTALL))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("共通の条件・期待値は項目表見出しと表の間に必要", result.stderr)
+
+    def test_expected_column_group_required(self):
+        self.patch_review_table("review-items", lambda table: table.replace("<p>期待値</p>", "<p>結果</p>", 1))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("TS_MODEL TV_MODEL 項目表に期待値列が1列以上必要", result.stderr)
 
     def test_parse_and_preview_expectations_remain_visible_in_compact_form(self):
         sys.path.insert(0, str(ROOT / "docs"))
@@ -267,14 +315,14 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertEqual([name for name, *_ in cases.headings[1]], ["入力式", "戻り値／例外"])
         self.assertIn(["U1-01", "0+0", "(0, +, 0)"], cases.rows)
         self.assertIn(["U1-06", "8/00", "DivisionByZero"], zero.rows)
-        self.assertIn("InvalidExpression", syntax.note)
-        self.assertEqual([name for name, *_ in syntax.headings[1]], ["入力式"])
+        self.assertEqual([name for name, *_ in syntax.headings[1]], ["入力式", "戻り値／例外"])
+        self.assertTrue(all(row[-1] == "InvalidExpression" for row in syntax.rows))
 
         model = NeedTables()
         model.feed(self.page.read_text(encoding="utf-8"))
         _, cases = model.tables
         self.assertNotIn("画面の OP", [name for name, *_ in cases.headings[1]])
-        self.assertIn("画面の OP　演算ブロックと同名", cases.note)
+        self.assertTrue(any("画面の OP　演算ブロックと同名" in note for note in cases.notes))
         expectations = {"exp_values": "8・2", "exp_wires": "規定の3本", "exp_layout": "規定位置"}
         first = {**expectations, "exp_block": "Add", "exp_preview": "Add"}
         second = {**expectations, "exp_block": "Divide", "exp_preview": "Multiply"}

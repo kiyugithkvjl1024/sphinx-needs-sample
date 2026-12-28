@@ -17,11 +17,11 @@
     background: transparent;
 }
 .rst-content table.needs_type_test_view.need > tbody > tr > td { padding: 0; }
-.rst-content p:has(+ .needstable_wrapper) { margin-bottom: 8px; }
+.rst-content p:has(+ :is(.test-rationale,.case-notes,.needstable_wrapper)) { margin-bottom: 8px; }
 .rst-content .needstable_wrapper .wy-table-responsive { margin-bottom: 0; }
 .rst-content .needstable_wrapper { margin-bottom: 16px; }
 .rst-content .test-rationale {
-    margin: 12px 0 16px;
+    margin: 0 0 12px;
     padding: 8px 16px;
     border-left: 4px solid #215f86;
     background: #f0f6fa;
@@ -154,10 +154,8 @@
 .rst-content table.needs_type_test_view td.content strong { color: #1c4561; }
 .rst-content table.needs_type_test_view td.content p { margin: 0; }
 .rst-content table.needs_type_test_view td.content p + p { margin-top: 8px; }
-.rst-content p:has(+ .review-matrix) strong { white-space: nowrap; }
 @media screen and (max-width: 768px) {
     .wy-nav-content-wrap .wy-nav-content { padding: 16px; }
-    .rst-content p:has(+ .review-matrix) strong { display: block; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) p { font-size: 13px; }
     .rst-content .wy-table-responsive table.review-items :is(th,td) {
         padding: 8px 4px;
@@ -193,7 +191,7 @@
 .rst-content .case-notes {
     font-size: 14px;
     color: #334c60;
-    margin: -8px 0 16px;
+    margin: 0 0 8px;
     line-height: 1.65;
     overflow-wrap: anywhere;
 }

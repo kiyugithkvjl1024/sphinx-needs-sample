@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 
 from case_defaults import DEFAULTS
-from viewpoints import matrix_groups, item_columns, item_value, LABELS, notes
+from viewpoints import KEY_LEGENDS, LABELS, condition_notes, expectation_notes, item_columns, item_value, matrix_groups
 from matrix import AXES, EXPECTATIONS, PLAN
 from rationale import row_note
 
@@ -18,7 +18,7 @@ from rationale import row_note
 @dataclass
 class Table:
     classes: set[str] = field(default_factory=set)
-    note: str = ""
+    notes: list[str] = field(default_factory=list)
     headings: list[list[tuple[str, str, str]]] = field(default_factory=list)
     rows: list[list[str]] = field(default_factory=list)
     body_spans: list[list[tuple[str, str]]] = field(default_factory=list)
@@ -34,7 +34,8 @@ class NeedTables(HTMLParser):
         self.in_head = False
         self.cell = None
         self.span = None
-        self.in_note = False
+        self.paragraph = None
+        self.is_note = False
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
@@ -49,10 +50,16 @@ class NeedTables(HTMLParser):
             for role in ("review-matrix", "review-items"):
                 if role in classes:
                     section.append(role)
-        if tag == "p" and "case-notes" in attributes.get("class", "").split():
-            self.in_note = True
+        if tag == "p" and self.section_stack and self.table is None:
+            self.is_note = "case-notes" in classes
+            self.paragraph = []
         if tag == "table" and attributes.get("id", "").startswith("needtable-"):
             self.table = Table(set(attributes.get("class", "").split()))
+            if "review-items" in classes and self.section_stack:
+                section = self.section_stack[-1]
+                if "項目表" in section:
+                    start = section.index("項目表") + 1
+                    self.table.notes = [entry[1] for entry in section[start:-1] if isinstance(entry, tuple)]
             self.tables.append(self.table)
         if self.table is None:
             return
@@ -67,16 +74,22 @@ class NeedTables(HTMLParser):
             self.span = attributes.get("rowspan", "1"), attributes.get("colspan", "1")
 
     def handle_data(self, data):
-        if self.in_note and self.tables:
-            self.tables[-1].note += data
+        if self.paragraph is not None:
+            self.paragraph.append(data)
         if self.cell is not None:
             self.cell.append(data)
 
     def handle_endtag(self, tag):
         if tag == "section" and self.section_stack:
             self.section_stack.pop()
-        if tag == "p":
-            self.in_note = False
+        if tag == "p" and self.paragraph is not None:
+            content = "".join(self.paragraph).strip()
+            section = self.section_stack[-1]
+            if self.is_note:
+                section.append(("注記", content))
+            elif content == "項目表":
+                section.append(content)
+            self.paragraph = None
         if self.table is None:
             return
         if tag in ("th", "td") and self.cell is not None:
@@ -141,6 +154,22 @@ def restore_conditions(label, rows, axes):
     return restored, errors
 
 
+def expected_notes(sid, vid, axes, items):
+    conditions = list(condition_notes(sid, items))
+    if any(item[key] == DEFAULTS.get(key) for item in items for key in axes):
+        conditions.append("— は共通設定と同じ")
+    if legend := KEY_LEGENDS.get(vid):
+        conditions.append(legend)
+    return [
+        label + "　" + "　／　".join(entries)
+        for label, entries in [
+            ("共通の条件", conditions),
+            ("共通の期待値", list(expectation_notes(sid, items))),
+        ]
+        if entries
+    ]
+
+
 def check_feature(html, cases, sid, feature):
     parser = NeedTables()
     parser.feed(html)
@@ -149,8 +178,15 @@ def check_feature(html, cases, sid, feature):
     tables = parser.tables
     # ページ全体で表の総数が正しくても、別の節に移動した表は受け入れない。
     layout = [section for section in parser.sections if section]
-    if layout != [[vid, "review-matrix", "review-items"] for vid in sections]:
+    structure = [[entry for entry in section if isinstance(entry, str)] for section in layout]
+    if structure != [[vid, "review-matrix", "項目表", "review-items"] for vid in sections]:
         yield f"{sid} 各節に観点グループ・観点表・項目表が1組ずつ必要である。表示 {layout}"
+    for section in layout:
+        positions = [index for index, entry in enumerate(section) if isinstance(entry, tuple)]
+        if positions and ("項目表" not in section or "review-items" not in section or not all(
+            section.index("項目表") < index < section.index("review-items") for index in positions
+        )):
+            yield f"{sid} 共通の条件・期待値は項目表見出しと表の間に必要である。表示 {section}"
     if len(tables) != 2 * len(sections):
         yield f"{sid} 表の数が不一致。期待 {2 * len(sections)}、表示 {len(tables)}"
         return
@@ -170,9 +206,9 @@ def check_feature(html, cases, sid, feature):
         observation_rows, spans = expected_observations(vid, section, group)
         expectations = item_columns(sid, group)
         expectation_headers = [header(LABELS.get(k) or EXPECTATIONS[sid][k]) for k in expectations]
-        for note in notes(sid, group):
-            if note not in item_table.note:
-                yield f"{label} 項目表直下の補足が不一致 {note}"
+        wanted_notes = expected_notes(sid, vid, axes, group)
+        if item_table.notes != wanted_notes:
+            yield f"{label} 項目表前の注記が不一致。期待 {wanted_notes!r}、表示 {item_table.notes!r}"
         expected_items = [
             [item["case_no"], *(item[key] for key in axes),
              *(item_value(item, key) for key in expectations)]
@@ -187,10 +223,12 @@ def check_feature(html, cases, sid, feature):
         yield from errors
         item_table.rows = restored
         groups = [header("No.", rows=2), header("入力・条件", cols=len(axes))]
-        if expectations:
-            groups.append(header("期待値", cols=len(expectations)))
-        elif "共通の期待値・条件" not in item_table.note:
-            yield f"{label} 共通の期待値が項目表の直下にない"
+        if not expectations or not any(
+            title == "期待値" and columns.isdecimal() and int(columns) > 0
+            for title, _, columns in (item_table.headings[0] if item_table.headings else [])
+        ):
+            yield f"{label} 項目表に期待値列が1列以上必要である"
+        groups.append(header("期待値", cols=len(expectations)))
         yield from compare_table(
             f"{label} 項目表", item_table, "review-items",
             [groups, [*axis_headers, *expectation_headers]],

@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit_cases import MAIN_TYPES, METHODS, PARENTS, SCOPE, VIEWS, WAIVER_FIELDS
 from case_defaults import DEFAULTS
-from matrix import AXES, EXPECTATION_FIELDS, PLAN, input_conditions, expected_observations
+from matrix import AXES, EXPECTATION_FIELDS, input_conditions, expected_observations
 from health import PRIORITIES
 from rationale import omission_reason, summary
 
@@ -17,15 +17,11 @@ html_static_path = ["_static"]
 html_css_files = ["review.css", "coverage.css"]
 html_js_files = ["coverage.js"]
 extensions = ["myst_parser", "sphinx_needs"]
-# 各節の観点表に共通の凡例。選択肢は星取り表の行に展開する。
 myst_enable_extensions = ["substitution"]
 myst_substitutions = {
-    vid: "○ はその項目で確認する値。No. を押すと項目表へ移動する。"
-    for features in PLAN.values() for feature in features.values()
-    for vid in feature.sections
+    "decision_summary": summary(),
+    "defaults": DEFAULTS,
 }
-myst_substitutions["decision_summary"] = summary()
-myst_substitutions["defaults"] = DEFAULTS
 exclude_patterns = ["_build"]
 needs_template_folder = "_templates"
 # 記録の項目は本文に日本語の見出しで示すため、フィールド一覧を重ねて出さない。

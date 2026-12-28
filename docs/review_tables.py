@@ -139,14 +139,13 @@ def build_matrices(app, doctree, docname):
         needs = SphinxNeedsData(app.env).get_needs_view()
         items = process_filters(app, needs, node.attributes, origin="needtable", location=node)
         items.sort(key=lambda item: item[node["sort"]])
-        # 選定理由は観点表の見出し直下に置き、組み合わせを読む直前に目に入るようにする。
-        parts = []
+        name = node["target_id"]
+        stars = star_table(name + "-table_node", vid, section, items)
+        parts = [nodes.container("", stars, classes=["needstable_wrapper"])]
+        # 選定理由は観点表の直後に置き、組み合わせを見たうえで値・構成の根拠を読めるようにする。
         reasons = design_notes(vid, section)
         if reasons.children:
             parts.append(reasons)
-        name = node["target_id"]
-        stars = star_table(name + "-table_node", vid, section, items)
-        parts.append(nodes.container("", stars, classes=["needstable_wrapper"]))
         parts.append(nodes.paragraph("", "", nodes.strong("", "項目表")))
         if items:
             conditions = list(condition_notes(sid, items))

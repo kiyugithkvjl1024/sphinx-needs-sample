@@ -253,7 +253,7 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("項目表前の注記が不一致", result.stderr)
 
-    def test_selection_reason_precedes_each_matrix(self):
+    def test_selection_reason_follows_each_matrix(self):
         for page in (self.output / "features").glob("*.html"):
             with self.subTest(page=page.name):
                 html = page.read_text(encoding="utf-8")
@@ -263,10 +263,33 @@ class FeatureTablesTest(unittest.TestCase):
                 self.assertTrue(sections)
                 for section in sections:
                     heading = section.index("<strong>観点表</strong>")
-                    reason = section.index("<strong>選定理由</strong>")
                     table = section.index('<table class="NEEDS_TABLE review-matrix')
-                    self.assertLess(heading, reason)
-                    self.assertLess(reason, table)
+                    reason = section.index("<strong>選定理由</strong>")
+                    items = section.index("<strong>項目表</strong>")
+                    self.assertLess(heading, table)
+                    self.assertLess(table, reason)
+                    self.assertLess(reason, items)
+
+    def test_selection_reason_before_observation_table_fails(self):
+        pattern = (r'(<div[^>]*>\s*<table\b[^>]*\breview-matrix\b.*?</table>\s*</div>\s*)'
+                   r'(<div[^>]*\btest-rationale\b[^>]*>.*?</div>\s*)')
+        self.patch_page(lambda html: re.sub(pattern, r"\g<2>\g<1>", html, count=1, flags=re.DOTALL))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("TS_MODEL TV_MODEL 観点表の直後・項目表見出しの直前の選定理由が不一致", result.stderr)
+
+    def test_selection_reason_missing(self):
+        pattern = r'<div[^>]*\btest-rationale\b[^>]*>.*?</div>'
+        self.patch_page(lambda html: re.sub(pattern, "", html, count=1, flags=re.DOTALL))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("TS_MODEL TV_MODEL 観点表の直後・項目表見出しの直前の選定理由が不一致", result.stderr)
+
+    def test_selection_reason_text_mismatch(self):
+        self.patch_page(lambda html: html.replace("<strong>選定理由</strong>", "<strong>確認方針</strong>", 1))
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("TS_MODEL TV_MODEL 観点表の直後・項目表見出しの直前の選定理由が不一致", result.stderr)
 
     def test_common_exception_stays_in_response_table(self):
         sys.path.insert(0, str(ROOT / "docs"))

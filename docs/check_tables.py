@@ -12,7 +12,7 @@ import sys
 from case_defaults import DEFAULTS
 from viewpoints import KEY_LEGENDS, LABELS, condition_notes, expectation_notes, item_columns, item_value, matrix_groups
 from matrix import AXES, EXPECTATIONS, PLAN
-from rationale import row_note
+from rationale import DECISIONS, Decision, omission_review, row_note
 
 
 @dataclass
@@ -36,6 +36,8 @@ class NeedTables(HTMLParser):
         self.span = None
         self.paragraph = None
         self.is_note = False
+        self.rationale_depth = 0
+        self.rationale = []
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
@@ -43,6 +45,12 @@ class NeedTables(HTMLParser):
         if tag == "section":
             self.section_stack.append([])
             self.sections.append(self.section_stack[-1])
+        if tag == "div" and self.section_stack:
+            if self.rationale_depth:
+                self.rationale_depth += 1
+            elif "test-rationale" in classes:
+                self.rationale_depth = 1
+                self.rationale = []
         if tag == "table" and self.section_stack:
             section = self.section_stack[-1]
             if "needs_type_test_view" in classes:
@@ -59,7 +67,10 @@ class NeedTables(HTMLParser):
                 section = self.section_stack[-1]
                 if "項目表" in section:
                     start = section.index("項目表") + 1
-                    self.table.notes = [entry[1] for entry in section[start:-1] if isinstance(entry, tuple)]
+                    self.table.notes = [
+                        entry[1] for entry in section[start:-1]
+                        if isinstance(entry, tuple) and entry[0] == "注記"
+                    ]
             self.tables.append(self.table)
         if self.table is None:
             return
@@ -80,6 +91,10 @@ class NeedTables(HTMLParser):
             self.cell.append(data)
 
     def handle_endtag(self, tag):
+        if tag == "div" and self.rationale_depth:
+            self.rationale_depth -= 1
+            if not self.rationale_depth:
+                self.section_stack[-1].append(("選定理由", self.rationale))
         if tag == "section" and self.section_stack:
             self.section_stack.pop()
         if tag == "p" and self.paragraph is not None:
@@ -87,8 +102,12 @@ class NeedTables(HTMLParser):
             section = self.section_stack[-1]
             if self.is_note:
                 section.append(("注記", content))
+            elif self.rationale_depth:
+                self.rationale.append(content)
             elif content == "項目表":
                 section.append(content)
+            elif content and "review-matrix" in section and "項目表" not in section:
+                section.append(("段落", content))
             self.paragraph = None
         if self.table is None:
             return
@@ -179,14 +198,31 @@ def check_feature(html, cases, sid, feature):
     # ページ全体で表の総数が正しくても、別の節に移動した表は受け入れない。
     layout = [section for section in parser.sections if section]
     structure = [[entry for entry in section if isinstance(entry, str)] for section in layout]
-    if structure != [[vid, "review-matrix", "項目表", "review-items"] for vid in sections]:
+    expected_structure = [[vid, "review-matrix", "項目表", "review-items"] for vid in sections]
+    if structure != expected_structure:
         yield f"{sid} 各節に観点グループ・観点表・項目表が1組ずつ必要である。表示 {layout}"
     for section in layout:
-        positions = [index for index, entry in enumerate(section) if isinstance(entry, tuple)]
+        positions = [
+            index for index, entry in enumerate(section)
+            if isinstance(entry, tuple) and entry[0] == "注記"
+        ]
         if positions and ("項目表" not in section or "review-items" not in section or not all(
             section.index("項目表") < index < section.index("review-items") for index in positions
         )):
             yield f"{sid} 共通の条件・期待値は項目表見出しと表の間に必要である。表示 {section}"
+    if structure == expected_structure:
+        for (vid, planned), section in zip(sections.items(), layout, strict=True):
+            decision = DECISIONS.get(vid, Decision())
+            _, _, issues = omission_review(vid, planned, decision)
+            paragraphs = [f"選定理由　{decision.why.strip()}"] if decision.why.strip() else []
+            paragraphs.extend(f"要確認　{issue}" for issue in issues)
+            reason = [("選定理由", paragraphs)] if paragraphs else []
+            start = section.index("review-matrix") + 1
+            end = section.index("項目表")
+            actual = [entry for entry in section if isinstance(entry, tuple) and entry[0] == "選定理由"]
+            if actual != reason or section[start:end] != reason:
+                yield (f"{sid} {vid} 観点表の直後・項目表見出しの直前の選定理由が不一致。"
+                       f"期待 {reason!r}、表示 {actual!r}")
     if len(tables) != 2 * len(sections):
         yield f"{sid} 表の数が不一致。期待 {2 * len(sections)}、表示 {len(tables)}"
         return

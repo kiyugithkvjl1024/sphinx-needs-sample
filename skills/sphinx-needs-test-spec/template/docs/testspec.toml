@@ -1,0 +1,56 @@
+# 題材ごとに決める値。
+# 条件と期待値は、項目の原稿に省略せずに書く。ここには表示名と、表示時の変換に使う値だけを置く。
+
+# default は共通設定の値。項目表では同じ値を「—」で示す。
+# note は条件の準備のしかた。共通設定の備考に載る。
+[condition.expression]
+label = "式"
+
+[condition.keys]
+label = "操作列"
+
+[condition.left]
+label = "左辺"
+default = "8"
+
+[condition.operator]
+label = "演算"
+default = "加算"
+
+[condition.right]
+label = "右辺"
+default = "2"
+
+[condition.history]
+label = "操作前の履歴"
+unit = "行"
+default = "0"
+note = "1行以上の項目では、1+1=2 の行を入れておく。"
+
+# label は正式な観測点名、unit は値だけでは意味が伝わらないときの単位。
+[expectation.exp_return]
+label = "戻り値／例外"
+
+[expectation.exp_display]
+label = "画面の表示"
+
+[expectation.exp_history]
+label = "操作後の履歴"
+unit = "行"
+
+[expectation.exp_exit]
+label = "終了コード"
+
+# テスト報告書の題名と、表紙に載せる方針・範囲。
+[report]
+title = "電卓のテスト報告書"
+policy = "要求と仕様は、コマンドを操作する外部テストで確認する。桁数の境界は、式の検査だけを呼び出す単体テストで確認する。"
+scope = "式の編集、四則演算、履歴の追記。"
+
+# 版を求める対象。変えると、以前の実行結果は採用されなくなる。
+[files]
+spec = [
+    "docs/testspec.toml", "docs/index.md", "docs/items.md", "docs/omissions.md", "docs/features/*.md",
+    "docs/requirements.md", "docs/spec.md", "docs/design.md", "docs/implementation.md", "tests/*.py",
+]
+tool = ["tool/*.py"]

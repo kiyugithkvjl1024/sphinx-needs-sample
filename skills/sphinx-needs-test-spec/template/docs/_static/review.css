@@ -1,0 +1,70 @@
+/* 横に広い表のため、本文の幅を広げる。 */
+.wy-nav-content { max-width: 1200px; }
+
+/* 折り畳みは表計算ソフトのアウトラインに合わせ、開閉の印・字下げ・縦線で階層を示す。 */
+.rst-content details.fold { margin: 0 0 4px; }
+.rst-content details.fold > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: #e5eff6;
+    color: #1c4561;
+    font-weight: bold;
+    line-height: 1.5;
+    cursor: pointer;
+    list-style: none;
+}
+.rst-content details.fold details.fold > summary { background: #f0f5f9; }
+.rst-content details.fold > summary:hover { background: #d7e8f3; }
+.rst-content details.fold > summary:focus-visible { outline: 2px solid #215f86; outline-offset: -2px; }
+.rst-content summary::-webkit-details-marker { display: none; }
+.rst-content details.fold > summary::before {
+    content: "+";
+    flex: 0 0 16px;
+    box-sizing: border-box;
+    height: 16px;
+    border: 1px solid currentColor;
+    background: #fff;
+    font: bold 14px/14px sans-serif;
+    text-align: center;
+}
+.rst-content details.fold[open] > summary::before { content: "−"; }
+.rst-content summary :is(h2, h3, h4) { margin: 0; font: inherit; color: inherit; }
+.rst-content .fold-body { margin-left: 16px; padding: 8px 0 4px 16px; border-left: 1px solid #a6bdcc; }
+.rst-content .fold-body p { margin-bottom: 8px; line-height: 1.6; }
+.rst-content section, .rst-content details.fold { scroll-margin-top: 16px; }
+
+/* 表は幅に収めて折り返す。 */
+.rst-content .wy-table-responsive { margin-bottom: 8px; }
+.rst-content .wy-table-responsive table.docutils { width: 100%; }
+.rst-content .wy-table-responsive table.docutils :is(th, td) {
+    padding: 6px 8px;
+    border: 1px solid #c9d6df;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.wy-nav-content .rst-content .wy-table-responsive table.docutils :is(th, td) > p { font-size: 14px; line-height: 1.5; }
+.rst-content table.docutils th { background: #e5eff6; color: #1c4561; }
+
+/* 観点表。項目が多いときは項目 No. を折り返さず、横に送って読む。 */
+.rst-content table.matrix :is(th, td) { text-align: center; }
+.rst-content .wy-table-responsive table.matrix thead th { white-space: nowrap; }
+.rst-content table.matrix thead th:nth-child(-n+2) { min-width: 112px; }
+.rst-content table.matrix td:last-child { min-width: 200px; text-align: left; }
+.wy-nav-content .rst-content .wy-table-responsive table.matrix tr.axis > td:first-child { background: #edf4f8; font-weight: bold; }
+.wy-nav-content .rst-content .wy-table-responsive table.matrix tr.uncovered > td { background: #fff1d6; }
+
+/* 項目表 */
+.rst-content table.cases :is(th, td) { text-align: center; }
+.rst-content table.cases thead tr:first-child th { background: #215f86; color: #fff; }
+.rst-content table.cases thead tr:first-child th.expected { background: #136460; }
+.rst-content table.cases thead tr:first-child th.result { background: #5d4373; }
+.rst-content .wy-table-responsive table.cases .number { width: 72px; white-space: nowrap; }
+.rst-content table.cases :not(.expected) + td.expected,
+.rst-content table.cases :not(.result) + td.result { border-left: 2px solid #92bcb9; }
+.rst-content table.cases em { font-style: normal; }
+.rst-content table.cases tr:target { outline: 2px solid #215f86; }
+
+.rst-content .verdict strong { font-size: 24px; }

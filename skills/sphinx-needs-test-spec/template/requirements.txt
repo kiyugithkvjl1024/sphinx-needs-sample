@@ -1,0 +1,5 @@
+Sphinx==8.2.3
+sphinx-needs==6.3.0
+myst-parser==4.0.1
+sphinx-rtd-theme==3.0.2
+pytest==8.4.2

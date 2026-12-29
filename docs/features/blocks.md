@@ -2,8 +2,6 @@
 
 ::::{dropdown} 概要
 
-対象要求: {need}`REQ_MODEL <REQ_MODEL>`。モデル構築関数 `build_model` の単体テスト仕様である。
-
 :::{dropdown} UT_MODEL
 
 ```{unit_spec} ブロックの構築
@@ -24,7 +22,7 @@
 
 :::{dropdown} 1.1. 観点定義
 
-観点 ID: `TV_BLOCK` ／ 分類: 同値分割
+分類: 同値分割
 
 ```{test_view} 演算子と端子順
 :id: TV_BLOCK
@@ -66,6 +64,6 @@
 
 :::{dropdown} 関連文書
 
-対応する要求は {doc}`../requirements` を参照する。
+{doc}`要求仕様書 <../requirements>`
 
 :::

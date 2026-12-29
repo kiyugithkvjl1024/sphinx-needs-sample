@@ -69,8 +69,8 @@ def render(scope, tests, outcomes, template):
         "| 項目 | 内容 |",
         "|---|---|",
         f"| 文書名 | 四則演算モデル生成ツールのテスト報告書（ベーステスト仕様書 Ver: `{scope['spec_rev']}`） |",
-        "| 版区分 | 現行版（版別一覧・過去版アーカイブは {doc}`report` を参照） |",
-        "| 上位文書（テスト仕様書） | {doc}`index`（単体テスト仕様 U1〜U3・外部テスト仕様 E1〜E4・テスト項目一覧 {doc}`items`） |",
+        "| 版区分 | 現行版（{doc}`報告書一覧 <report>`） |",
+        "| 上位文書（テスト仕様書） | {doc}`テスト仕様書 <index>`・{doc}`テスト項目一覧 <items>` |",
         f"| 土台のテスト仕様書 Ver | `{scope['spec_rev']}`（仕様原稿・テストコードから算出する `spec_rev`） |",
         f"| テスト対象 Ver | `{scope['tool_ver']}`（ツール一式から算出する `tool_ver`） |",
         f"| 実行回（UTC） | `{scope['run']}` |",
@@ -79,7 +79,6 @@ def render(scope, tests, outcomes, template):
     ]
     lines = [
         ":::::{dropdown} 6. 実行結果レコード", "",
-        f"全{len(tests)}件（単体 {units}件／外部 {externals}件）。", "",
         ":::{dropdown} 6.1. 一覧表", "",
         "```{needtable}", ":style: table",
         f':filter: type in ("unit_result", "external_result") and spec_rev == "{scope["spec_rev"]}" '

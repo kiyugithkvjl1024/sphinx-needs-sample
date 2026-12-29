@@ -47,7 +47,8 @@ class FeatureTablesTest(unittest.TestCase):
         )
         cls.page = cls.output / "features" / "model.html"
         data = json.loads((cls.output / "needs.json").read_bytes())
-        cls.report_doc = data["versions"][data["current_version"]]["needs"]["ER_ADD"]["docname"]
+        cls.needs = data["versions"][data["current_version"]]["needs"]
+        cls.report_doc = cls.needs["ER_ADD"]["docname"]
 
     def run_check(self):
         return subprocess.run(
@@ -90,6 +91,16 @@ class FeatureTablesTest(unittest.TestCase):
                 page = (self.output / f"{doc}.html").read_text(encoding="utf-8")
                 self.assertRegex(page, rf"<h1>{heading}(?:<|$)")
                 self.assertIn('href="index.html"', page)
+
+    def test_feature_overviews_link_to_target_requirements_once(self):
+        for spec in self.needs.values():
+            if spec["type"] not in ("unit_spec", "external_spec"):
+                continue
+            with self.subTest(spec=spec["id"]):
+                page = (self.output / f"{spec['docname']}.html").read_text(encoding="utf-8")
+                overview = page.split("<h2>", 1)[0]
+                links = re.findall(r'href="\.\./requirements\.html#(REQ_\w+)"', overview)
+                self.assertCountEqual(links, spec["targets"])
 
     def test_report_contains_a_table_pair_for_each_viewpoint(self):
         report = (self.output / f"{self.report_doc}.html").read_text(encoding="utf-8")
@@ -353,9 +364,8 @@ class FeatureTablesTest(unittest.TestCase):
         for stars, cases in zip(parser.tables[:8:2], parser.tables[1:8:2], strict=True):
             numbers = [name for name, *_ in stars.headings[0][2:-1]]
             self.assertEqual(numbers, [row[0] for row in cases.rows])
-            self.assertTrue(any("スタブの起動回数　0回（起動しない）" in note for note in cases.notes))
-            self.assertTrue(any("出力先パス欄　既定の出力先（共通設定の model.json）を維持" in note
-                                for note in cases.notes))
+            self.assertTrue(any("起動回数　0回" in note for note in cases.notes))
+            self.assertTrue(any("出力先欄　既定を維持" in note for note in cases.notes))
             columns = [name for name, *_ in cases.headings[1]]
             self.assertEqual(columns, ["操作列", "式表示"])
             if "tv-clear" in stars.classes:
@@ -429,9 +439,8 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertEqual(cases.headings[1][-1][0], "例外")
         self.assertEqual([row[-1] for row in cases.rows], ["StubError"] * 3)
         self.assertEqual(cases.notes, [
-            "共通の条件　事前条件　実行前に既存モデルファイルを配置",
-            "共通の期待値　出力先モデルファイル　既存モデルのバイト列を変更せず保持"
-            "　／　ログの末尾イベント　末尾に error と理由コードを記録",
+            "共通の条件　事前条件　既存モデルを配置",
+            "共通の期待値　モデルファイル　既存モデルを保持　／　ログ末尾　error と理由コード",
         ])
 
     def test_condition_note_label_mismatch(self):
@@ -472,8 +481,7 @@ class FeatureTablesTest(unittest.TestCase):
         model.feed(self.page.read_text(encoding="utf-8"))
         _, cases = model.tables
         self.assertNotIn("画面の OP", [name for name, *_ in cases.headings[1]])
-        self.assertTrue(any("プレビュー画面の演算ブロック表示　保存した演算ブロック（OP）名と一致" in note
-                            for note in cases.notes))
+        self.assertTrue(any("プレビュー OP　保存した OP と一致" in note for note in cases.notes))
         expectations = {"exp_values": "8・2", "exp_wires": "規定の3本", "exp_layout": "規定位置"}
         first = {**expectations, "exp_block": "Add", "exp_preview": "Add"}
         second = {**expectations, "exp_block": "Divide", "exp_preview": "Multiply"}

@@ -2,8 +2,6 @@
 
 ::::{dropdown} 概要
 
-対象要求: {need}`REQ_MODEL <REQ_MODEL>`。電卓画面から四則演算モデルを生成する外部テスト仕様である。
-
 :::{dropdown} TS_MODEL
 
 ```{external_spec} 四則演算モデルの生成
@@ -24,7 +22,7 @@
 
 :::{dropdown} 1.1. 観点定義
 
-観点 ID: `TV_MODEL` ／ 分類: 組合せ・デシジョンテーブル
+分類: 組合せ・デシジョンテーブル
 
 ```{test_view} 演算の種類と除数の境界
 :id: TV_MODEL
@@ -66,6 +64,6 @@
 
 :::{dropdown} 関連文書
 
-対応する要求は {doc}`../requirements` を参照する。
+{doc}`要求仕様書 <../requirements>`
 
 :::

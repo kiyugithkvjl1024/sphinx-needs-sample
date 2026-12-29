@@ -42,6 +42,9 @@ class ReportHistoryTest(unittest.TestCase):
         updated = self.books()
         self.assertEqual(original.keys(), updated.keys())
         self.assertIn("| テスト対象 Ver | `111111111111`", updated[name].decode())
+        policy = "1.1. テスト方針\n\n"
+        self.assertEqual(updated[name].decode().split(policy)[1].split("\n:::", 1)[0],
+                         original[name].decode().split(policy)[1].split("\n:::", 1)[0])
         self.assertEqual([k for k in updated if updated[k] != original[k]], [name])
 
     def test_new_base_freezes_previous_values_and_ids_only_once(self):
@@ -52,6 +55,7 @@ class ReportHistoryTest(unittest.TestCase):
         books = self.books()
         self.assertEqual(len(books), len(original) + 1)
         frozen = books[old].decode()
+        self.assertIn("| 版区分 | 過去版", frozen)
         self.assertIn("U1-01 | 0+0 | (0, +, 0)", frozen)
         self.assertNotIn("次版の値", frozen)
         for directive in ("```{needtable}", "```{unit_result}", "```{external_result}", "{need}`", "{{ defaults."):

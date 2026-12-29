@@ -2,8 +2,6 @@
 
 ::::{dropdown} 概要
 
-対象要求: {need}`REQ_RUN <REQ_RUN>`。INI を読み込んだ電卓画面で、生成中と処理完了後の動作を確認する。
-
 :::{dropdown} TS_SESSION
 
 ```{external_spec} 起動設定と生成中の操作
@@ -24,7 +22,7 @@ INI を読み込んだ電卓画面で、生成中と処理完了後の動作を�
 
 :::{dropdown} 1.1. 観点定義
 
-観点 ID: `TV_SESSION` ／ 分類: 状態遷移
+分類: 状態遷移
 
 ```{test_view} 生成中の再操作と終了要求
 :id: TV_SESSION
@@ -66,6 +64,6 @@ INI を読み込んだ電卓画面で、生成中と処理完了後の動作を�
 
 :::{dropdown} 関連文書
 
-対応する要求は {doc}`../requirements` を参照する。
+{doc}`要求仕様書 <../requirements>`
 
 :::

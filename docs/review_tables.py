@@ -270,6 +270,16 @@ def describe_sections(app, doctree, docname):
     for table in doctree.findall(nodes.table):
         if "needs_type_test_view" in table["classes"]:
             describe_section(table)
+        elif {"needs_type_unit_spec", "needs_type_external_spec"}.intersection(table["classes"]):
+            # focus レイアウトで非表示の対象要求を、概要の末尾から直接たどれるようにする。
+            needs = SphinxNeedsData(app.env).get_needs_view()
+            spec = needs[table["ids"][0]]
+            paragraph = next(table.findall(nodes.paragraph))
+            for target in spec["targets"]:
+                if target in needs:
+                    paragraph += nodes.Text(" ")
+                    paragraph += make_refnode(app.builder, docname, needs[target]["docname"],
+                                              target, nodes.Text(target), needs[target]["title"])
 
 
 def _direct_ref(list_item):

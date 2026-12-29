@@ -2,8 +2,6 @@
 
 ::::{dropdown} 概要
 
-対象要求: {need}`REQ_INPUT <REQ_INPUT>`。式の解析関数 `parse_expression` の単体テスト仕様である。
-
 :::{dropdown} UT_PARSE
 
 ```{unit_spec} 式の解析
@@ -24,7 +22,7 @@
 
 :::{dropdown} 1.1. 観点定義
 
-観点 ID: `TV_LIMIT` ／ 分類: 境界値・境界値分析
+分類: 境界値・境界値分析
 
 ```{test_view} 整数の範囲と桁数
 :id: TV_LIMIT
@@ -70,7 +68,7 @@
 
 :::{dropdown} 2.1. 観点定義
 
-観点 ID: `TV_ZERO` ／ 分類: 境界値・境界値分析
+分類: 境界値・境界値分析
 
 ```{test_view} 先頭ゼロと数値変換
 :id: TV_ZERO
@@ -116,7 +114,7 @@
 
 :::{dropdown} 3.1. 観点定義
 
-観点 ID: `TV_SYNTAX` ／ 分類: 同値分割
+分類: 同値分割
 
 ```{test_view} 構文違反
 :id: TV_SYNTAX
@@ -158,6 +156,6 @@
 
 :::{dropdown} 関連文書
 
-対応する要求は {doc}`../requirements` を参照する。
+{doc}`要求仕様書 <../requirements>`
 
 :::

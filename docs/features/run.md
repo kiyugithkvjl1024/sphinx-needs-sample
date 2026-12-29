@@ -2,8 +2,6 @@
 
 ::::{dropdown} 概要
 
-対象要求: {need}`REQ_RUN <REQ_RUN>`。電卓画面から生成を指示し、終了、保存、ログを確認する外部テスト仕様である。
-
 :::{dropdown} TS_RUN
 
 ```{external_spec} 起動・終了とファイル出力
@@ -24,7 +22,7 @@
 
 :::{dropdown} 1.1. 観点定義
 
-観点 ID: `TV_SAVE` ／ 分類: 状態遷移
+分類: 状態遷移
 
 ```{test_view} 初回生成と上書き
 :id: TV_SAVE
@@ -70,7 +68,7 @@
 
 :::{dropdown} 2.1. 観点定義
 
-観点 ID: `TV_STOP` ／ 分類: 異常応答・エラー推測
+分類: 異常応答・エラー推測
 
 ```{test_view} 異常応答とタイムアウト
 :id: TV_STOP
@@ -116,7 +114,7 @@
 
 :::{dropdown} 3.1. 観点定義
 
-観点 ID: `TV_PATH` ／ 分類: 同値分割
+分類: 同値分割
 
 ```{test_view} 保存先の受付条件
 :id: TV_PATH
@@ -162,7 +160,7 @@
 
 :::{dropdown} 4.1. 観点定義
 
-観点 ID: `TV_WRITE` ／ 分類: 異常応答・エラー推測
+分類: 異常応答・エラー推測
 
 ```{test_view} 保存の失敗とパスの競合
 :id: TV_WRITE
@@ -204,6 +202,6 @@
 
 :::{dropdown} 関連文書
 
-対応する要求は {doc}`../requirements` を参照する。
+{doc}`要求仕様書 <../requirements>`
 
 :::

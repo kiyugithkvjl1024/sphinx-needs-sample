@@ -6,13 +6,11 @@ orphan: true
 
 ::::{dropdown} 概要
 
-本書は、仕様書（{doc}`spec`）の全37仕様を実現する設計モジュール（`DS_*`・4件）と単体テスト方針を定義する独立した設計書である。各設計から対応する仕様（{doc}`spec`）、対応実装（{doc}`implementation`）、および検証するテスト項目（{doc}`items`）へリンクで辿れる。
+{doc}`仕様書 <spec>` の各仕様を実現するモジュール構成と単体テスト方針を定義する。実装との対応は {doc}`実装対応表 <implementation>`、検証項目は {doc}`テスト項目一覧 <items>` を参照する。
 
 :::{dropdown} 単体テスト方針
 
-- **対象仕様との対応**: 各設計カードの `designs`（対象仕様）から、その設計が担当する {doc}`spec` の各仕様へ辿れる。
-- **単体テスト方針（`design_test`）**: 設計単位の単体テストを必須とするか（`required`）、外部テストでの確認を主とするか（`optional`）とその判断理由（`test_reason`）を示す。
-- **実装との対応**: 各設計カードの「対応実装」から {doc}`implementation` の各実装単位（`IMP_*`）へ辿れる。
+`design_test` は、設計単位の単体テストを必須とする場合を `required`、外部テストでの確認を主とする場合を `optional` とし、判断理由を `test_reason` に記す。
 
 :::
 
@@ -32,8 +30,6 @@ orphan: true
 
 :::{dropdown} 1. 設計一覧
 
-全4件（単体テスト方針・対応実装・テスト項目との対応）。
-
 ```{needtable}
 :style: table
 :class: upstream-list
@@ -47,8 +43,6 @@ orphan: true
 ## 入力欄と保存ダイアログ
 
 ::::{dropdown} 2. 入力欄と保存ダイアログ
-
-設計 ID: `DS_FORM`（対象仕様 6件・単体テスト方針: `optional`）。式と保存先を独立した文字列として保持し、参照ダイアログの確定・取消に応じて出力先を更新する。
 
 :::{dropdown} 2.1. DS_FORM
 
@@ -70,8 +64,6 @@ orphan: true
 
 ::::{dropdown} 3. 式の分解と検証
 
-設計 ID: `DS_PARSE`（対象仕様 3件・単体テスト方針: `required`）。ASCII 数字1〜4桁と演算子1個の書式を照合し、十進整数へ変換したうえで除数を検査する。
-
 :::{dropdown} 3.1. DS_PARSE
 
 ```{design} 式の分解と検証
@@ -92,8 +84,6 @@ orphan: true
 
 ::::{dropdown} 4. ブロック配置
 
-設計 ID: `DS_MODEL`（対象仕様 8件・単体テスト方針: `required`）。整数2個と演算子から、`blocks` と `lines` を持つ模擬モデル JSON を構築する。
-
 :::{dropdown} 4.1. DS_MODEL
 
 ```{design} 定数2個と演算・出力ブロックの配置
@@ -113,8 +103,6 @@ orphan: true
 ## 生成ジョブの実行、終了待ちと保存
 
 ::::{dropdown} 5. 生成実行と保存
-
-設計 ID: `DS_RUN`（対象仕様 20件・単体テスト方針: `optional`）。バックグラウンド処理でスタブを実行・回収し、契約照合後に一時ファイル置換でモデルを保存して経過をログへ記録する。
 
 :::{dropdown} 5.1. DS_RUN
 

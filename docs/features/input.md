@@ -2,8 +2,6 @@
 
 ::::{dropdown} 概要
 
-対象要求: {need}`REQ_INPUT <REQ_INPUT>`。電卓画面で式と出力先を指定する操作の外部テスト仕様である。
-
 :::{dropdown} TS_INPUT
 
 ```{external_spec} 式の入力と出力先の選択
@@ -24,7 +22,7 @@
 
 :::{dropdown} 1.1. 観点定義
 
-観点 ID: `TV_DIGIT` ／ 分類: 状態遷移
+分類: 状態遷移
 
 ```{test_view} 数字入力
 :id: TV_DIGIT
@@ -70,7 +68,7 @@
 
 :::{dropdown} 2.1. 観点定義
 
-観点 ID: `TV_OPERATOR` ／ 分類: 状態遷移
+分類: 状態遷移
 
 ```{test_view} 演算キー
 :id: TV_OPERATOR
@@ -116,7 +114,7 @@
 
 :::{dropdown} 3.1. 観点定義
 
-観点 ID: `TV_DELETE` ／ 分類: 状態遷移
+分類: 状態遷移
 
 ```{test_view} 1字削除
 :id: TV_DELETE
@@ -162,7 +160,7 @@
 
 :::{dropdown} 4.1. 観点定義
 
-観点 ID: `TV_CLEAR` ／ 分類: 状態遷移
+分類: 状態遷移
 
 ```{test_view} 全消去
 :id: TV_CLEAR
@@ -208,7 +206,7 @@
 
 :::{dropdown} 5.1. 観点定義
 
-観点 ID: `TV_PICK` ／ 分類: 状態遷移
+分類: 状態遷移
 
 ```{test_view} ファイル選択の確定と中止
 :id: TV_PICK
@@ -254,7 +252,7 @@
 
 :::{dropdown} 6.1. 観点定義
 
-観点 ID: `TV_REJECT` ／ 分類: 異常応答・エラー推測
+分類: 異常応答・エラー推測
 
 ```{test_view} 入力不備の通知
 :id: TV_REJECT
@@ -296,6 +294,6 @@
 
 :::{dropdown} 関連文書
 
-対応する要求は {doc}`../requirements` を参照する。
+{doc}`要求仕様書 <../requirements>`
 
 :::

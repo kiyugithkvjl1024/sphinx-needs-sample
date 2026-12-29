@@ -6,12 +6,12 @@ orphan: true
 
 ::::{dropdown} 概要
 
-本書は、上流4文書（要求仕様書 {doc}`requirements`・仕様書 {doc}`spec`・設計書 {doc}`design`・実装対応表 {doc}`implementation`）、テスト仕様書（{doc}`index`）、およびテスト報告書（{doc}`report`）を対象に、トレーサビリティと網羅性を確認・監査するための独立した参照文書である。
+{doc}`要求 <requirements>` から {doc}`仕様 <spec>`・{doc}`設計 <design>`・{doc}`実装 <implementation>` までのつながりと、{doc}`テスト仕様書 <index>`・{doc}`テスト報告書 <report>` による網羅性を監査する。
 
 :::{dropdown} 確認手順・関連文書
 
-- **確認手順**: {ref}`sec-summary` → {ref}`sec-action` → {ref}`sec-priority` → {ref}`sec-rules` の順に全体の充足状況を確認し、詳細は {ref}`sec-more` の各調査資料へ進む。
-- **関連文書**: 要求仕様書は {doc}`requirements`、仕様書は {doc}`spec`、設計書は {doc}`design`、実装対応表は {doc}`implementation`、テスト仕様書は {doc}`index`、テスト報告書は {doc}`report` を参照する。
+- **確認手順**: {ref}`sec-summary` → {ref}`sec-action` → {ref}`sec-priority` → {ref}`sec-rules` の順に確認し、詳細は {ref}`sec-more` へ進む。
+- **関連文書**: {doc}`要求仕様書 <requirements>`・{doc}`仕様書 <spec>`・{doc}`設計書 <design>`・{doc}`実装対応表 <implementation>`・{doc}`テスト仕様書 <index>`・{doc}`テスト報告書 <report>`
 
 :::
 
@@ -33,8 +33,6 @@ orphan: true
 
 ::::{dropdown} 2. 処置が必要なもの
 
-監査で検出した未充足・要確認事項の内訳を示す。
-
 :::{dropdown} 内訳
 
 ```{container} actions
@@ -50,7 +48,7 @@ orphan: true
 
 ::::{dropdown} 2.1. 省略・対象外
 
-合格には数えない。残るリスク、代替確認、見直し条件は {doc}`omissions` に記載する。
+合格には数えない。リスク・代替確認・見直し条件は {doc}`omissions` を参照する。
 
 :::{dropdown} 2.1.1. 内訳
 
@@ -67,7 +65,7 @@ orphan: true
 
 ::::{dropdown} 3. 優先度別の仕様
 
-各仕様に直接つながる外部テスト項目があるかと、その項目のテスト結果を分けて数える。優先度の基準は {doc}`spec` に示す。
+仕様に直接つながる外部テスト項目の有無と実行結果を分けて集計する。優先度の基準は {doc}`仕様書 <spec>` を参照する。
 
 :::{dropdown} 3.1. 内訳
 
@@ -84,7 +82,7 @@ orphan: true
 
 ::::{dropdown} 4. 網羅の規則と件数
 
-このプロジェクトの網羅とは、実線の関係をすべて満たすことである。
+実線の関係をすべて満たすことを網羅とする。
 
 :::{dropdown} 4.1. 工程別件数
 
@@ -100,8 +98,6 @@ orphan: true
 ## 調査・監査用の資料
 
 ::::{dropdown} 5. 調査・監査資料
-
-変更時の再確認項目は {doc}`changes`、影響範囲の追跡は {doc}`explore`、全仕様の対応台帳は {doc}`ledger`、AI 指摘の対応記録は {doc}`ai_review` を参照する。
 
 :::{dropdown} 5.1. 資料案内
 

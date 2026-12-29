@@ -6,7 +6,7 @@ orphan: true
 
 ::::{dropdown} 概要
 
-本書は、要求仕様書（{doc}`requirements`）の各要求を合否判定可能な振る舞いへと具体化した仕様（`SP_*`・全37件）を定義する独立した仕様書である。設計は {doc}`design`、ソースコードとの対応は {doc}`implementation`、検証するテスト項目は {doc}`index` および各仕様カード内のリンクから辿れる。
+{doc}`要求仕様書 <requirements>` の要求を分解し、仕様 ID ごとに合否を判定できる振る舞いを1つ定める。実現方法は {doc}`設計書 <design>` と {doc}`実装対応表 <implementation>`、検証方法は {doc}`テスト仕様書 <index>` と {doc}`テスト項目一覧 <items>` を参照する。
 
 :::{dropdown} 章の構成
 
@@ -24,10 +24,7 @@ orphan: true
 
 :::{dropdown} 優先度基準
 
-- **仕様の粒度**: 1つの仕様 ID（`SP_*`）に、合否を個別に判定できる振る舞いを1つ記載する。
-- **他文書との対応**: 各仕様カード内のリンクから、上流の要求（{doc}`requirements`）、下流の設計（{doc}`design`）、および「検証するテスト項目」（{doc}`items`）へ直接辿れる。
-
-`priority` は、その仕様が満たされないときの影響で決める。以下の基準を 2026-12-29 に正式採用した。
+未充足時の影響度で `priority` を決める（2026-12-29 採用）。
 
 ```{table}
 :class: coverage-table priority-list
@@ -59,8 +56,6 @@ orphan: true
 
 :::::{dropdown} 1. 入力・編集と式検証
 
-対象要求: {need}`REQ_INPUT <REQ_INPUT>`（全9件）。キー入力・編集・保存先選択（6件）と、起動前の式検証（3件）を定義する。
-
 :::{dropdown} 1.1. 対応一覧
 
 ```{needtable}
@@ -73,8 +68,6 @@ orphan: true
 :::
 
 ::::{dropdown} 1.2. 入力・編集と参照
-
-電卓画面の入力・編集とファイル参照に関する仕様（6件）。
 
 :::{dropdown} SP_DIGIT 数字キー入力
 
@@ -140,8 +133,6 @@ orphan: true
 
 ::::{dropdown} 1.3. 式の分解・検証
 
-起動前の式検証に関する仕様（3件）。
-
 :::{dropdown} SP_SYNTAX 式の書式検証
 
 ```{spec} 2つの整数と演算子1個の形でない式は起動前に InvalidExpression で拒否する
@@ -180,8 +171,6 @@ orphan: true
 ## 入力した四則演算をブロック図として保存・確認できる
 
 ::::{dropdown} 2. ブロック図の保存と確認
-
-対象要求: {need}`REQ_MODEL <REQ_MODEL>`（全8件）。演算ブロック種別、定数、配線、配置座標、および画面プレビューを定義する。
 
 :::{dropdown} 2.1. 対応一覧
 
@@ -281,8 +270,6 @@ orphan: true
 
 :::::{dropdown} 3. 生成実行・保存・ログ
 
-対象要求: {need}`REQ_RUN <REQ_RUN>`（全20件）。プロセス起動・重複防止・保存・パス検証・異常保護・ログ記録・起動設定を定義する。
-
 :::{dropdown} 3.1. 対応一覧
 
 ```{needtable}
@@ -295,8 +282,6 @@ orphan: true
 :::
 
 ::::{dropdown} 3.2. 生成実行と保存
-
-生成実行・保存・完了通知に関する仕様（6件）。
 
 :::{dropdown} SP_START スタブ起動
 
@@ -364,8 +349,6 @@ orphan: true
 
 ::::{dropdown} 3.3. 出力先パス検証
 
-出力先パスの検証に関する仕様（3件）。
-
 :::{dropdown} SP_ABSOLUTE 相対パス拒否
 
 ```{spec} 相対パスを指定すると起動前に InvalidPath で拒否する
@@ -399,8 +382,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 3.4. 異常時の保護
-
-異常応答・タイムアウト時の保護に関する仕様（3件）。
 
 :::{dropdown} SP_RESPONSE 異常応答通知
 
@@ -438,8 +419,6 @@ orphan: true
 
 ::::{dropdown} 3.5. ログ記録
 
-ログ記録に関する仕様（3件）。
-
 :::{dropdown} SP_LOG 成功時ログ順序
 
 ```{spec} 成功時のログに start、generated、close、saved の順で記録する
@@ -475,8 +454,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 3.6. 障害・期限・設定
-
-保存失敗・競合・応答期限・終了待機・起動設定に関する仕様（5件）。
 
 :::{dropdown} SP_SAVE_ERROR 保存失敗
 

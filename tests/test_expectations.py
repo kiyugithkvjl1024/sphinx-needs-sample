@@ -26,6 +26,8 @@ class ExpectationTests(unittest.TestCase):
         self.assertIn("| テスト対象 Ver | `target-ver`", actual)
         self.assertIn("| 実行環境 | `test-env`", actual)
         self.assertIn("| 実行回（UTC） | `test-run`", actual)
+        self.assertIn("| 版区分 | 現行版（{doc}`報告書一覧 <report>`） |", actual)
+        self.assertIn("{doc}`テスト仕様書 <index>`・{doc}`テスト項目一覧 <items>`", actual)
         self.assertNotIn("古い表紙", actual)
         self.assertNotIn("古い結果", actual)
         self.assertTrue(actual.startswith("# 報告書\n\n"))
@@ -48,7 +50,7 @@ class ExpectationTests(unittest.TestCase):
         }, ("<!-- record_results:cover-start -->\n<!-- record_results:cover-end -->\n"
             "<!-- record_results:records-start -->\n<!-- record_results:records-end -->\n"))
         self.assertIn("**合格 1件** / **不合格 1件** / **実行エラー 1件** / **未実施 1件**", actual)
-        self.assertIn(":::::{dropdown} 6. 実行結果レコード\n\n全4件（単体 1件／外部 3件）。", actual)
+        self.assertIn(":::::{dropdown} 6. 実行結果レコード\n\n:::{dropdown} 6.1. 一覧表", actual)
         self.assertIn(":::{dropdown} 6.1. 一覧表\n\n```{needtable}", actual)
         self.assertIn("::::{dropdown} 6.2. 単体テスト\n\n全1件（すべて合格）。\n\n"
                       ":::{dropdown} 合格｜U1-01\n", actual)

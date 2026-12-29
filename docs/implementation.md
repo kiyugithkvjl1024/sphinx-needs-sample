@@ -6,7 +6,7 @@ orphan: true
 
 ::::{dropdown} 概要
 
-本書は、設計書（{doc}`design`）の各設計モジュールと、実際のソースコード・設定ファイル（`tool/` 配下5ファイル・7実装単位 `IMP_*`）の対応を示す独立した文書である。各実装単位から対応する設計（{doc}`design`）、検証するテスト項目（{doc}`items`）、および省略・対象外の記録（{doc}`omissions`）へリンクで辿れる。
+{doc}`設計書 <design>` のモジュールと `tool/` 配下のソース・設定ファイルの対応を示す。検証項目は {doc}`テスト項目一覧 <items>`、対象外・省略は {doc}`省略・対象外の記録 <omissions>` を参照する。
 
 :::{dropdown} 関連文書
 
@@ -23,8 +23,6 @@ orphan: true
 ## ファイル別の対応概要
 
 ::::{dropdown} 1. ファイル別対応
-
-`tool/` 配下 5ファイル・7実装単位の対応一覧である。
 
 ```{table}
 :class: upstream-list
@@ -55,8 +53,6 @@ orphan: true
 ## 入力・画面・起動設定（対象設計: DS_FORM）
 
 ::::{dropdown} 2. 入力・画面・起動設定
-
-対象設計: {need}`DS_FORM <DS_FORM>`（3件）。画面操作、Windows 起動ランチャー、既定設定の3単位で構成する。
 
 :::{dropdown} 2.1. IMP_GUI
 
@@ -98,8 +94,6 @@ orphan: true
 
 ::::{dropdown} 3. 入力式の解析
 
-対象設計: {need}`DS_PARSE <DS_PARSE>`（1件）。式の分解と境界検証を担当する。
-
 :::{dropdown} 3.1. IMP_PARSE
 
 ```{impl} 入力式の解析
@@ -118,8 +112,6 @@ orphan: true
 
 ::::{dropdown} 4. モデルの構築
 
-対象設計: {need}`DS_MODEL <DS_MODEL>`（1件）。別プロセスで模擬モデル JSON を構築する。
-
 :::{dropdown} 4.1. IMP_STUB
 
 ```{impl} MATLAB スタブ
@@ -137,8 +129,6 @@ orphan: true
 ## 生成実行・保存・画面状態制御（対象設計: DS_RUN）
 
 ::::{dropdown} 5. 生成実行・画面制御
-
-対象設計: {need}`DS_RUN <DS_RUN>`（2件）。生成処理エンジンと、起動設定・画面状態制御の2単位で構成する。
 
 :::{dropdown} 5.1. IMP_ENGINE
 

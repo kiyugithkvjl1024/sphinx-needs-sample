@@ -2,8 +2,6 @@
 
 ::::{dropdown} 概要
 
-対象要求: {need}`REQ_RUN <REQ_RUN>`。生成処理 `generate` の異常時の単体テスト仕様である。
-
 :::{dropdown} UT_RUN
 
 ```{unit_spec} 生成処理の異常応答
@@ -24,7 +22,7 @@
 
 :::{dropdown} 1.1. 観点定義
 
-観点 ID: `TV_RESPONSE` ／ 分類: 異常応答・エラー推測
+分類: 異常応答・エラー推測
 
 ```{test_view} スタブの終了と応答
 :id: TV_RESPONSE
@@ -70,7 +68,7 @@
 
 :::{dropdown} 2.1. 観点定義
 
-観点 ID: `TV_STORAGE` ／ 分類: 異常応答・エラー推測
+分類: 異常応答・エラー推測
 
 ```{test_view} モデル保存とログ出力
 :id: TV_STORAGE
@@ -112,6 +110,6 @@
 
 :::{dropdown} 関連文書
 
-対応する要求は {doc}`../requirements` を参照する。
+{doc}`要求仕様書 <../requirements>`
 
 :::

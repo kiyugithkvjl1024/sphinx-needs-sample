@@ -28,30 +28,22 @@ orphan: true
 
 :::{dropdown} 1.1. テスト方針
 
-- 要求仕様書（{doc}`requirements`）・仕様書（{doc}`spec`）・設計書（{doc}`design`）・実装対応表（{doc}`implementation`）に対応づけたテスト仕様書（{doc}`index`・ベース Ver: `81af9b67a9c2`）を上位文書とし、単体テスト（U1〜U3）と外部テスト（E1〜E4）の実行結果を記録・報告する。
-- 単体テストでは境界値分析・同値分割・エラー推測により、式の解析関数・モデル構築関数・生成エンジンの異常応答を関数単位で切り分けて検証する。
-- 外部テストでは Tk の GUI 画面を起動してボタンと入力欄を操作し、別プロセスの Python 製 MATLAB スタブを通じて保存 JSON・画面プレビュー・子プロセス回収・ログ順序を検証する。
-- テスト仕様書そのものには実行結果を記載せず、テスト仕様書のベース版ごとに1冊ずつ作成する本書（テスト報告書）の項目表に「結果」「対象外の理由」「テスト対象の版（Ver）」の3列を加えて記録する。
+- {doc}`要求仕様書 <requirements>`・{doc}`仕様書 <spec>`・{doc}`設計書 <design>`・{doc}`実装対応表 <implementation>` に対応づけた {doc}`テスト仕様書 <index>` の実行結果を記録する。
+- 単体テスト（U1〜U3）は解析・モデル構築・異常応答を関数単位で検証し、外部テスト（E1〜E4）は Tk 画面操作と MATLAB スタブを通じて JSON・プレビュー・プロセス回収・ログを検証する。
+- 実行結果はテスト仕様書へ記載せず、本報告書の項目表に結果列を加えて記録する。
 
 :::
 
 :::{dropdown} 1.2. テスト範囲
 
-- **実施対象（全57件）**:
-  - 単体テスト（18件）: U1 式の解析（8件）、U2 ブロックの構築（4件）、U3 生成処理の異常応答（6件）
-  - 外部テスト（39件）: E1 式の入力と出力先の選択（20件）、E2 四則演算モデルの生成（5件）、E3 起動・終了とファイル出力（12件）、E4 起動設定と生成中の操作（2件）
-- **対象外・省略範囲（全8件・すべて承認済み）**:
-  - 実行対象外（3件）: Windows 起動ランチャー `run.bat` の実行（`WV_WINDOWS`）、OS ネイティブのファイル選択ダイアログ描画操作（戻り値差し替えで代替、`WV_DIALOG`）、実 MATLAB・Simulink との接続（`WV_MATLAB`）
-  - 理由付き組み合わせ省略（5件・9通り）: `WV_DELETE`、`WV_CLEAR`、`WV_RIGHT_ONE`、`WV_LOG_ONLY`、`WV_TIMEOUT_NEW`
-  - 各項目のリスク・代替確認・見直し条件は {doc}`omissions` に記載する。
+- **実施対象**: 単体テスト U1〜U3（18件）、外部テスト E1〜E4（39件）の計57件。
+- **対象外・省略**: 実行対象外 3件（`run.bat`、OS ダイアログ描画、実 MATLAB 接続）と組み合わせ省略 5件（9通り）の計8件（すべて承認済み）。内訳は第5章、リスク・代替確認・見直し条件は {doc}`omissions` を参照する。
 
 :::
 
 :::{dropdown} 1.3. 実行前提と版算出
 
-外部テストは Tk の画面を起動し、ボタンと入力欄を操作する。ファイル選択では OS のダイアログの戻り値を指定する。モデル生成には別プロセスの Python 製 MATLAB スタブを使う。実際の MATLAB、Simulink、Windows バッチは今回の実行対象外である。
-
-`python tests/record_results.py` が実行した unittest の結果である。テスト対象 Ver（`tool_ver`）はツール一式、土台のテスト仕様書 Ver（`spec_rev`）は仕様原稿とテストコードの内容から算出する。
+外部テストのファイル選択は OS ダイアログの戻り値を差し替えて実行する。実行結果は `python tests/record_results.py` による unittest の記録である。
 
 :::
 
@@ -76,7 +68,7 @@ orphan: true
 
 ::::{dropdown} 2. 共通設定と表記
 
-項目表で明記しない条件および「—」のセルは共通設定に従う。テスト仕様書の {ref}`common-settings` および {ref}`expected-notation` と同一の前提を適用する。
+項目表の未記載条件と「—」は、テスト仕様書（{ref}`共通設定 <common-settings>`・{ref}`期待値の表記 <expected-notation>`）と同一の共通値に従う。
 
 :::{dropdown} 2.1. 共通設定
 
@@ -115,11 +107,9 @@ orphan: true
 
 :::::{dropdown} 3.1. U1 式の解析
 
-上位テスト仕様: `UT_PARSE`（{doc}`features/parse`・全8件）。
+仕様: {doc}`U1 式の解析 <features/parse>`
 
 ::::{dropdown} 3.1.1. 整数の範囲と桁数
-
-観点定義: `TV_LIMIT`（4件）。
 
 :::{dropdown} 観点表
 
@@ -154,8 +144,6 @@ orphan: true
 
 ::::{dropdown} 3.1.2. 先頭ゼロと数値変換
 
-観点定義: `TV_ZERO`（2件）。
-
 :::{dropdown} 観点表
 
 **観点表**
@@ -183,8 +171,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 3.1.3. 構文違反
-
-観点定義: `TV_SYNTAX`（2件）。
 
 :::{dropdown} 観点表
 
@@ -218,11 +204,9 @@ orphan: true
 
 :::::{dropdown} 3.2. U2 ブロックの構築
 
-上位テスト仕様: `UT_MODEL`（{doc}`features/blocks`・全4件）。
+仕様: {doc}`U2 ブロックの構築 <features/blocks>`
 
 ::::{dropdown} 3.2.1. 演算子と端子順
-
-観点定義: `TV_BLOCK`（4件）。
 
 :::{dropdown} 観点表
 
@@ -262,11 +246,9 @@ orphan: true
 
 :::::{dropdown} 3.3. U3 生成処理の異常応答
 
-上位テスト仕様: `UT_RUN`（{doc}`features/engine`・全6件）。
+仕様: {doc}`U3 生成処理の異常応答 <features/engine>`
 
 ::::{dropdown} 3.3.1. スタブの終了と応答
-
-観点定義: `TV_RESPONSE`（3件）。
 
 :::{dropdown} 観点表
 
@@ -301,8 +283,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 3.3.2. モデル保存とログ出力
-
-観点定義: `TV_STORAGE`（3件）。
 
 :::{dropdown} 観点表
 
@@ -344,11 +324,9 @@ orphan: true
 
 :::::{dropdown} 4.1. E1 式の入力と出力先
 
-上位テスト仕様: `TS_INPUT`（{doc}`features/input`・全20件）。
+仕様: {doc}`E1 式の入力と出力先の選択 <features/input>`
 
 ::::{dropdown} 4.1.1. 数字入力
-
-観点定義: `TV_DIGIT`（3件）。
 
 :::{dropdown} 観点表
 
@@ -383,8 +361,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 4.1.2. 演算キー
-
-観点定義: `TV_OPERATOR`（4件）。
 
 :::{dropdown} 観点表
 
@@ -421,8 +397,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 4.1.3. 1字削除
-
-観点定義: `TV_DELETE`（4件）。
 
 :::{dropdown} 観点表
 
@@ -461,8 +435,6 @@ orphan: true
 
 ::::{dropdown} 4.1.4. 全消去
 
-観点定義: `TV_CLEAR`（4件）。
-
 :::{dropdown} 観点表
 
 **観点表**
@@ -500,8 +472,6 @@ orphan: true
 
 ::::{dropdown} 4.1.5. ファイル選択
 
-観点定義: `TV_PICK`（2件）。
-
 :::{dropdown} 観点表
 
 **観点表**
@@ -533,8 +503,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 4.1.6. 入力不備の通知
-
-観点定義: `TV_REJECT`（3件）。
 
 :::{dropdown} 観点表
 
@@ -572,11 +540,9 @@ orphan: true
 
 :::::{dropdown} 4.2. E2 四則演算モデル生成
 
-上位テスト仕様: `TS_MODEL`（{doc}`features/model`・全5件）。
+仕様: {doc}`E2 四則演算モデルの生成 <features/model>`
 
 ::::{dropdown} 4.2.1. 演算種別と除数境界
-
-観点定義: `TV_MODEL`（5件）。
 
 :::{dropdown} 観点表
 
@@ -619,11 +585,9 @@ orphan: true
 
 :::::{dropdown} 4.3. E3 起動・終了と出力
 
-上位テスト仕様: `TS_RUN`（{doc}`features/run`・全12件）。
+仕様: {doc}`E3 起動・終了とファイル出力 <features/run>`
 
 ::::{dropdown} 4.3.1. 初回生成と上書き
-
-観点定義: `TV_SAVE`（3件）。
 
 :::{dropdown} 観点表
 
@@ -657,8 +621,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 4.3.2. 異常とタイムアウト
-
-観点定義: `TV_STOP`（3件）。
 
 :::{dropdown} 観点表
 
@@ -694,8 +656,6 @@ orphan: true
 ::::
 
 ::::{dropdown} 4.3.3. 保存先の受付条件
-
-観点定義: `TV_PATH`（4件）。
 
 :::{dropdown} 観点表
 
@@ -734,8 +694,6 @@ orphan: true
 
 ::::{dropdown} 4.3.4. 保存失敗とパス競合
 
-観点定義: `TV_WRITE`（2件）。
-
 :::{dropdown} 観点表
 
 **観点表**
@@ -772,11 +730,9 @@ orphan: true
 
 :::::{dropdown} 4.4. E4 起動設定と操作制御
 
-上位テスト仕様: `TS_SESSION`（{doc}`features/session`・全2件）。
+仕様: {doc}`E4 起動設定と生成中の操作 <features/session>`
 
 ::::{dropdown} 4.4.1. 起動設定と操作制御
-
-観点定義: `TV_SESSION`（2件）。
 
 :::{dropdown} 観点表
 
@@ -814,7 +770,7 @@ orphan: true
 
 ::::{dropdown} 5. 対象外・省略の報告
 
-実行対象外 3件・組み合わせ省略 5件（計8件）を報告する。いずれも合格には数えない。リスク・代替確認・見直し条件の詳細は {doc}`omissions` を参照する。
+いずれも合格には数えない。詳細は {doc}`omissions` を参照する。
 
 :::{dropdown} 5.1. 対象外・省略一覧
 

@@ -119,8 +119,8 @@ def freeze(text, saved):
                   r"記録 ID　`\1` → `\2`\n\n\3", text, flags=re.M | re.S)
     text = re.sub(r"\{need\}`(\w+) <\w+>`", r"`\1`", text)
     text = re.sub(r"{{ defaults\.(\w+) }}", lambda m: saved["defaults"][m[1]], text)
-    text = text.replace("現行版（版別一覧", "過去版（版別一覧")
-    text = text.replace("## 表紙シート\n", "## 表紙シート\n\n過去版の記録である。表と実行結果は記録時点の値であり、別文書へのリンクは現行版を指す。\n")
+    text = text.replace("| 版区分 | 現行版", "| 版区分 | 過去版")
+    text = text.replace("## 表紙シート\n", "## 表紙シート\n\n表と実行結果は記録時点の値である。別文書へのリンクは現行版を指す。\n")
     return text
 
 
@@ -136,7 +136,7 @@ def index_text(template, books):
         current = not rows
         if current:
             latest = (f"- **現行のテスト報告書**: {{doc}}`{name}`\n"
-                      f"- **土台のテスト仕様書 Ver**: `{spec}`（上位文書: {{doc}}`index`）\n"
+                      f"- **土台のテスト仕様書 Ver**: `{spec}`（{{doc}}`テスト仕様書 <index>`）\n"
                       f"- **テスト対象 Ver**: `{tool}`\n- **実行回（UTC）**: `{run}`\n"
                       f"- **結果サマリ**: {fields['結果サマリ']}")
         rows.append([f"{{doc}}`{name}`", f"`{spec}`", f"`{tool}`", f"`{run}`",

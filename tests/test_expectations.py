@@ -12,6 +12,17 @@ class ExpectationTests(unittest.TestCase):
     def test_default_paths(self):
         self.assertEqual(load_config(DEFAULT_CONFIG), (DEFAULT_OUTPUT, DEFAULT_LOG))
 
+    def test_generated_results_are_an_independent_document(self):
+        from record_results import render
+
+        scope = dict(env="fixture", run="fixture", tool_ver="fixture", spec_rev="fixture")
+        intro = render(scope, [], {}).split("**合格", 1)[0]
+        self.assertTrue(intro.startswith("---\norphan: true\n---\n\n# テスト実行結果\n"))
+        self.assertIn("独立した文書", intro)
+        for target in ("index", "spec", "coverage"):
+            with self.subTest(target=target):
+                self.assertIn(f"{{doc}}`{target}`", intro)
+
     def test_common_fixture_matches_driver(self):
         from docs.case_defaults import DEFAULTS
         self.assertEqual(DEFAULTS["formula"], "8+2")

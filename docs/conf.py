@@ -8,7 +8,7 @@ from matrix import AXES, EXPECTATION_FIELDS, input_conditions, expected_observat
 from health import PRIORITIES
 from rationale import omission_reason, summary
 
-project = "四則演算モデル生成ツールのテスト仕様"
+project = "四則演算モデル生成ツールのテスト仕様書"
 language = "ja"
 html_show_copyright = False
 html_theme = "sphinx_rtd_theme"

@@ -71,4 +71,25 @@
 :sort: case_no
 ```
 
-実行環境と判定は {doc}`../results` に記載する。
+## 保存の失敗とパスの競合
+
+```{test_view} 保存の失敗とパスの競合
+:id: TV_WRITE
+:layout: focus
+:in_spec: TS_RUN
+:viewpoint: fault_response
+:technique: error_guessing
+
+既存モデルを配置し、置換時の権限エラーとモデル・ログのパス競合で、画面通知、起動と回収、保存内容、ログを照合する。
+```
+
+**観点表**
+
+```{needtable}
+:class: review-matrix
+:style: table
+:filter-func: matrix.select(TS_RUN,TV_WRITE)
+:sort: case_no
+```
+
+対応する要求・仕様・設計・実装の定義は別文書（{doc}`../spec`）、実行環境と判定は別文書（{doc}`../results`）を参照する。

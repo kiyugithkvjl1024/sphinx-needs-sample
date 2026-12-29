@@ -113,7 +113,7 @@ def make_test(item, observe):
     def run(test):
         expected = {k: v for k, v in item.items() if k.startswith("exp_")}
         note = "—"
-        if item["checks"] == "UT_RUN":
+        if item["checks"] == "UT_RUN" or item["covers"] == "TV_WRITE":
             note = "既存モデルあり"
         elif item.get("response_kind") == "応答停止":
             note = "期限0.2秒"
@@ -131,7 +131,8 @@ DRIVERS = {
     "UT_RUN": ("TV_RESPONSE", "TV_STORAGE"),
     "TS_INPUT": (*EDIT_VIEWS, "TV_PICK", "TV_REJECT"),
     "TS_MODEL": ("TV_MODEL",),
-    "TS_RUN": ("TV_SAVE", "TV_STOP", "TV_PATH"),
+    "TS_RUN": ("TV_SAVE", "TV_STOP", "TV_PATH", "TV_WRITE"),
+    "TS_SESSION": ("TV_SESSION",),
 }
 for cid, row in read_cases(ITEMS).items():
     if row["covers"] not in DRIVERS.get(row["checks"], ()):

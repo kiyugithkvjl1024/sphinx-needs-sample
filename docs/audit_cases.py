@@ -38,7 +38,7 @@ IMPLEMENTATIONS = {
     "DS_FORM": {"IMP_GUI", "IMP_BAT", "IMP_INI"},
     "DS_PARSE": {"IMP_PARSE"},
     "DS_MODEL": {"IMP_STUB"},
-    "DS_RUN": {"IMP_ENGINE"},
+    "DS_RUN": {"IMP_ENGINE", "IMP_SESSION"},
 }
 
 

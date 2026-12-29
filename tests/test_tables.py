@@ -42,6 +42,26 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("観点表・項目表の照合 OK", result.stdout)
 
+    def test_top_level_toc_lists_test_specifications_and_cases(self):
+        html = (self.output / "index.html").read_text(encoding="utf-8")
+        self.assertIn("四則演算モデル生成ツールのテスト仕様書", html)
+        chapters = set(re.findall(r'<li class="toctree-l1"><a[^>]+href="([^"]+)"', html))
+        self.assertEqual(chapters, {
+            "features/parse.html", "features/blocks.html", "features/engine.html",
+            "features/input.html", "features/model.html", "features/run.html",
+            "features/session.html", "items.html",
+        })
+        for doc, heading in (
+            ("spec", "四則演算モデル生成ツールの要求・仕様・設計・実装"),
+            ("coverage", "トレーサビリティと網羅性"),
+            ("results", "テスト実行結果"),
+        ):
+            with self.subTest(doc=doc):
+                self.assertIn(f'href="{doc}.html"', html)
+                page = (self.output / f"{doc}.html").read_text(encoding="utf-8")
+                self.assertRegex(page, rf"<h1>{heading}(?:<|$)")
+                self.assertIn('href="index.html"', page)
+
     def patch_review_table(self, role, change):
         def change_table(html):
             tables = list(re.finditer(r"<table\b[^>]*>.*?</table>", html, re.DOTALL))
@@ -229,7 +249,9 @@ class FeatureTablesTest(unittest.TestCase):
         for stars, cases in zip(parser.tables[:8:2], parser.tables[1:8:2], strict=True):
             numbers = [name for name, *_ in stars.headings[0][2:-1]]
             self.assertEqual(numbers, [row[0] for row in cases.rows])
-            self.assertTrue(any("起動数　0" in note for note in cases.notes))
+            self.assertTrue(any("スタブの起動回数　0回（起動しない）" in note for note in cases.notes))
+            self.assertTrue(any("出力先パス欄　既定の出力先（共通設定の model.json）を維持" in note
+                                for note in cases.notes))
             columns = [name for name, *_ in cases.headings[1]]
             self.assertEqual(columns, ["操作列", "式表示"])
             if "tv-clear" in stars.classes:
@@ -303,8 +325,9 @@ class FeatureTablesTest(unittest.TestCase):
         self.assertEqual(cases.headings[1][-1][0], "例外")
         self.assertEqual([row[-1] for row in cases.rows], ["StubError"] * 3)
         self.assertEqual(cases.notes, [
-            "共通の条件　既存モデルあり",
-            "共通の期待値　出力ファイル　保持　／　ログ末尾　error",
+            "共通の条件　事前条件　実行前に既存モデルファイルを配置",
+            "共通の期待値　出力先モデルファイル　既存モデルのバイト列を変更せず保持"
+            "　／　ログの末尾イベント　末尾に error と理由コードを記録",
         ])
 
     def test_condition_note_label_mismatch(self):
@@ -345,7 +368,8 @@ class FeatureTablesTest(unittest.TestCase):
         model.feed(self.page.read_text(encoding="utf-8"))
         _, cases = model.tables
         self.assertNotIn("画面の OP", [name for name, *_ in cases.headings[1]])
-        self.assertTrue(any("画面の OP　演算ブロックと同名" in note for note in cases.notes))
+        self.assertTrue(any("プレビュー画面の演算ブロック表示　保存した演算ブロック（OP）名と一致" in note
+                            for note in cases.notes))
         expectations = {"exp_values": "8・2", "exp_wires": "規定の3本", "exp_layout": "規定位置"}
         first = {**expectations, "exp_block": "Add", "exp_preview": "Add"}
         second = {**expectations, "exp_block": "Divide", "exp_preview": "Multiply"}

@@ -40,10 +40,19 @@ EXPECTATIONS = {
         "exp_file": "モデル",
         "exp_events": "ログ順序",
     },
+    "TS_SESSION": {
+        "exp_config": "相対パスの解決",
+        "exp_timeout": "標準応答期限",
+        "exp_controls": "生成中の操作",
+        "exp_starts": "起動数",
+        "exp_message": "画面の応答",
+        "exp_window": "処理後の画面",
+    },
 }
 EXPECTATION_FIELDS = {k: v for fields in EXPECTATIONS.values() for k, v in fields.items()}
 
 AXES = {
+    "action": ("生成中の操作", ("再生成", "閉じる")),
     "formula": ("入力式", ("0+0", "9999-9999", "0008/02", "10000+2", "8+00002", "8/00", "1.5+2", "8+2-1", "8+", "8/0")),
     "operator_name": ("演算", ("加算", "減算", "乗算", "除算")),
     "fault": ("障害", ("異常終了", "不正JSON", "ブロック欠落", "置換拒否", "ログ先がディレクトリ", "出力とログが同一")),
@@ -203,6 +212,10 @@ PLAN = {
                 ("親なし",),
                 ("拡張子.JSON",),
             )),
+            "TV_WRITE": Section(("fault",), (("置換拒否",), ("出力とログが同一",))),
+        }),
+        "TS_SESSION": Feature("external_spec", "E4", {
+            "TV_SESSION": Section(("action",), (("再生成",), ("閉じる",))),
         }),
     },
 }

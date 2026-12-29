@@ -58,7 +58,10 @@ class Recorder(unittest.TextTestResult):
 def render(scope, tests, outcomes):
     counts = Counter(status for status, _ in outcomes.values())
     lines = [
+        "---", "orphan: true", "---", "",
         "# テスト実行結果", "",
+        "本資料は、テスト仕様書（{doc}`index`）に記載したテスト項目の実行結果を記録する独立した文書である。"
+        "対応する仕様の定義は {doc}`spec`、全体の網羅性判定は {doc}`coverage` を参照する。", "",
         " / ".join(f"**{title} {counts[key]}件**" for key, title in LABELS.items()), "",
         f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）である。",
         f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` である。", "",

@@ -1,6 +1,6 @@
 # テスト項目の詳細
 
-「—」は {ref}`共通設定 <common-settings>` からの追加変更なしを示す。略記の意味は {ref}`期待値の表記 <expected-notation>` に示す。
+「—」は {ref}`共通設定 <common-settings>` からの追加変更なしを示す。略記の意味は {ref}`期待値の表記 <expected-notation>` に示す。各項目が検証する要求・仕様・設計・実装の定義は別文書（{doc}`spec`）を参照する。
 
 ## U1　式の解析
 
@@ -296,7 +296,7 @@
 :covers: TV_STORAGE
 :case_no: U3-04
 :fault: 置換拒否
-:verifies: IMP_ENGINE
+:verifies: IMP_ENGINE, SP_SAVE_ERROR
 :template: case
 :pre: 共通設定を適用し、実行前に既存モデルを配置する。
 :input_note: 既存モデルあり
@@ -314,7 +314,7 @@
 :covers: TV_STORAGE
 :case_no: U3-05
 :fault: ログ先がディレクトリ
-:verifies: IMP_ENGINE
+:verifies: IMP_ENGINE, SP_ERROR_LOG
 :template: case
 :pre: 共通設定を適用し、実行前に既存モデルを配置する。
 :input_note: 既存モデルあり
@@ -332,7 +332,7 @@
 :covers: TV_STORAGE
 :case_no: U3-06
 :fault: 出力とログが同一
-:verifies: IMP_ENGINE
+:verifies: IMP_ENGINE, SP_CONFLICT
 :template: case
 :pre: 共通設定を適用し、実行前に既存モデルを配置する。
 :input_note: 既存モデルあり
@@ -1038,5 +1038,89 @@
 :exp_closed: 回収済み
 :exp_file: 新規
 :exp_events: 正常
+:criterion: すべての観測点で期待値と一致すること。
+```
+
+```{test} 既存モデルの置換に失敗
+:id: TC_SAVE_FAIL
+:checks: TS_RUN
+:covers: TV_WRITE
+:case_no: E3-11
+:fault: 置換拒否
+:verifies: SP_SAVE_ERROR, SP_ERROR_LOG
+:template: case
+:pre: 既存モデルを配置し、一時ファイルからの置換時に権限エラーを発生させる。
+:input_note: 既存モデルあり
+:stimulus: [[input_conditions()]]
+:steps: 生成を押し、画面通知、子プロセスの起動・回収、モデルのバイト列、ログの順序と理由コードを照合する。
+:exp_message: SaveError
+:exp_starts: 1
+:exp_closed: 回収済み
+:exp_file: 保持
+:exp_events: 保存失敗
+:criterion: すべての観測点で期待値と一致すること。
+```
+
+```{test} モデルとログのパスが競合
+:id: TC_SAME_PATH
+:checks: TS_RUN
+:covers: TV_WRITE
+:case_no: E3-12
+:fault: 出力とログが同一
+:verifies: SP_CONFLICT, SP_ERROR_LOG
+:template: case
+:pre: 既存モデルを配置し、そのパスをログの出力先にも指定する。
+:input_note: 既存モデルあり
+:stimulus: [[input_conditions()]]
+:steps: 生成を押し、通知と起動数を確認する。モデルのバイト列にログの追記を含む変更がないことを確認する。
+:exp_message: InvalidPath
+:exp_starts: 0
+:exp_closed: 起動なし
+:exp_file: 保持
+:exp_events: 記録なし
+:criterion: すべての観測点で期待値と一致すること。
+```
+
+## E4　起動設定と生成中の操作
+
+```{test} 生成中の再操作と完了後の復帰
+:id: TC_RETRY
+:checks: TS_SESSION
+:covers: TV_SESSION
+:case_no: E4-01
+:action: 再生成
+:verifies: SP_INI, SP_BUSY, SP_DEADLINE
+:template: case
+:pre: 作業フォルダとは別の場所の INI でモデルとログの相対パスを指定する。
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 生成中にもう一度生成を試みる。操作制限、起動数、スタブに渡す応答期限、完了後の通知と操作可否、モデルとログの保存先を確認する。
+:exp_config: INI基準
+:exp_timeout: 10秒
+:exp_controls: すべて無効
+:exp_starts: 1
+:exp_message: 生成完了
+:exp_window: 操作可能
+:criterion: すべての観測点で期待値と一致すること。
+```
+
+```{test} 生成中の終了要求と保存完了待ち
+:id: TC_CLOSE_WAIT
+:checks: TS_SESSION
+:covers: TV_SESSION
+:case_no: E4-02
+:action: 閉じる
+:verifies: SP_INI, SP_BUSY, SP_DEADLINE, SP_WAIT_CLOSE
+:template: case
+:pre: 作業フォルダとは別の場所の INI でモデルとログの相対パスを指定する。
+:input_note: —
+:stimulus: [[input_conditions()]]
+:steps: 生成中に画面を閉じる操作を行う。操作制限、起動数、スタブに渡す応答期限、待機通知、モデルとログの保存先、処理完了後の画面終了を確認する。
+:exp_config: INI基準
+:exp_timeout: 10秒
+:exp_controls: すべて無効
+:exp_starts: 1
+:exp_message: 生成処理の終了を待っています。
+:exp_window: 終了
 :criterion: すべての観測点で期待値と一致すること。
 ```

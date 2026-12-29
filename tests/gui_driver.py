@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+from threading import Event
 import time
 import tkinter as tk
 from unittest.mock import patch
@@ -189,6 +190,76 @@ def observe_run(test, app, item, output, processes, replaced):
                 exp_file=file_status, exp_events=log_status)
 
 
+def observe_write_fault(test, app, item, output, processes, replaced):
+    output.write_bytes(ORIGINAL_MODEL)
+    press(app, "8+2")
+    message = generate(test, app)
+    test.assertEqual(output.read_bytes(), ORIGINAL_MODEL)
+    test.assertFalse(app.preview.find_withtag("block"))
+    if item["fault"] == "置換拒否":
+        journal = events(app.log)
+        closed = check_processes(test, processes, journal)
+        test.assertEqual([entry["event"] for entry in journal], ["start", "generated", "close", "error"])
+        test.assertEqual(journal[-1]["code"], message)
+        test.assertEqual(replaced, [(output, True)])
+        test.assertEqual(set(output.parent.iterdir()), {output, app.log})
+        log_status = "保存失敗"
+    else:
+        test.assertEqual(app.log, output)
+        closed = check_processes(test, processes, [])
+        test.assertEqual(replaced, [])
+        log_status = "記録なし"
+    return dict(exp_message=message, exp_starts=str(len(processes)), exp_closed=closed,
+                exp_file="保持", exp_events=log_status)
+
+
+def observe_session(test, app, item, output, processes, replaced, reached, release, timeouts, destroyed):
+    controls = [*app.buttons.values(), app.output_entry]
+    press(app, "8+2")
+    app.buttons["generate"].invoke()
+    try:
+        test.assertTrue(reached.wait(5), "スタブが応答待ちに入りませんでした")
+        test.assertTrue(app.busy)
+        test.assertTrue(all(control.cget("state") == "disabled" for control in controls))
+        if item["action"] == "閉じる":
+            app.root.tk.call(app.root.protocol("WM_DELETE_WINDOW"))
+            app.root.update()
+            test.assertFalse(destroyed.is_set())
+            test.assertFalse(output.exists())
+            message = app.status.get()
+        else:
+            test.assertEqual(item["action"], "再生成")
+            app.buttons["generate"].invoke()
+            app.root.update()
+    finally:
+        release.set()
+
+    deadline = time.monotonic() + 15
+    while app.busy and not destroyed.is_set() and time.monotonic() < deadline:
+        app.root.update()
+        if app.busy:
+            time.sleep(0.01)
+    test.assertFalse(app.busy, "GUI の生成が完了しませんでした")
+    if item["action"] == "閉じる":
+        test.assertTrue(destroyed.is_set(), "生成完了後に画面が閉じませんでした")
+        window = "終了"
+    else:
+        test.assertFalse(destroyed.is_set())
+        test.assertTrue(all(control.cget("state") == "normal" for control in controls))
+        message = app.status.get()
+        window = "操作可能"
+
+    journal = events(app.log)
+    check_processes(test, processes, journal)
+    test.assertEqual([entry["event"] for entry in journal], ["start", "generated", "close", "saved"])
+    test.assertEqual(Path(journal[-1]["path"]), output)
+    test.assertEqual(replaced, [(output, True)])
+    test.assertEqual(len(timeouts), 1)
+    check_model_saved(test, output)
+    return dict(exp_config="INI基準", exp_timeout=f"{timeouts[0]}秒", exp_controls="すべて無効",
+                exp_starts=str(len(processes)), exp_message=message, exp_window=window)
+
+
 def fixture_generator(item, folder):
     if item["covers"] != "TV_STOP":
         return engine.generate
@@ -207,24 +278,61 @@ def observe(test, item, folder):
     if view == "TV_PATH":
         kind = PATH_KINDS[item["path_kind"]]
         output = kind if item["path_kind"] == "相対パス" else folder / kind
+    log = folder / "run.jsonl"
+    fault = item.get("fault") if view == "TV_WRITE" else None
+    if fault == "出力とログが同一":
+        log = output
+    if view == "TV_SESSION":
+        # 作業フォルダと INI のフォルダを分け、出力とログの基準を観測する。
+        config_dir = folder / "settings"
+        config_dir.mkdir()
+        config = config_dir / "config.ini"
+        config.write_text("[model]\noutput = model.json\nlog = run.jsonl\n", encoding="utf-8")
+        output, log = main.load_config(config)
+        test.assertEqual(output, config_dir / "model.json")
+        test.assertEqual(log, config_dir / "run.jsonl")
+
     root = open_tk(test)
+    destroyed = Event()
+
+    def record_destroy(event):
+        if event.widget == root:
+            destroyed.set()
+
+    root.bind("<Destroy>", record_destroy)
     try:
-        app = main.App(root, output=output, log=folder / "run.jsonl", generate=fixture_generator(item, folder))
+        app = main.App(root, output=output, log=log, generate=fixture_generator(item, folder))
         root.update()
         processes = []
         replaced = []
         popen = subprocess.Popen
         replace = Path.replace
+        reached, release = Event(), Event()
+        timeouts = []
 
         def record_start(*args, **kwargs):
             process = popen(*args, **kwargs)
             processes.append(process)
+            if view == "TV_SESSION":
+                communicate = process.communicate
+
+                def record_timeout(data, *, timeout):
+                    # 本物のスタブを起動したまま GUI 操作を待ち、同じ期限で応答を受ける。
+                    timeouts.append(timeout)
+                    reached.set()
+                    if not release.wait(10):
+                        raise RuntimeError("GUI テストの操作が完了しませんでした")
+                    return communicate(data, timeout=timeout)
+
+                process.communicate = record_timeout
             return process
 
         def record_replace(source, target):
             # poll() を呼ばず、保存を始める前に親が終了コードを回収済みか見る。
             replaced.append((Path(target), bool(processes) and
                              all(process.returncode is not None for process in processes)))
+            if fault == "置換拒否" and Path(target) == output:
+                raise PermissionError("テストによる置換拒否")
             return replace(source, target)
 
         with (patch.object(engine.subprocess, "Popen", side_effect=record_start),
@@ -233,11 +341,17 @@ def observe(test, item, folder):
                 return observe_input(test, app, item, output, alternate, processes)
             if view == "TV_MODEL":
                 return observe_model_gui(test, app, item, output, processes, replaced)
+            if view == "TV_WRITE":
+                return observe_write_fault(test, app, item, output, processes, replaced)
+            if view == "TV_SESSION":
+                return observe_session(test, app, item, output, processes, replaced,
+                                       reached, release, timeouts, destroyed)
             return observe_run(test, app, item, output, processes, replaced)
     finally:
         if "app" in locals():
             app.executor.shutdown(wait=True)
-        root.destroy()
+        if not destroyed.is_set():
+            root.destroy()
 
 
 def observe_gui(test, item):

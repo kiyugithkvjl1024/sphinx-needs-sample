@@ -114,14 +114,95 @@ def matrix_groups(vid, section, items):
 
 # 項目表には差のある観測点と最低1列の期待値を表示し、共通の条件と期待値は表の前に分けて示す。
 KEY_LEGENDS = {
-    "TV_DELETE": "削除キー　⌫",
-    "TV_CLEAR": "クリアキー　C",
-    "TV_OPERATOR": "キー表記　×＝*、÷＝/",
+    "TV_DELETE": "キー表記　⌫ は1字削除キー",
+    "TV_CLEAR": "キー表記　C はクリアキー",
+    "TV_OPERATOR": "キー表記　画面の × キーは *、÷ キーは / で表記",
 }
 
 
 NOTE_FIELDS = {"exp_starts", "exp_closed", "exp_message"}
 LABELS = {"exp_message": "生成時の通知", "exp_parse_summary": "戻り値／例外"}
+
+NOTE_LABELS = {
+    "exp_controls": "全ボタンと出力先パス欄",
+    "exp_timeout": "スタブの標準応答期限",
+    "exp_config": "モデルとログの保存先",
+    "input_note": "事前条件",
+    "exp_values": "定数ブロック A・B の値",
+    "exp_wires": "ブロック間の接続",
+    "exp_layout": "ブロックの配置座標",
+    "exp_preview": "プレビュー画面の演算ブロック表示",
+    "exp_file": "出力先モデルファイル",
+    "exp_tail": "ログの末尾イベント",
+    "exp_display": "画面の式表示",
+    "exp_path": "出力先パス欄",
+    "exp_message": "生成時の画面通知",
+    "exp_starts": "スタブの起動回数",
+    "exp_closed": "スタブ子プロセスの終了確認",
+    "exp_events": "ログの記録順序",
+}
+
+NOTE_VALUE_TEXTS = {
+    "exp_config": {"INI基準": "INI のあるフォルダを基準に相対パスを解決"},
+    "input_note": {
+        "既存モデルあり": "実行前に既存モデルファイルを配置",
+        "期限0.2秒": "応答期限を0.2秒に短縮（標準は10秒）",
+    },
+    "exp_wires": {
+        "規定の3本": "規定の3本（定数A→OP第1端子、定数B→OP第2端子、OP→出力Y）",
+    },
+    "exp_layout": {
+        "規定位置": "規定位置（A (40,40)、B (40,140)、OP (200,90)、Y (360,90)）",
+    },
+    "exp_file": {
+        "保持": "既存モデルのバイト列を変更せず保持",
+        "新規": "出力先にモデル JSON を新規作成",
+        "全置換": "既存モデルを新しいモデル JSON で全置換",
+        "未作成": "モデルファイルを作成しない",
+    },
+    "exp_tail": {
+        "error": "末尾に error と理由コードを記録",
+        "記録なし": "ログを記録しない",
+    },
+    "exp_path": {
+        "既定": "既定の出力先（共通設定の model.json）を維持",
+        "別名": "参照で選択した別名パスに更新",
+    },
+    "exp_message": {
+        "SaveError": "SaveError（モデルの保存失敗）を表示",
+        "生成完了": "「生成完了」を表示",
+        "InvalidExpression": "InvalidExpression（式の書式・桁数エラー）を表示",
+        "DivisionByZero": "DivisionByZero（ゼロ除算エラー）を表示",
+        "InvalidPath": "InvalidPath（出力先パス不正エラー）を表示",
+        "StubError": "StubError（スタブ異常応答エラー）を表示",
+        "Timeout": "Timeout（応答期限超過エラー）を表示",
+    },
+    "exp_starts": {
+        "0": "0回（起動しない）",
+        "1": "1回（別プロセスで1回起動）",
+    },
+    "exp_closed": {
+        "回収済み": "終了後に親プロセスが終了状態を回収済み",
+        "起動なし": "起動しないため回収対象なし",
+    },
+    "exp_events": {
+        "正常": "正常（start → generated → close → saved の順で記録）",
+        "追記・正常": "追記・正常（既存ログの末尾に start → generated → close → saved を追記）",
+        "異常": "異常（start → close → error の順で記録）",
+        "入力拒否": "入力拒否（error のみ記録）",
+    },
+}
+
+
+def _note_value(key, value):
+    if mapped := NOTE_VALUE_TEXTS.get(key, {}).get(value):
+        return mapped
+    if key == "exp_values" and "・" in value:
+        left, right = value.split("・", 1)
+        return f"A＝{left}、B＝{right}"
+    if key == "exp_display":
+        return "空欄（文字なし）" if value == "空" else f"「{value}」を表示"
+    return value
 
 
 def item_value(item, key):
@@ -164,9 +245,15 @@ def _group_values(items, key):
 
 
 def _format_groups(items, key, title, groups):
-    parts = [value if len(numbers) == len(items) else f"{'・'.join(numbers)} は {value}"
-             for value, numbers in groups.items()]
-    label = LABELS.get(key, title)
+    parts = []
+    for value, numbers in groups.items():
+        text = _note_value(key, value)
+        if len(numbers) == len(items):
+            parts.append(text)
+        else:
+            sep = "" if text.startswith("「") else " "
+            parts.append(f"{'・'.join(numbers)} は{sep}{text}")
+    label = NOTE_LABELS.get(key, LABELS.get(key, title))
     return (label + "　" if label else "") + "、".join(parts)
 
 
@@ -179,11 +266,13 @@ def _no_generation(sid, items):
 
 def condition_notes(sid, items):
     """項目表の前に示す共通の条件を返す。"""
+    if sid == "TS_SESSION":
+        yield "作業フォルダとは別のフォルダに INI を置き、モデルとログを相対パスで指定"
     groups = _group_values(items, "input_note")
     if groups:
         yield _format_groups(items, "input_note", "", groups)
     if _no_generation(sid, items):
-        yield "生成操作なし"
+        yield "生成操作　実行しない（編集・ファイル選択のみ）"
 
 
 def expectation_notes(sid, items):
@@ -197,7 +286,8 @@ def expectation_notes(sid, items):
         if key in shown:
             continue
         if key == "exp_preview" and preview_matches_block(sid, items):
-            yield f"{title}　演算ブロックと同名"
+            label = NOTE_LABELS.get(key, title)
+            yield f"{label}　保存した演算ブロック（OP）名と一致"
             continue
         groups = _group_values(items, key)
         if key == "exp_message" and list(groups) == ["操作なし"]:

@@ -109,7 +109,10 @@ class CoverageTest(unittest.TestCase):
         rows = self.rows()
         specifications = [n for n in rows.values() if n["type"] == "spec"]
         cases = [n for n in rows.values() if n["type"] == "test"]
-        self.assertGreater(len(specifications), 10)
+        self.assertEqual(len(specifications), 37)
+        self.assertEqual(len(cases), 57)
+        self.assertEqual(sum(n["type"] in {"unit_spec", "external_spec"} for n in rows.values()), 7)
+        self.assertEqual(sum(n["type"] == "test_view" for n in rows.values()), 18)
         for specification in specifications:
             self.assertTrue(specification["designs_back"], specification["id"])
             for did in specification["designs_back"]:
@@ -121,7 +124,7 @@ class CoverageTest(unittest.TestCase):
             self.assertEqual(rows[rid]["verdict"], "passed")
         ratio = f"{len(specifications)}/{len(specifications)}"
         self.assert_overview_coverage(spec=ratio)
-        self.assert_overview_verdict("条件付き可", len(cases), total=len(cases))
+        self.assert_overview_verdict("可", len(cases), total=len(cases))
         # 冒頭のページには例外だけを置き、全件は監査用のページに残す。
         self.assertNotIn("audit-findings", self.html())
         self.assertNotIn('id="trace-SP_', self.html())
@@ -205,7 +208,7 @@ class CoverageTest(unittest.TestCase):
                              absent=("TC_ADD 合格後に変更",))
         cases = [n for n in self.rows().values() if n["type"] == "test"]
         # 要求全体を代表する項目と、同じ設計の実装を直接検証する単体項目も再確認する。
-        stale = {"TC_START", "TC_TIMEOUT"} | {n["id"] for n in cases if n["verifies"] == ["IMP_ENGINE"]}
+        stale = {"TC_START", "TC_TIMEOUT"} | {n["id"] for n in cases if "IMP_ENGINE" in n["verifies"]}
         self.assert_overview_verdict("不可", len(cases) - len(stale), total=len(cases))
         self.assertIn(f"テスト結果　合格後の変更（要再確認）　{len(stale)}件", self.html())
         self.assertIn("要再確認", self.trace_row("SP_TIMEOUT"))
@@ -440,12 +443,15 @@ class AuditTest(unittest.TestCase):
 
     def test_verdict_depends_on_approval_only_without_problems(self):
         health = self.auditor.health
+        waivers = [node for node in self.rows.values() if node["type"] == "waiver"]
+        self.assertEqual(len(waivers), 8)
+        for node in waivers:
+            self.assertEqual(node["approval"], "承認済み 2026-12-29", node["id"])
+        findings, _ = self.report()
+        self.assertEqual(health.verdict(self.rows, findings), "可")
+        waivers[0]["approval"] = "未承認"
         findings, _ = self.report()
         self.assertEqual(health.verdict(self.rows, findings), "条件付き可")
-        for node in self.rows.values():
-            if node["type"] == "waiver":
-                node["approval"] = "担当者 2026-12-28"
-        self.assertEqual(health.verdict(self.rows, findings), "可")
         del self.rows["TC_SUB"]
         findings, _ = self.report()
         self.assertEqual(health.verdict(self.rows, findings), "不可")
@@ -474,6 +480,19 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(found["TV_DIGIT"], "medium")
         self.assertEqual(found["TC_OPERATOR"], "low")
 
+    def test_adopted_specifications_have_external_evidence(self):
+        for cid, spec_ids in {
+            "TC_SAVE_FAIL": {"SP_SAVE_ERROR"},
+            "TC_SAME_PATH": {"SP_CONFLICT"},
+            "TC_RETRY": {"SP_DEADLINE", "SP_BUSY", "SP_INI"},
+            "TC_CLOSE_WAIT": {"SP_WAIT_CLOSE"},
+        }.items():
+            with self.subTest(case=cid):
+                item = self.rows[cid]
+                owner, = item["checks"]
+                self.assertEqual(self.rows[owner]["type"], "external_spec")
+                self.assertLessEqual(spec_ids, set(item["verifies"]))
+
     def test_quotes_and_case_numbers_still_exist(self):
         """AI の指摘と省略の記録が、変更後の原稿に対して古くならないようにする。"""
         docs = ROOT / "docs"
@@ -481,8 +500,9 @@ class AuditTest(unittest.TestCase):
             docs / "spec.md", docs / "items.md", ROOT / "tool/main.py", ROOT / "tool/engine.py"))
         review = (docs / "ai_review.md").read_text(encoding="utf-8")
         rows = [line for line in review.splitlines() if line.startswith("| {need}")]
-        self.assertTrue(rows)
+        self.assertEqual(len(rows), 8)
         for row in rows:
+            self.assertTrue(row.endswith("| 採用（対応済み） |"), row)
             quotes = re.findall("「(.+?)」", row.split("|")[2])
             self.assertTrue(quotes, row)
             for quote in quotes:

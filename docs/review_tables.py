@@ -114,18 +114,18 @@ def item_table(app, docname, table_id, sid, section, items):
 
 
 def note_paragraph(label, entries):
-    """共通の条件や共通の期待値を1行の注記段落にまとめる。"""
+    """注記の観測点ごとに改行し、テキスト抽出時にも区切りを残す。"""
     paragraph = nodes.paragraph(classes=["case-notes"])
     paragraph += nodes.strong("", label)
-    paragraph += nodes.Text("　")
     for index, entry in enumerate(entries):
-        if index:
-            paragraph += nodes.Text("　／　")
+        paragraph += nodes.inline("", "　／　" if index else "　", classes=["note-separator"])
+        line = nodes.inline(classes=["note-entry"])
         if isinstance(entry, str):
-            paragraph += nodes.Text(entry)
+            line += nodes.Text(entry)
         else:
             for child in entry:
-                paragraph += child
+                line += child
+        paragraph += line
     return paragraph
 
 

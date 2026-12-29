@@ -189,11 +189,25 @@
     color: white;
 }
 .rst-content .case-notes {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
     font-size: 14px;
     color: #334c60;
     margin: 0 0 8px;
     line-height: 1.65;
     overflow-wrap: anywhere;
+}
+.rst-content .case-notes .note-separator { display: none; }
+.rst-content .case-notes .note-entry { grid-column: 2; }
+.rst-content .wy-table-responsive table.docutils:not(.need,.NEEDS_TABLE,.coverage-table) :is(th,td) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+@media screen and (max-width: 768px) {
+    .rst-content .case-notes { grid-template-columns: minmax(0, 1fr); }
+    .rst-content .case-notes .note-entry { grid-column: 1; }
 }
 .rst-content table.review-items thead tr:first-child th:first-child { width: 76px; }
 .rst-content table.review-items td p { overflow-wrap: anywhere; }

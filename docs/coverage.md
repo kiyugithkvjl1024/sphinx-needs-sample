@@ -6,12 +6,12 @@ orphan: true
 
 ::::{dropdown} 本書の概要・確認手順・関連文書を開く
 
-本書は、上流4文書（要求仕様書 {doc}`requirements`・仕様書 {doc}`spec`・設計書 {doc}`design`・実装対応表 {doc}`implementation`）、テスト仕様書（{doc}`index`）、およびテスト実行結果（{doc}`results`）を対象に、トレーサビリティと網羅性を確認・監査するための独立した参照文書である。
+本書は、上流4文書（要求仕様書 {doc}`requirements`・仕様書 {doc}`spec`・設計書 {doc}`design`・実装対応表 {doc}`implementation`）、テスト仕様書（{doc}`index`）、およびテスト報告書（{doc}`report`）を対象に、トレーサビリティと網羅性を確認・監査するための独立した参照文書である。
 
 :::{dropdown} 確認手順と関連文書
 
 - **確認手順**: {ref}`sec-summary` → {ref}`sec-action` → {ref}`sec-priority` → {ref}`sec-rules` の順に全体の充足状況を確認し、詳細は {ref}`sec-more` の各調査資料へ進む。
-- **関連文書**: 要求仕様書は {doc}`requirements`、仕様書は {doc}`spec`、設計書は {doc}`design`、実装対応表は {doc}`implementation`、テスト仕様書は {doc}`index`、テスト実行記録は {doc}`results` を参照する。
+- **関連文書**: 要求仕様書は {doc}`requirements`、仕様書は {doc}`spec`、設計書は {doc}`design`、実装対応表は {doc}`implementation`、テスト仕様書は {doc}`index`、テスト報告書は {doc}`report` を参照する。
 
 :::
 

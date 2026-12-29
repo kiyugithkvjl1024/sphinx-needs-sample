@@ -1,6 +1,7 @@
 """実際に生成したHTMLで観点表と項目表の一致と不一致を確認する。"""
 
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import re
 import shutil
@@ -45,6 +46,8 @@ class FeatureTablesTest(unittest.TestCase):
             cwd=ROOT, check=True,
         )
         cls.page = cls.output / "features" / "model.html"
+        data = json.loads((cls.output / "needs.json").read_bytes())
+        cls.report_doc = data["versions"][data["current_version"]]["needs"]["ER_ADD"]["docname"]
 
     def run_check(self):
         return subprocess.run(
@@ -80,13 +83,43 @@ class FeatureTablesTest(unittest.TestCase):
             ("design", "四則演算モデル生成ツールの設計書"),
             ("implementation", "四則演算モデル生成ツールの実装対応表"),
             ("coverage", "トレーサビリティと網羅性"),
-            ("results", "テスト実行結果"),
+            ("report", "四則演算モデル生成ツールのテスト報告書一覧"),
         ):
             with self.subTest(doc=doc):
                 self.assertIn(f'href="{doc}.html"', html)
                 page = (self.output / f"{doc}.html").read_text(encoding="utf-8")
                 self.assertRegex(page, rf"<h1>{heading}(?:<|$)")
                 self.assertIn('href="index.html"', page)
+
+    def test_report_contains_a_table_pair_for_each_viewpoint(self):
+        report = (self.output / f"{self.report_doc}.html").read_text(encoding="utf-8")
+        tables = DetailsTables(report).tables
+        for role in ("review-matrix", "report-items"):
+            depths = [depth for classes, depth in tables if role in classes]
+            self.assertEqual(len(depths), 18, role)
+            self.assertTrue(all(depth >= 2 for depth in depths), role)
+
+    def test_report_result_columns_match_the_execution_record(self):
+        self.page = self.output / f"{self.report_doc}.html"
+        for role, replacement in (
+            ("report_verdict", "不合格"),
+            ("report_exclusion_reason", "存在しない理由"),
+            ("report_tool_ver", "異なる版"),
+        ):
+            with self.subTest(role=role):
+                def change_value(html):
+                    pattern = rf'(<td\b[^>]*class="{role}"[^>]*>\s*<p>).*?(</p>\s*</td>)'
+                    return re.sub(pattern, rf"\g<1>{replacement}\g<2>", html, count=1, flags=re.DOTALL)
+
+                original = self.page.read_text(encoding="utf-8")
+                self.patch_page(change_value)
+                try:
+                    result = self.run_check()
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(f"{self.report_doc} UT_PARSE TV_LIMIT 項目表 No. U1-01", result.stderr)
+                    self.assertIn(replacement, result.stderr)
+                finally:
+                    self.page.write_text(original, encoding="utf-8")
 
     def test_review_tables_inside_each_section(self):
         for page in (self.output / "features").glob("*.html"):
@@ -184,7 +217,7 @@ class FeatureTablesTest(unittest.TestCase):
             ignore = shutil.ignore_patterns("__pycache__", "_build", "output")
             for folder in ("docs", "tool"):
                 shutil.copytree(ROOT / folder, work / folder, ignore=ignore)
-            for file, need_id in (("items.md", "TC_DIV_ONE"), ("results.md", "ER_DIV_ONE")):
+            for file, need_id in (("items.md", "TC_DIV_ONE"), (f"{self.report_doc}.md", "ER_DIV_ONE")):
                 path = work / "docs" / file
                 source = path.read_text(encoding="utf-8")
                 marker = f":id: {need_id}\n"

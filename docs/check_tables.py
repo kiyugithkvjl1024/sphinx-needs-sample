@@ -66,7 +66,7 @@ class NeedTables(HTMLParser):
             if "review-items" in classes and self.section_stack:
                 section = self.section_stack[-1]
                 if "項目表" in section:
-                    start = section.index("項目表") + 1
+                    start = len(section) - section[::-1].index("項目表")
                     self.table.notes = [
                         entry[1] for entry in section[start:-1]
                         if isinstance(entry, tuple) and entry[0] == "注記"
@@ -235,53 +235,116 @@ def check_feature(html, cases, sid, feature):
     for (vid, section), observation, item_table in zip(
         sections.items(), tables[::2], tables[1::2], strict=True,
     ):
-        label = f"{sid} {vid}"
-        axes = section.axes
-        axis_headers = [header(AXES[key][0]) for key in axes]
-        group = [item for item in cases if item["covers"] == [vid]]
-        observation_rows, spans = expected_observations(vid, section, group)
-        expectations = item_columns(sid, group)
-        expectation_headers = [header(LABELS.get(k) or EXPECTATIONS[sid][k]) for k in expectations]
-        wanted_notes = expected_notes(sid, vid, axes, group)
-        if item_table.notes != wanted_notes:
-            yield f"{label} 項目表前の注記が不一致。期待 {wanted_notes!r}、表示 {item_table.notes!r}"
-        expected_items = [
-            [item["case_no"], *(item[key] for key in axes),
-             *(item_value(item, key) for key in expectations)]
-            for item in group
-        ]
-        yield from compare_table(
-            f"{label} 観点表", observation, "review-matrix",
-            [[header("観点"), header("値"), *(header(item["case_no"]) for item in group), header("補足")]],
-            observation_rows, body_spans=spans,
-        )
-        restored, errors = restore_conditions(f"{label} 項目表", item_table.rows, axes)
-        yield from errors
-        item_table.rows = restored
-        groups = [header("No.", rows=2), header("入力・条件", cols=len(axes))]
-        if not expectations or not any(
-            title == "期待値" and columns.isdecimal() and int(columns) > 0
-            for title, _, columns in (item_table.headings[0] if item_table.headings else [])
-        ):
-            yield f"{label} 項目表に期待値列が1列以上必要である"
-        groups.append(header("期待値", cols=len(expectations)))
-        yield from compare_table(
-            f"{label} 項目表", item_table, "review-items",
-            [groups, [*axis_headers, *expectation_headers]],
-            expected_items,
-        )
-        columns = observation.headings[0][2:-1] if observation.headings else []
-        observations = Counter(column[0] for column in columns)
-        items = Counter(row[0] for row in item_table.rows if row)
-        for number in sorted(observations.keys() | items.keys()):
-            if observations[number] != 1 or items[number] != 1:
-                yield (f"{label} No. {number} の出現数が不一致。"
-                       f"観点表 {observations[number]}、項目表 {items[number]}、期待 各1")
+        yield from check_pair(sid, vid, section, cases, observation, item_table)
+
+
+def check_pair(sid, vid, section, cases, observation, item_table, *, report_values=None, docname=None):
+    label = f"{sid} {vid}" if docname is None else f"{docname} {sid} {vid}"
+    axes = section.axes
+    axis_headers = [header(AXES[key][0]) for key in axes]
+    group = [item for item in cases if item["covers"] == [vid]]
+    observation_rows, spans = expected_observations(vid, section, group)
+    expectations = item_columns(sid, group)
+    expectation_headers = [header(LABELS.get(k) or EXPECTATIONS[sid][k]) for k in expectations]
+    wanted_notes = expected_notes(sid, vid, axes, group)
+    if item_table.notes != wanted_notes:
+        yield f"{label} 項目表前の注記が不一致。期待 {wanted_notes!r}、表示 {item_table.notes!r}"
+    expected_items = [
+        [item["case_no"], *(item[key] for key in axes),
+         *(item_value(item, key) for key in expectations)]
+        for item in group
+    ]
+    yield from compare_table(
+        f"{label} 観点表", observation, "review-matrix",
+        [[header("観点"), header("値"), *(header(item["case_no"]) for item in group), header("補足")]],
+        observation_rows, body_spans=spans,
+    )
+    restored, errors = restore_conditions(f"{label} 項目表", item_table.rows, axes)
+    yield from errors
+    item_table.rows = restored
+    groups = [header("No.", rows=2), header("入力・条件", cols=len(axes))]
+    if not expectations or not any(
+        title == "期待値" and columns.isdecimal() and int(columns) > 0
+        for title, _, columns in (item_table.headings[0] if item_table.headings else [])
+    ):
+        yield f"{label} 項目表に期待値列が1列以上必要である"
+    groups.append(header("期待値", cols=len(expectations)))
+    headings = [*axis_headers, *expectation_headers]
+    item_role = "review-items"
+    if report_values is not None:
+        item_role = "report-items"
+        groups.append(header("実行結果", cols=3))
+        headings.extend(map(header, ("結果", "対象外の理由", "テスト対象の版（Ver）")))
+        for row, item in zip(expected_items, group, strict=True):
+            row.extend(report_values[item["id"]])
+    yield from compare_table(
+        f"{label} 項目表", item_table, item_role,
+        [groups, headings],
+        expected_items,
+    )
+    columns = observation.headings[0][2:-1] if observation.headings else []
+    observations = Counter(column[0] for column in columns)
+    items = Counter(row[0] for row in item_table.rows if row)
+    for number in sorted(observations.keys() | items.keys()):
+        if observations[number] != 1 or items[number] != 1:
+            yield (f"{label} No. {number} の出現数が不一致。"
+                   f"観点表 {observations[number]}、項目表 {items[number]}、期待 各1")
+
+
+def check_report(output, rows, features):
+    result_types = {"unit_result", "external_result"}
+    records = [node for node in rows.values() if node["type"] in result_types]
+    docnames = {record["docname"] for record in records}
+    if len(docnames) != 1:
+        yield "現行の実行結果レコードは1冊のテスト報告書に必要である"
+        return
+    docname, = docnames
+    parser = NeedTables()
+    parser.feed((output / f"{docname}.html").read_text(encoding="utf-8"))
+    parser.close()
+    tables = [table for table in parser.tables if table.classes & {"review-matrix", "report-items"}]
+    sections = [
+        (sid, vid, section, cases)
+        for sid, feature, cases in sorted(features, key=lambda entry: (entry[1].kind != "unit_spec", entry[1].prefix))
+        for vid, section in feature.sections.items() if any(item["covers"] == [vid] for item in cases)
+    ]
+    if len(tables) != 2 * len(sections):
+        yield f"{docname} 観点表・項目表の数が不一致。期待 {2 * len(sections)}、表示 {len(tables)}"
+        return
+
+    labels = {"passed": "合格", "failed": "不合格", "error": "実行エラー", "skipped": "未実施"}
+    waivers = {}
+    for node in rows.values():
+        if node["type"] == "waiver" and node["approval"].startswith("承認済み") and node["reason"]:
+            for target in node["waives"]:
+                waivers.setdefault(target, []).append(node["reason"])
+    by_item = {cid: record for record in records for cid in record["records"]}
+    values = {}
+    for _, _, _, cases in sections:
+        for item in cases:
+            cid = item["id"]
+            record = by_item.get(cid)
+            reasons = waivers.get(cid, [])
+            reason = " / ".join(reasons)
+            if record and record["verdict"] != "skipped":
+                values[cid] = labels[record["verdict"]], "—", record["tool_ver"]
+            else:
+                values[cid] = ("対象外" if reason else "未実施", reason or "—",
+                               record["tool_ver"] if record else "—")
+
+    for (sid, vid, section, cases), observation, item_table in zip(
+        sections, tables[::2], tables[1::2], strict=True,
+    ):
+        if vid.lower().replace("_", "-") not in observation.classes:
+            yield f"{docname} {sid} {vid} の観点表が正しい位置にありません"
+        yield from check_pair(sid, vid, section, cases, observation, item_table,
+                              report_values=values, docname=docname)
 
 
 def check_tables(output):
     data = json.loads((output / "needs.json").read_bytes())
     rows = data["versions"][data["current_version"]]["needs"]
+    present = []
     for features in PLAN.values():
         for sid, feature in features.items():
             if sid not in rows:
@@ -299,6 +362,8 @@ def check_tables(output):
                 key=lambda item: item["case_no"],
             )
             yield from check_feature(html, cases, sid, feature)
+            present.append((sid, feature, cases))
+    yield from check_report(output, rows, present)
 
 
 def main():

@@ -13,6 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "docs")]
 import changes
+from report_history import check_books, replace_generated, update_books
 from test_tool import ITEMS, ExternalTests, UnitTests, read_cases
 
 DOCS = ROOT / "docs"
@@ -55,39 +56,45 @@ class Recorder(unittest.TextTestResult):
         self.outcomes[test] = ("skipped", reason)
 
 
-def render(scope, tests, outcomes):
+def result_summary(outcomes):
     counts = Counter(status for status, _ in outcomes.values())
-    totals = " / ".join(f"{title} {counts[key]}件" for key, title in LABELS.items())
+    return " / ".join(f"**{label} {counts[key]}件**" for key, label in LABELS.items())
+
+
+def render(scope, tests, outcomes, template):
+    groups = {cls: [test for test in tests if type(test) is cls] for cls in GROUPS}
+    units = len(groups[UnitTests])
+    externals = len(groups[ExternalTests])
+    cover = [
+        "| 項目 | 内容 |",
+        "|---|---|",
+        f"| 文書名 | 四則演算モデル生成ツールのテスト報告書（ベーステスト仕様書 Ver: `{scope['spec_rev']}`） |",
+        "| 版区分 | 現行版（版別一覧・過去版アーカイブは {doc}`report` を参照） |",
+        "| 上位文書（テスト仕様書） | {doc}`index`（単体テスト仕様 U1〜U3・外部テスト仕様 E1〜E4・テスト項目一覧 {doc}`items`） |",
+        f"| 土台のテスト仕様書 Ver | `{scope['spec_rev']}`（仕様原稿・テストコードから算出する `spec_rev`） |",
+        f"| テスト対象 Ver | `{scope['tool_ver']}`（ツール一式から算出する `tool_ver`） |",
+        f"| 実行回（UTC） | `{scope['run']}` |",
+        f"| 実行環境 | `{scope['env']}` |",
+        f"| 結果サマリ | {result_summary(outcomes)}（単体 {units}件・外部 {externals}件） |",
+    ]
     lines = [
-        "---", "orphan: true", "---", "",
-        "# テスト実行結果", "",
-        f"::::{{dropdown}} 実行結果の概要・環境・一覧表を開く（{totals}）", "",
-        "本資料は、テスト仕様書（{doc}`index`）に記載したテスト項目の実行結果を記録する独立した文書である。"
-        "上流文書は要求仕様書（{doc}`requirements`）・仕様書（{doc}`spec`）・設計書（{doc}`design`）・"
-        "実装対応表（{doc}`implementation`）、全体の網羅性判定は {doc}`coverage` を参照する。", "",
-        " / ".join(f"**{title} {counts[key]}件**" for key, title in LABELS.items()), "",
-        f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）である。",
-        f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` である。", "",
-        ":::{dropdown} 実行前提と版情報の算出方法", "",
-        "外部テストは Tk の画面を起動し、ボタンと入力欄を操作する。ファイル選択では OS のダイアログの戻り値を指定する。"
-        "モデル生成には別プロセスの Python 製 MATLAB スタブを使う。実際の MATLAB、Simulink、Windows バッチは今回の実行対象外である。", "",
-        "`python tests/record_results.py` が実行した unittest の結果である。"
-        "ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出する。", "",
-        ":::", "",
-        f":::{{dropdown}} テスト実行結果の一覧表（全{len(tests)}件）", "",
-        "```{needtable}", ':filter: type in ("unit_result", "external_result")',
-        ':columns: id;records as "項目";type_name as "種別";verdict as "判定"', "```", "",
-        ":::", "", "::::", "",
+        f":::::{{dropdown}} 実行結果レコードを開く（全{len(tests)}件・単体{units}件／外部{externals}件）", "",
+        f":::{{dropdown}} 実行結果レコードの一覧表（全{len(tests)}件）", "",
+        "```{needtable}", ":style: table",
+        f':filter: type in ("unit_result", "external_result") and spec_rev == "{scope["spec_rev"]}" '
+        f'and tool_ver == "{scope["tool_ver"]}" and run == "{scope["run"]}" and env == "{scope["env"]}"',
+        ':columns: id;records as "項目";type_name as "種別";verdict as "判定";tool_ver as "テスト対象の版（Ver）"',
+        "```", "", ":::", "",
     ]
     for cls, (title, kind, prefix) in GROUPS.items():
-        group = [test for test in tests if type(test) is cls]
+        group = groups[cls]
         group_counts = Counter(outcomes[test][0] for test in group)
         summary = f"{len(group)}件"
         if group and group_counts["passed"] == len(group):
             summary += "・すべて合格"
         elif group:
             summary += "・" + "・".join(f"{name} {group_counts[key]}件" for key, name in LABELS.items())
-        lines.extend([f"## {title}", "", f"::::{{dropdown}} {title}の詳細（{summary}）", ""])
+        lines.extend([f"::::{{dropdown}} {title}レコードの詳細（{summary}）", ""])
         for test in group:
             method = test.id().split(".")[-1]
             cid = method.removeprefix("test_")
@@ -105,7 +112,9 @@ def render(scope, tests, outcomes):
                 + (f"（{detail}）" if detail else ""), "```", "", ":::", "",
             ])
         lines.extend(["::::", ""])
-    return "\n".join(lines)
+    lines.append(":::::")
+    with_cover = replace_generated(template, "cover", "\n".join(cover))
+    return replace_generated(with_cover, "records", "\n".join(lines))
 
 
 def main():
@@ -117,7 +126,7 @@ def main():
             "run.bat", "main.py", "config.ini", "engine.py", "matlab_stub.py"
         )]),
         "spec_rev": revision([
-            *changes.UPSTREAM,
+            *changes.UPSTREAM, "docs/index.md",
             "docs/items.md", "docs/matrix.py", "docs/rationale.py", "docs/case_defaults.py", "docs/viewpoints.py",
             "tests/test_tool.py", "tests/gui_driver.py",
             *(path.relative_to(ROOT).as_posix() for path in sorted((DOCS / "features").glob("*.md"))),
@@ -125,26 +134,30 @@ def main():
         "env": f"{platform.system()}-Python{platform.python_version()}-Tk-MATLAB-stub",
         "run": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ"),
     }
+    recorded = json.loads((DOCS / "run_scope.json").read_text(encoding="utf-8"))
     if args.check:
-        recorded = json.loads((DOCS / "run_scope.json").read_text(encoding="utf-8"))
         if any(scope[key] != recorded[key] for key in ("tool_ver", "spec_rev")):
             raise SystemExit("記録後にツールまたは仕様が変わったため、テストの再実行が必要である。")
-        print("実行記録とツール版・仕様版が一致")
+        check_books(DOCS, recorded, read_cases(ITEMS), LABELS)
+        print("実行記録・表紙・版別一覧とツール版・仕様版が一致")
         return 0
     tests = [test for cls in GROUPS for test in unittest.defaultTestLoader.loadTestsFromTestCase(cls)]
     ids = [test.id().split(".")[-1] for test in tests]
     if not ids or len(set(ids)) != len(ids) or not all(i.startswith("test_TC_") for i in ids):
         raise SystemExit("テスト項目 ID の欠落または重複")
-    cases = set(read_cases(ITEMS))
+    cases = read_cases(ITEMS)
     methods = {name.removeprefix("test_") for name in ids}
-    if cases != methods:
-        raise SystemExit(f"項目とテストの ID が不一致 {sorted(cases ^ methods)}")
+    if set(cases) != methods:
+        raise SystemExit(f"項目とテストの ID が不一致 {sorted(set(cases) ^ methods)}")
     contents = changes.current()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Recorder).run(unittest.TestSuite(tests))
     if set(result.outcomes) != set(tests):
         raise SystemExit("全テストの判定を取得できなかった")
     # 結果と採用する実行回を分離し、取り込み途中の版を合格にしない。
-    (DOCS / "results.md").write_text(render(scope, tests, result.outcomes), encoding="utf-8")
+    verdicts = {test.id().split(".")[-1].removeprefix("test_"): LABELS[outcome[0]]
+                for test, outcome in result.outcomes.items()}
+    update_books(DOCS, recorded, scope, cases, verdicts,
+                 lambda template: render(scope, tests, result.outcomes, template))
     (DOCS / "run_scope.json").write_text(json.dumps(scope, indent=2) + "\n", encoding="utf-8")
     changes.record_run(scope["run"], contents)
     return 0 if result.wasSuccessful() else 1

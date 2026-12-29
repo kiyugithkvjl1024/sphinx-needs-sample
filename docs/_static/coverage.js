@@ -1,8 +1,23 @@
 // 全件表の絞り込み・並べ替え・CSV 出力と、1件を起点にした探索。
 $(function () {
-    // 狭い画面で上流文書の一覧を縦に読むときも、各値に列名を添える。
+    // 報告書の項目表は実行結果が3列加わる。過去版の静的な表にも同じ読み方を適用する。
+    if (document.querySelector('section[id^="report-"][id$="-cover"]')) {
+        document.querySelector(".rst-content").classList.add("test-report");
+        for (const list of document.querySelectorAll(".rst-content table:not(.need, .review-matrix)")) {
+            if (!list.tHead || list.tHead.rows[0].cells.length < 3) continue;
+            if (list.tHead.rows[0].cells[0].textContent.trim() === "観点") {
+                list.classList.add("review-matrix", "NEEDS_TABLE");
+            } else {
+                list.classList.add("upstream-list");
+            }
+        }
+    }
+    // 狭い画面では各値に列名を添える。2段見出しの項目表は No. と下段の列名を使う。
     for (const list of document.querySelectorAll("table.upstream-list")) {
         const labels = Array.from(list.tHead.rows[0].cells, cell => cell.textContent.trim());
+        if (list.classList.contains("report-items")) {
+            labels.splice(1, labels.length - 1, ...Array.from(list.tHead.rows[1].cells, cell => cell.textContent.trim()));
+        }
         for (const row of list.tBodies[0].rows) {
             for (const cell of row.cells) cell.dataset.label = labels[cell.cellIndex];
         }
@@ -29,7 +44,7 @@ function revealDetail() {
     const detail = target.closest("details") || section?.querySelector(":scope > details:only-of-type");
     if (!detail) return;
     openParents(detail);
-    if (target.id.startsWith("sec-") || ["common-settings", "expected-notation"].includes(target.id)) {
+    if (target.id.startsWith("sec-") || target.id.endsWith("-common-settings") || ["common-settings", "expected-notation"].includes(target.id)) {
         const list = detail.querySelector("details");
         if (list) list.open = true;
     }

@@ -251,3 +251,21 @@
     }
     .rst-content table.upstream-list.labelled td:first-child { background: #e5eff6; }
 }
+
+/* 版別報告書。表紙は2列、幅のある一覧と実行結果は狭い画面で1行ずつ読む。 */
+.rst-content.test-report .wy-table-responsive table.docutils:not(.need) :is(td,th) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.rst-content.test-report :is(td, th, .case-notes, .sd-card-text) { overflow-wrap: anywhere; }
+.rst-content.test-report table.report-items .report_verdict { font-weight: bold; }
+@media screen and (max-width: 960px) {
+    .rst-content.test-report .wy-table-responsive table.docutils:not(.need) :is(td,th) { padding: 8px 4px; }
+    .rst-content.test-report .wy-table-responsive table.upstream-list.labelled td {
+        padding: 8px;
+        text-align: left;
+    }
+    .rst-content.test-report table.report-items td.needs_case_no { position: static; box-shadow: none; }
+    .rst-content.test-report .wy-table-responsive table.review-matrix :is(td,th) { padding: 4px; }
+    .rst-content.test-report .case-notes .note-entry { min-width: 0; padding-inline-end: 8px; }
+}

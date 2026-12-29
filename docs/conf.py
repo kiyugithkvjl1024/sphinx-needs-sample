@@ -121,6 +121,10 @@ GENERATED = ("coverage", "ledger", "changes", "explore")
 
 def track_rationale(app, docname, source):
     # 理由の文面だけを編集した場合も、差分ビルドで該当ページを更新する。
+    report = docname == "report" or docname.startswith("report_")
+    if report:
+        for dependency in ("items.md", "omissions.md", "case_defaults.py", "matrix.py", "run_scope.json"):
+            app.env.note_dependency(dependency)
     if docname in GENERATED:
         for source in Path(app.srcdir).rglob("*.md"):
             name = source.relative_to(app.srcdir).as_posix()
@@ -131,7 +135,7 @@ def track_rationale(app, docname, source):
             app.env.note_dependency(source_file)
         for source_file in Path(app.srcdir).parent.glob("tool/*.*"):
             app.env.note_dependency(str(source_file))
-    if docname.startswith("features/") or docname in GENERATED or docname == "omissions":
+    if docname.startswith("features/") or docname in GENERATED or docname == "omissions" or report:
         app.env.note_dependency("rationale.py")
         app.env.note_dependency("viewpoints.py")
         app.env.note_dependency("review_tables.py")

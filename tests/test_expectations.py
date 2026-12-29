@@ -12,39 +12,65 @@ class ExpectationTests(unittest.TestCase):
     def test_default_paths(self):
         self.assertEqual(load_config(DEFAULT_CONFIG), (DEFAULT_OUTPUT, DEFAULT_LOG))
 
-    def test_generated_results_are_an_independent_document(self):
+    def test_report_refresh_preserves_other_sections_and_sets_cover_versions(self):
         from record_results import render
 
-        scope = dict(env="fixture", run="fixture", tool_ver="fixture", spec_rev="fixture")
-        intro = render(scope, [], {}).split("**合格", 1)[0]
-        self.assertTrue(intro.startswith("---\norphan: true\n---\n\n# テスト実行結果\n"))
-        self.assertIn("独立した文書", intro)
-        for target in ("index", "requirements", "spec", "design", "implementation", "coverage"):
-            with self.subTest(target=target):
-                self.assertIn(f"{{doc}}`{target}`", intro)
+        scope = dict(env="test-env", run="test-run", tool_ver="target-ver", spec_rev="base-ver")
+        template = (
+            "# 報告書\n\n<!-- record_results:cover-start -->\n古い表紙\n<!-- record_results:cover-end -->"
+            "\n\n## テスト方針と範囲\n\n手書きの説明。\n\n<!-- record_results:records-start -->"
+            "\n古い結果\n<!-- record_results:records-end -->\n\n末尾の注記。\n"
+        )
+        actual = render(scope, [], {}, template)
+        self.assertIn("| 土台のテスト仕様書 Ver | `base-ver`", actual)
+        self.assertIn("| テスト対象 Ver | `target-ver`", actual)
+        self.assertIn("| 実行環境 | `test-env`", actual)
+        self.assertIn("| 実行回（UTC） | `test-run`", actual)
+        self.assertNotIn("古い表紙", actual)
+        self.assertNotIn("古い結果", actual)
+        self.assertTrue(actual.startswith("# 報告書\n\n"))
+        self.assertIn("## テスト方針と範囲\n\n手書きの説明。", actual)
+        self.assertTrue(actual.endswith("\n\n末尾の注記。\n"))
+        self.assertEqual(render(scope, [], {}, actual), actual)
 
-    def test_generated_results_disclose_each_outcome_in_nested_dropdowns(self):
+    def test_report_records_render_all_outcomes_in_nested_dropdowns(self):
         from record_results import render
 
         scope = dict(env="fixture", run="fixture", tool_ver="fixture", spec_rev="fixture")
         unit = tool.UnitTests("test_TC_MIN")
         external = tool.ExternalTests("test_TC_ADD")
         skipped = tool.ExternalTests("test_TC_SUB")
-        tests = [unit, external, skipped]
+        error = tool.ExternalTests("test_TC_DIV")
+        tests = [unit, external, skipped, error]
         actual = render(scope, tests, {
-            unit: ("passed", ""), external: ("failed", "AssertionError"), skipped: ("skipped", "画面なし"),
-        })
-        self.assertIn("::::{dropdown} 実行結果の概要・環境・一覧表を開く（合格 1件 / 不合格 1件 / 実行エラー 0件 / 未実施 1件）", actual)
-        self.assertIn(":::{dropdown} テスト実行結果の一覧表（全3件）\n\n```{needtable}", actual)
-        self.assertIn("::::{dropdown} 単体テスト結果の詳細（1件・すべて合格）\n\n"
+            unit: ("passed", ""), external: ("failed", "AssertionError"),
+            skipped: ("skipped", "画面なし"), error: ("error", "RuntimeError"),
+        }, ("<!-- record_results:cover-start -->\n<!-- record_results:cover-end -->\n"
+            "<!-- record_results:records-start -->\n<!-- record_results:records-end -->\n"))
+        self.assertIn("**合格 1件** / **不合格 1件** / **実行エラー 1件** / **未実施 1件**", actual)
+        self.assertIn(":::::{dropdown} 実行結果レコードを開く（全4件・単体1件／外部3件）", actual)
+        self.assertIn(":::{dropdown} 実行結果レコードの一覧表（全4件）\n\n```{needtable}", actual)
+        self.assertIn("::::{dropdown} 単体テスト結果レコードの詳細（1件・すべて合格）\n\n"
                       ":::{dropdown} 合格｜U1-01（UR_MIN → TC_MIN）", actual)
-        self.assertIn("\n\n:::\n\n::::\n\n## 外部テスト結果\n\n"
-                      "::::{dropdown} 外部テスト結果の詳細（2件・合格 0件・不合格 1件・実行エラー 0件・未実施 1件）", actual)
+        self.assertIn("::::{dropdown} 外部テスト結果レコードの詳細"
+                      "（3件・合格 0件・不合格 1件・実行エラー 1件・未実施 1件）", actual)
         self.assertIn(":::{dropdown} 不合格｜E2-01（ER_ADD → TC_ADD）", actual)
         self.assertIn(":verdict: failed", actual)
         self.assertIn(":::{dropdown} 未実施｜E2-02（ER_SUB → TC_SUB）", actual)
         self.assertIn("**skipped**（画面なし）", actual)
-        self.assertTrue(actual.endswith("\n\n:::\n\n::::\n"))
+        self.assertIn(":id: ER_DIV\n:records: TC_DIV", actual)
+        self.assertIn("**error**（RuntimeError）", actual)
+        self.assertIn("\n::::\n\n:::::\n\n<!-- record_results:records-end -->", actual)
+
+    def test_report_rejects_invalid_generation_markers(self):
+        from record_results import replace_generated
+
+        start = "<!-- record_results:cover-start -->\n"
+        end = "<!-- record_results:cover-end -->\n"
+        for template in (start, end, start + start + end, start + end + end, end + start):
+            with self.subTest(template=template):
+                with self.assertRaisesRegex(ValueError, "生成マーカー"):
+                    replace_generated(template, "cover", "内容")
 
     def test_common_fixture_matches_driver(self):
         from docs.case_defaults import DEFAULTS

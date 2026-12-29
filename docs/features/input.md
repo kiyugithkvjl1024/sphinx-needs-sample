@@ -284,6 +284,6 @@
 
 :::{dropdown} 関連文書への参照
 
-対応する要求は {doc}`../requirements`、仕様は {doc}`../spec`、設計は {doc}`../design`、実装対応表は {doc}`../implementation`、実行環境と判定は {doc}`../results` を参照する。
+対応する要求は {doc}`../requirements`、仕様は {doc}`../spec`、設計は {doc}`../design`、実装対応表は {doc}`../implementation`、実行結果とテスト対象の版はテスト報告書（{doc}`../report`）を参照する。
 
 :::

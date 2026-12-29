@@ -79,11 +79,38 @@ def star_table(table_id, vid, section, items):
     return table
 
 
-def item_table(app, docname, table_id, sid, section, items):
+VERDICT_LABELS = {
+    "passed": "合格",
+    "failed": "不合格",
+    "error": "実行エラー",
+    "skipped": "未実施",
+}
+
+
+def result_index(needs):
+    """テスト項目 ID から実行結果 need と直接の対象外記録を引く索引を作る。"""
+    results = {}
+    waivers = {}
+    for need in needs.values():
+        if need["type"] in ("unit_result", "external_result"):
+            for target in need.get("records") or ():
+                results[target] = need
+        elif need["type"] == "waiver" and need["approval"].startswith("承認済み") and need["reason"]:
+            for target in need.get("waives") or ():
+                waivers.setdefault(target, []).append(need)
+    return results, waivers
+
+
+def item_table(app, docname, table_id, sid, section, items, *,
+               include_results=False, results=None, waivers=None):
     inputs = list(section.axes)
     outputs = item_columns(sid, items)
-    table = nodes.table(classes=["NEEDS_TABLE", "review-items"], ids=[table_id])
-    group = nodes.tgroup(cols=1 + len(inputs) + len(outputs))
+    extra_cols = 3 if include_results else 0
+    classes = ["NEEDS_TABLE", "review-items"]
+    if include_results:
+        classes.append("report-items")
+    table = nodes.table(classes=classes, ids=[table_id])
+    group = nodes.tgroup(cols=1 + len(inputs) + len(outputs) + extra_cols)
     table += group
     for _ in range(group["cols"]):
         group += nodes.colspec(colwidth=1)
@@ -96,9 +123,16 @@ def item_table(app, docname, table_id, sid, section, items):
         for key in fields:
             label = AXES[key][0] if key in inputs else LABELS.get(key) or EXPECTATIONS[sid][key]
             second += cell(label, "needs_" + key)
+    if include_results:
+        first += nodes.entry("", nodes.paragraph("", "実行結果"), morecols=2)
+        second += cell("結果", "report_verdict")
+        second += cell("対象外の理由", "report_exclusion_reason")
+        second += cell("テスト対象の版（Ver）", "report_tool_ver")
     group += nodes.thead("", first, second)
     body = nodes.tbody()
     group += body
+    results = results or {}
+    waivers = waivers or {}
     for item in items:
         row = nodes.row(ids=["case-" + item["id"]])
         link = make_refnode(app.builder, docname, item["docname"], item["id"],
@@ -109,6 +143,21 @@ def item_table(app, docname, table_id, sid, section, items):
             if key in inputs and DEFAULTS.get(key) == value:
                 value = "—"
             row += cell(value, "needs_" + key)
+        if include_results:
+            record = results.get(item["id"])
+            item_waivers = waivers.get(item["id"], [])
+            verdict = record["verdict"] if record else "skipped"
+            reason = " / ".join(w["reason"] for w in item_waivers) if verdict == "skipped" else ""
+            verdict_text = "対象外" if reason else VERDICT_LABELS[verdict]
+            if record:
+                ref = make_refnode(app.builder, docname, record["docname"], record["id"],
+                                   nodes.Text(verdict_text), record["title"])
+                row += nodes.entry("", nodes.paragraph("", "", ref), classes=["report_verdict"])
+            else:
+                row += cell(verdict_text, "report_verdict")
+            tool_ver = record["tool_ver"] if record else "—"
+            row += cell(reason or "—", "report_exclusion_reason")
+            row += cell(tool_ver, "report_tool_ver")
         body += row
     return table
 
@@ -139,14 +188,17 @@ def build_matrix_parts(table_id, vid, section, items):
     return parts
 
 
-def build_items_parts(app, docname, table_id, sid, vid, section, items):
+def build_items_parts(app, docname, table_id, sid, vid, section, items, *,
+                      include_results=False, results=None, waivers=None):
     parts = [nodes.paragraph("", "", nodes.strong("", "項目表"))]
     if items:
         conditions = list(condition_notes(sid, items))
         if any(item[k] == DEFAULTS.get(k) for item in items for k in section.axes):
+            target_doc = docname if include_results else "index"
+            target_id = f"{docname.replace('_', '-')}-common-settings" if include_results else "common-settings"
             conditions.append([
                 nodes.Text("— は"),
-                make_refnode(app.builder, docname, "index", "common-settings", nodes.Text("共通設定")),
+                make_refnode(app.builder, docname, target_doc, target_id, nodes.Text("共通設定")),
                 nodes.Text("と同じ"),
             ])
         if legend := KEY_LEGENDS.get(vid):
@@ -156,7 +208,10 @@ def build_items_parts(app, docname, table_id, sid, vid, section, items):
         expectations = list(expectation_notes(sid, items))
         if expectations:
             parts.append(note_paragraph("共通の期待値", expectations))
-        detail = item_table(app, docname, table_id, sid, section, items)
+        detail = item_table(
+            app, docname, table_id, sid, section, items,
+            include_results=include_results, results=results, waivers=waivers,
+        )
         parts.append(nodes.container("", detail, classes=["needstable_wrapper"]))
     else:
         parts.append(nodes.paragraph("", "該当項目なし"))
@@ -168,17 +223,23 @@ def build_matrices(app, doctree, docname):
     separate_items = {
         node["filter_func"]
         for node in needtables
-        if "review-items" in node["classes"]
+        if "review-items" in node["classes"] or "report-items" in node["classes"]
     }
+    needs = None
+    results = waivers = None
     for node in needtables:
         is_matrix = "review-matrix" in node["classes"]
-        is_items = "review-items" in node["classes"]
+        is_report_items = "report-items" in node["classes"]
+        is_items = "review-items" in node["classes"] or is_report_items
         if not (is_matrix or is_items):
             continue
         if node["filter_func"] not in SECTIONS:
             raise ExtensionError(f"{docname} の観点表に対応する計画がありません {node['filter_func']}")
         sid, vid, section = SECTIONS[node["filter_func"]]
-        needs = SphinxNeedsData(app.env).get_needs_view()
+        if needs is None:
+            needs = SphinxNeedsData(app.env).get_needs_view()
+        if is_report_items and results is None:
+            results, waivers = result_index(needs)
         items = process_filters(app, needs, node.attributes, origin="needtable", location=node)
         items.sort(key=lambda item: item[node["sort"]])
         name = node["target_id"]
@@ -188,7 +249,10 @@ def build_matrices(app, doctree, docname):
                 parts.extend(build_items_parts(app, docname, name + "-cases", sid, vid, section, items))
             node.replace_self(parts)
         else:
-            parts = build_items_parts(app, docname, name + "-cases", sid, vid, section, items)
+            parts = build_items_parts(
+                app, docname, name + "-cases", sid, vid, section, items,
+                include_results=is_report_items, results=results, waivers=waivers,
+            )
             node.replace_self(parts)
 
 

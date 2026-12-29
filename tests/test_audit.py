@@ -25,7 +25,9 @@ class CoverageTest(unittest.TestCase):
         copytree(docs, self.work / "docs", ignore=ignore_patterns("__pycache__", "_build"))
         copytree(ROOT / "tool", self.work / "tool", ignore=ignore_patterns("__pycache__", "output"))
         self.items = self.work / "docs/items.md"
-        self.results = self.work / "docs/results.md"
+        rev = json.loads((docs / "run_scope.json").read_bytes())["spec_rev"]
+        self.results = self.work / "docs" / f"report_{rev}.md"
+        self.report_html = self.results.with_suffix(".html").name
 
     def omit(self, path, *ids):
         text = path.read_text(encoding="utf-8")
@@ -136,7 +138,7 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(len(re.findall(r'id="trace-SP_', self.html("ledger"))), len(specifications))
         row = self.trace_row("SP_ADD")
         for url in ("requirements.html#REQ_MODEL", "design.html#DS_MODEL", "implementation.html#IMP_STUB",
-                    "items.html#TC_ADD", "results.html#ER_ADD", "features/blocks.html#UT_MODEL"):
+                    "items.html#TC_ADD", f"{self.report_html}#ER_ADD", "features/blocks.html#UT_MODEL"):
             self.assertIn(f'href="{url}"', row)
 
     def test_test_specifications_and_results_are_separate(self):
@@ -146,10 +148,10 @@ class CoverageTest(unittest.TestCase):
         for spec in (n["id"] for n in rows.values() if n["type"] == "spec"):
             *others, items, results = re.findall(r"<td\b[^>]*>(.*?)</td>", self.trace_row(spec), re.DOTALL)
             self.assertIn("items.html#TC_", items)
-            self.assertNotRegex(items, "results.html|合格")
-            self.assertIn("results.html#ER_", results)
+            self.assertNotRegex(items, re.escape(self.report_html) + "|合格")
+            self.assertIn(f"{self.report_html}#ER_", results)
             self.assertNotIn("items.html", results)
-            self.assertNotIn("results.html", "".join(others))
+            self.assertNotIn(self.report_html, "".join(others))
             self.assertEqual(items.count("<p>"), results.count("<p>"))
         # 探索では、項目に実行の記録を、結果に確認内容の定義を持たせない。
         data = re.search(r'id="explore-data">(.*?)</script>', self.html("explore"), re.DOTALL)[1]
@@ -161,7 +163,7 @@ class CoverageTest(unittest.TestCase):
                 self.assertEqual(node["kind"], "テスト項目")
                 self.assertTrue(all(node[key] for key in definition), nid)
                 self.assertFalse(record & node.keys())
-                self.assertNotIn("results.html", json.dumps(node))
+                self.assertNotIn(self.report_html, json.dumps(node))
                 result = nodes[need["records_back"][0]]
                 self.assertEqual((result["kind"], result["up"]), ("テスト結果", [nid]))
                 self.assertLessEqual(record, result.keys())
@@ -187,7 +189,7 @@ class CoverageTest(unittest.TestCase):
                              "TC_ADD ER_ADD 実行結果 failed", "REQ_MODEL 未完")
         self.assertIn("組み合わせ 不足 (減算, 2)", self.html())
         self.assertIn('href="features/model.html#TV_MODEL"', self.html())
-        self.assertIn('href="results.html#ER_ADD"', self.trace_row("SP_ADD"))
+        self.assertIn(f'href="{self.report_html}#ER_ADD"', self.trace_row("SP_ADD"))
         self.assertIn("不合格", self.trace_row("SP_ADD"))
         self.assertIn('href="#sec-action"', self.overview())
         total = sum(n["type"] == "test" for n in self.rows().values())
@@ -201,7 +203,7 @@ class CoverageTest(unittest.TestCase):
         row = self.trace_row("SP_ADD")
         self.assertIn("結果なし", row)
         self.assertIn('href="items.html#TC_ADD"', row)
-        self.assertNotIn('href="results.html#ER_ADD"', row)
+        self.assertNotIn(f'href="{self.report_html}#ER_ADD"', row)
 
     def test_change_after_pass_requires_reconfirmation(self):
         spec = self.work / "docs/spec.md"
@@ -221,7 +223,7 @@ class CoverageTest(unittest.TestCase):
         impact = re.search(r'<table class="[^"]*impact-list.*?</table>', self.html("changes"), re.DOTALL)[0]
         self.assertIn('href="spec.html#SP_TIMEOUT"', impact)
         self.assertIn('href="items.html#TC_TIMEOUT"', impact)
-        self.assertIn('href="results.html#ER_TIMEOUT"', impact)
+        self.assertIn(f'href="{self.report_html}#ER_TIMEOUT"', impact)
         self.assertIn("要再確認", impact)
         self.assertNotIn('href="items.html#TC_ADD"', impact)
 

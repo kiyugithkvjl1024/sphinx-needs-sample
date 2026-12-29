@@ -1,9 +1,40 @@
 // 全件表の絞り込み・並べ替え・CSV 出力と、1件を起点にした探索。
 $(function () {
+    // 狭い画面で上流文書の一覧を縦に読むときも、各値に列名を添える。
+    for (const list of document.querySelectorAll("table.upstream-list")) {
+        const labels = Array.from(list.tHead.rows[0].cells, cell => cell.textContent.trim());
+        for (const row of list.tBodies[0].rows) {
+            for (const cell of row.cells) cell.dataset.label = labels[cell.cellIndex];
+        }
+        list.classList.add("labelled");
+    }
+    revealDetail();
+    window.addEventListener("hashchange", revealDetail);
     const table = $("table.trace-matrix");
     if (table.length) setupLedger(table);
     if (document.getElementById("explore-data")) setupExplorer();
 });
+
+function openParents(target) {
+    for (let box = target.closest("details"); box; box = box.parentElement.closest("details")) {
+        box.open = true;
+    }
+}
+
+function revealDetail() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    // 個別の項目なら祖先だけ、節への参照ならその直下の折り畳みを開く。
+    const section = target.matches("span") ? target.closest("section") : target;
+    const detail = target.closest("details") || section?.querySelector(":scope > details:only-of-type");
+    if (!detail) return;
+    openParents(detail);
+    if (target.id.startsWith("sec-") || ["common-settings", "expected-notation"].includes(target.id)) {
+        const list = detail.querySelector("details");
+        if (list) list.open = true;
+    }
+    target.scrollIntoView({block: "start"});
+}
 
 function setupLedger(table) {
     // 名前付きの表示条件。URL の ?priority=高 と ?view=action でも同じ条件を開ける。
@@ -16,6 +47,7 @@ function setupLedger(table) {
     ];
     const wanted = decodeURIComponent(location.search);
     let active = views.find(view => view[1] === wanted) || views[0];
+    if (active[1]) openParents(table[0]);
     $.fn.dataTable.ext.search.push((settings, data, index) =>
         settings.nTable !== table[0] || active[2](settings.aoData[index].nTr));
     // 優先度は五十音ではなく、高・中・低の順に並べる。
@@ -183,7 +215,8 @@ function setupExplorer() {
 
     function fromHash() {
         const id = location.hash.slice(1);
-        start.value = id in needs ? id : "SP_ADD" in needs ? "SP_ADD" : Object.keys(needs)[0];
+        if (Object.hasOwn(needs, id)) openParents(view);
+        start.value = Object.hasOwn(needs, id) ? id : "SP_ADD" in needs ? "SP_ADD" : Object.keys(needs)[0];
         draw();
     }
     start.addEventListener("change", () => { location.hash = start.value; });

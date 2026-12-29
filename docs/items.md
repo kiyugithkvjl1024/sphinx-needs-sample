@@ -1,8 +1,22 @@
 # テスト項目の詳細
 
-「—」は {ref}`共通設定 <common-settings>` からの追加変更なしを示す。略記の意味は {ref}`期待値の表記 <expected-notation>` に示す。各項目が検証する要求・仕様・設計・実装の定義は別文書（{doc}`spec`）を参照する。
+::::{dropdown} 表記と関連文書を開く（全57件のテスト項目詳細）
+
+全57件のテスト項目の詳細（前提・入力・手順・期待値・合否判定基準）を機能別に記載する。各節を開いて項目一覧を表示し、さらに個別の項目を開いて詳細を確認できる。
+
+:::{dropdown} 共通表記と上流文書への参照
+
+「—」は {ref}`共通設定 <common-settings>` からの追加変更なしを示す。略記の意味は {ref}`期待値の表記 <expected-notation>` に示す。各項目が検証する上流文書は、要求仕様書（{doc}`requirements`）・仕様書（{doc}`spec`）・設計書（{doc}`design`）・実装対応表（{doc}`implementation`）を参照する。
+
+:::
+
+::::
 
 ## U1　式の解析
+
+::::{dropdown} U1 のテスト項目一覧を開く（8件：U1-01〜U1-08）
+
+:::{dropdown} U1-01（TC_MIN）｜最小の整数
 
 ```{test} 最小の整数
 :id: TC_MIN
@@ -23,6 +37,10 @@
 :criterion: 戻り値と例外有無が期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} U1-02（TC_MAX）｜両辺が上限
+
 ```{test} 両辺が上限
 :id: TC_MAX
 :checks: UT_PARSE
@@ -41,6 +59,10 @@
 :exp_error: なし
 :criterion: 戻り値と例外有無が期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} U1-03（TC_PAD）｜先頭ゼロを十進数で解釈
 
 ```{test} 先頭ゼロを十進数で解釈
 :id: TC_PAD
@@ -61,6 +83,10 @@
 :criterion: 戻り値と例外有無が期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} U1-04（TC_LONG）｜左辺が5桁
+
 ```{test} 左辺が5桁
 :id: TC_LONG
 :checks: UT_PARSE
@@ -79,6 +105,10 @@
 :exp_error: InvalidExpression
 :criterion: 指定の例外を送出し、戻り値を返さないこと。
 ```
+
+:::
+
+:::{dropdown} U1-05（TC_LONG_RIGHT）｜右辺が5桁
 
 ```{test} 右辺が5桁
 :id: TC_LONG_RIGHT
@@ -99,6 +129,10 @@
 :criterion: 指定の例外を送出し、戻り値を返さないこと。
 ```
 
+:::
+
+:::{dropdown} U1-06（TC_ZERO）｜先頭ゼロを含むゼロ除算
+
 ```{test} 先頭ゼロを含むゼロ除算
 :id: TC_ZERO
 :checks: UT_PARSE
@@ -117,6 +151,10 @@
 :exp_error: DivisionByZero
 :criterion: 指定の例外を送出し、戻り値を返さないこと。
 ```
+
+:::
+
+:::{dropdown} U1-07（TC_DECIMAL）｜小数を拒否
 
 ```{test} 小数を拒否
 :id: TC_DECIMAL
@@ -137,6 +175,10 @@
 :criterion: 指定の例外を送出し、戻り値を返さないこと。
 ```
 
+:::
+
+:::{dropdown} U1-08（TC_EXTRA）｜演算子が複数
+
 ```{test} 演算子が複数
 :id: TC_EXTRA
 :checks: UT_PARSE
@@ -156,7 +198,15 @@
 :criterion: 指定の例外を送出し、戻り値を返さないこと。
 ```
 
+:::
+
+::::
+
 ## U2　ブロックの構築
+
+::::{dropdown} U2 のテスト項目一覧を開く（4件：U2-01〜U2-04）
+
+:::{dropdown} U2-01（TC_BLOCK_ADD）｜加算の構築
 
 ```{test} 加算の構築
 :id: TC_BLOCK_ADD
@@ -177,6 +227,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} U2-02（TC_BLOCK_SUBTRACT）｜減算の構築
+
 ```{test} 減算の構築
 :id: TC_BLOCK_SUBTRACT
 :checks: UT_MODEL
@@ -195,6 +249,10 @@
 :exp_layout: 規定位置
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} U2-03（TC_BLOCK_MULTIPLY）｜乗算の構築
 
 ```{test} 乗算の構築
 :id: TC_BLOCK_MULTIPLY
@@ -215,6 +273,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} U2-04（TC_BLOCK_DIVIDE）｜除算の構築
+
 ```{test} 除算の構築
 :id: TC_BLOCK_DIVIDE
 :checks: UT_MODEL
@@ -234,7 +296,15 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+::::
+
 ## U3　生成処理の異常応答
+
+::::{dropdown} U3 のテスト項目一覧を開く（6件：U3-01〜U3-06）
+
+:::{dropdown} U3-01（TC_EXIT）｜異常終了
 
 ```{test} 異常終了
 :id: TC_EXIT
@@ -254,6 +324,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} U3-02（TC_BAD_JSON）｜不正JSON
+
 ```{test} 不正JSON
 :id: TC_BAD_JSON
 :checks: UT_RUN
@@ -271,6 +345,10 @@
 :exp_tail: error
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} U3-03（TC_BAD_MODEL）｜ブロック欠落
 
 ```{test} ブロック欠落
 :id: TC_BAD_MODEL
@@ -290,6 +368,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} U3-04（TC_SAVE_ERROR）｜置換拒否
+
 ```{test} 置換拒否
 :id: TC_SAVE_ERROR
 :checks: UT_RUN
@@ -307,6 +389,10 @@
 :exp_tail: error
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} U3-05（TC_LOG_ERROR）｜ログ先がディレクトリ
 
 ```{test} ログ先がディレクトリ
 :id: TC_LOG_ERROR
@@ -326,6 +412,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} U3-06（TC_ALIAS）｜出力とログが同一
+
 ```{test} 出力とログが同一
 :id: TC_ALIAS
 :checks: UT_RUN
@@ -344,7 +434,15 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+::::
+
 ## E1　式の入力と出力先の選択
+
+::::{dropdown} E1 のテスト項目一覧を開く（20件：E1-01〜E1-20）
+
+:::{dropdown} E1-01（TC_DIGIT）｜数字を順に追記
 
 ```{test} 数字を順に追記
 :id: TC_DIGIT
@@ -365,6 +463,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-02（TC_OPERATOR）｜加算キーと内部記号
+
 ```{test} 加算キーと内部記号
 :id: TC_OPERATOR
 :checks: TS_INPUT
@@ -383,6 +485,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-03（TC_BACK）｜末尾だけ削除
 
 ```{test} 末尾だけ削除
 :id: TC_BACK
@@ -403,6 +509,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-04（TC_CLEAR）｜全体を消去
+
 ```{test} 全体を消去
 :id: TC_CLEAR
 :checks: TS_INPUT
@@ -421,6 +531,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-05（TC_PICK）｜別名を選択
 
 ```{test} 別名を選択
 :id: TC_PICK
@@ -441,6 +555,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-06（TC_CANCEL）｜キャンセル
+
 ```{test} キャンセル
 :id: TC_CANCEL
 :checks: TS_INPUT
@@ -459,6 +577,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-07（TC_INCOMPLETE）｜右辺なし
 
 ```{test} 右辺なし
 :id: TC_INCOMPLETE
@@ -479,6 +601,10 @@
 :criterion: 生成処理を起動せず、式表示・出力先・通知が期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-08（TC_DIGITS）｜上限を超える桁数
+
 ```{test} 上限を超える桁数
 :id: TC_DIGITS
 :checks: TS_INPUT
@@ -497,6 +623,10 @@
 :exp_starts: 0
 :criterion: 生成処理を起動せず、式表示・出力先・通知が期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-09（TC_DIV_ZERO）｜除数がゼロ
 
 ```{test} 除数がゼロ
 :id: TC_DIV_ZERO
@@ -517,6 +647,10 @@
 :criterion: 生成処理を起動せず、式表示・出力先・通知が期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-10（TC_DIGIT_ONE）｜数字を1回入力
+
 ```{test} 数字を1回入力
 :id: TC_DIGIT_ONE
 :checks: TS_INPUT
@@ -535,6 +669,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-11（TC_DIGIT_REPEAT）｜同じ数字を連続入力
 
 ```{test} 同じ数字を連続入力
 :id: TC_DIGIT_REPEAT
@@ -555,6 +693,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-12（TC_OP_MINUS）｜減算キーと内部記号
+
 ```{test} 減算キーと内部記号
 :id: TC_OP_MINUS
 :checks: TS_INPUT
@@ -573,6 +715,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-13（TC_OP_MULTIPLY）｜乗算キーと内部記号
 
 ```{test} 乗算キーと内部記号
 :id: TC_OP_MULTIPLY
@@ -593,6 +739,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-14（TC_OP_DIVIDE）｜除算キーと内部記号
+
 ```{test} 除算キーと内部記号
 :id: TC_OP_DIVIDE
 :checks: TS_INPUT
@@ -611,6 +761,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-15（TC_BACK_EMPTY）｜空の式表示で削除
 
 ```{test} 空の式表示で削除
 :id: TC_BACK_EMPTY
@@ -631,6 +785,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-16（TC_BACK_ONE）｜1文字の式表示で削除
+
 ```{test} 1文字の式表示で削除
 :id: TC_BACK_ONE
 :checks: TS_INPUT
@@ -649,6 +807,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-17（TC_BACK_REPEAT）｜複数文字の式表示で連続削除
 
 ```{test} 複数文字の式表示で連続削除
 :id: TC_BACK_REPEAT
@@ -669,6 +831,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-18（TC_CLEAR_EMPTY）｜空の式表示でクリア
+
 ```{test} 空の式表示でクリア
 :id: TC_CLEAR_EMPTY
 :checks: TS_INPUT
@@ -687,6 +853,10 @@
 :exp_starts: 0
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E1-19（TC_CLEAR_ONE）｜1文字の式表示でクリア
 
 ```{test} 1文字の式表示でクリア
 :id: TC_CLEAR_ONE
@@ -707,6 +877,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E1-20（TC_CLEAR_REPEAT）｜複数文字の式表示で連続クリア
+
 ```{test} 複数文字の式表示で連続クリア
 :id: TC_CLEAR_REPEAT
 :checks: TS_INPUT
@@ -726,7 +900,15 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+::::
+
 ## E2　四則演算モデルの生成
+
+::::{dropdown} E2 のテスト項目一覧を開く（5件：E2-01〜E2-05）
+
+:::{dropdown} E2-01（TC_ADD）｜加算モデルの生成
 
 ```{test} 加算モデルの生成
 :id: TC_ADD
@@ -749,6 +931,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E2-02（TC_SUB）｜減算モデルの生成
+
 ```{test} 減算モデルの生成
 :id: TC_SUB
 :checks: TS_MODEL
@@ -769,6 +955,10 @@
 :exp_preview: Subtract
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E2-03（TC_MUL）｜乗算モデルの生成
 
 ```{test} 乗算モデルの生成
 :id: TC_MUL
@@ -791,6 +981,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E2-04（TC_DIV）｜除算モデルの生成
+
 ```{test} 除算モデルの生成
 :id: TC_DIV
 :checks: TS_MODEL
@@ -811,6 +1005,10 @@
 :exp_preview: Divide
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E2-05（TC_DIV_ONE）｜除算モデルの生成（除数1）
 
 ```{test} 除算モデルの生成（除数1）
 :id: TC_DIV_ONE
@@ -833,7 +1031,15 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+::::
+
 ## E3　起動・終了とファイル出力
+
+::::{dropdown} E3 のテスト項目一覧を開く（12件：E3-01〜E3-12）
+
+:::{dropdown} E3-01（TC_START）｜生成と終了を確認
 
 ```{test} 生成と終了を確認
 :id: TC_START
@@ -856,6 +1062,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E3-02（TC_OVERWRITE）｜既存モデルを置換して追記
+
 ```{test} 既存モデルを置換して追記
 :id: TC_OVERWRITE
 :checks: TS_RUN
@@ -876,6 +1086,10 @@
 :exp_events: 追記・正常
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E3-03（TC_NEW_LOG）｜既存モデルを置換して新規記録
 
 ```{test} 既存モデルを置換して新規記録
 :id: TC_NEW_LOG
@@ -898,6 +1112,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E3-04（TC_RESPONSE）｜ブロック欠落・既存モデルなし
+
 ```{test} ブロック欠落・既存モデルなし
 :id: TC_RESPONSE
 :checks: TS_RUN
@@ -918,6 +1136,10 @@
 :exp_events: 異常
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E3-05（TC_PROTECT）｜ブロック欠落・既存モデルあり
 
 ```{test} ブロック欠落・既存モデルあり
 :id: TC_PROTECT
@@ -940,6 +1162,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E3-06（TC_TIMEOUT）｜応答停止・既存モデルあり
+
 ```{test} 応答停止・既存モデルあり
 :id: TC_TIMEOUT
 :checks: TS_RUN
@@ -961,6 +1187,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E3-07（TC_RELATIVE）｜相対パス
+
 ```{test} 相対パス
 :id: TC_RELATIVE
 :checks: TS_RUN
@@ -980,6 +1210,10 @@
 :exp_events: 入力拒否
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E3-08（TC_EXTENSION）｜拡張子.txt
 
 ```{test} 拡張子.txt
 :id: TC_EXTENSION
@@ -1001,6 +1235,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E3-09（TC_NO_DIR）｜親なし
+
 ```{test} 親なし
 :id: TC_NO_DIR
 :checks: TS_RUN
@@ -1020,6 +1258,10 @@
 :exp_events: 入力拒否
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E3-10（TC_UPPER）｜拡張子.JSON
 
 ```{test} 拡張子.JSON
 :id: TC_UPPER
@@ -1041,6 +1283,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E3-11（TC_SAVE_FAIL）｜既存モデルの置換に失敗
+
 ```{test} 既存モデルの置換に失敗
 :id: TC_SAVE_FAIL
 :checks: TS_RUN
@@ -1060,6 +1306,10 @@
 :exp_events: 保存失敗
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+:::{dropdown} E3-12（TC_SAME_PATH）｜モデルとログのパスが競合
 
 ```{test} モデルとログのパスが競合
 :id: TC_SAME_PATH
@@ -1081,7 +1331,15 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+::::
+
 ## E4　起動設定と生成中の操作
+
+::::{dropdown} E4 のテスト項目一覧を開く（2件：E4-01〜E4-02）
+
+:::{dropdown} E4-01（TC_RETRY）｜生成中の再操作と完了後の復帰
 
 ```{test} 生成中の再操作と完了後の復帰
 :id: TC_RETRY
@@ -1104,6 +1362,10 @@
 :criterion: すべての観測点で期待値と一致すること。
 ```
 
+:::
+
+:::{dropdown} E4-02（TC_CLOSE_WAIT）｜生成中の終了要求と保存完了待ち
+
 ```{test} 生成中の終了要求と保存完了待ち
 :id: TC_CLOSE_WAIT
 :checks: TS_SESSION
@@ -1124,3 +1386,7 @@
 :exp_window: 終了
 :criterion: すべての観測点で期待値と一致すること。
 ```
+
+:::
+
+::::

@@ -16,7 +16,8 @@ DOCS = Path(__file__).resolve().parent
 LEDGER = DOCS / "change_ledger.json"
 JST = timezone(timedelta(hours=9))
 
-SOURCES = ("docs/spec.md", "docs/items.md", "docs/features", "tool")
+UPSTREAM = ("docs/requirements.md", "docs/spec.md", "docs/design.md", "docs/implementation.md")
+SOURCES = (*UPSTREAM, "docs/items.md", "docs/features", "tool")
 TRACKED = ("req", "spec", "design", "impl", "unit_spec", "external_spec", "test_view", "test")
 BLOCK = re.compile(r"^```\{(" + "|".join(TRACKED) + r")\} .*?^```$", re.MULTILINE | re.DOTALL)
 # 優先度は確認の順番を決める分類であり、変えても合格の根拠は失われない。

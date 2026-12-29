@@ -19,9 +19,32 @@ class ExpectationTests(unittest.TestCase):
         intro = render(scope, [], {}).split("**合格", 1)[0]
         self.assertTrue(intro.startswith("---\norphan: true\n---\n\n# テスト実行結果\n"))
         self.assertIn("独立した文書", intro)
-        for target in ("index", "spec", "coverage"):
+        for target in ("index", "requirements", "spec", "design", "implementation", "coverage"):
             with self.subTest(target=target):
                 self.assertIn(f"{{doc}}`{target}`", intro)
+
+    def test_generated_results_disclose_each_outcome_in_nested_dropdowns(self):
+        from record_results import render
+
+        scope = dict(env="fixture", run="fixture", tool_ver="fixture", spec_rev="fixture")
+        unit = tool.UnitTests("test_TC_MIN")
+        external = tool.ExternalTests("test_TC_ADD")
+        skipped = tool.ExternalTests("test_TC_SUB")
+        tests = [unit, external, skipped]
+        actual = render(scope, tests, {
+            unit: ("passed", ""), external: ("failed", "AssertionError"), skipped: ("skipped", "画面なし"),
+        })
+        self.assertIn("::::{dropdown} 実行結果の概要・環境・一覧表を開く（合格 1件 / 不合格 1件 / 実行エラー 0件 / 未実施 1件）", actual)
+        self.assertIn(":::{dropdown} テスト実行結果の一覧表（全3件）\n\n```{needtable}", actual)
+        self.assertIn("::::{dropdown} 単体テスト結果の詳細（1件・すべて合格）\n\n"
+                      ":::{dropdown} 合格｜U1-01（UR_MIN → TC_MIN）", actual)
+        self.assertIn("\n\n:::\n\n::::\n\n## 外部テスト結果\n\n"
+                      "::::{dropdown} 外部テスト結果の詳細（2件・合格 0件・不合格 1件・実行エラー 0件・未実施 1件）", actual)
+        self.assertIn(":::{dropdown} 不合格｜E2-01（ER_ADD → TC_ADD）", actual)
+        self.assertIn(":verdict: failed", actual)
+        self.assertIn(":::{dropdown} 未実施｜E2-02（ER_SUB → TC_SUB）", actual)
+        self.assertIn("**skipped**（画面なし）", actual)
+        self.assertTrue(actual.endswith("\n\n:::\n\n::::\n"))
 
     def test_common_fixture_matches_driver(self):
         from docs.case_defaults import DEFAULTS

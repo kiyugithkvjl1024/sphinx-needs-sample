@@ -40,7 +40,7 @@ Constant B ( 3) ──→ 端子2 ┘
 
 ## テスト仕様書をビルドする
 
-リポジトリ直下で実行する。確認環境は Python 3.11、Sphinx 8.2.3、Sphinx-Needs 6.3.0、MyST-Parser 4.0.1、Read the Docs テーマ 3.0.2 である。
+リポジトリ直下で実行する。確認環境は Python 3.11、Sphinx 8.2.3、Sphinx-Needs 6.3.0、MyST-Parser 4.0.1、Read the Docs テーマ 3.0.2、sphinx-design 0.6.1 である。
 
 ```sh
 python -m venv .venv
@@ -69,7 +69,9 @@ python docs/audit_cases.py _build/needs/needs.json
 | 条件付き可 | 上と同じだが、省略・対象外の承認が残る |
 | 不可 | 抜け・失敗・未実施・要再確認が1件以上ある |
 
-[テスト仕様書](docs/index.md)の目次は機能別のテスト仕様と項目詳細で構成する。[要求・仕様・設計・実装](docs/spec.md)、[テスト実行結果](docs/results.md)、[トレーサビリティと網羅性](docs/coverage.md)には各文書の冒頭からもアクセスできる。
+[テスト仕様書](docs/index.md)の目次は機能別のテスト仕様と項目詳細で構成する。上流の定義は[要求仕様書](docs/requirements.md)・[仕様書](docs/spec.md)・[設計書](docs/design.md)・[実装対応表](docs/implementation.md)の4文書に分け、ID で相互に参照する。[テスト実行結果](docs/results.md)と[トレーサビリティと網羅性](docs/coverage.md)も独立した文書である。
+
+一覧の見出しを開くと各定義や項目の詳細を確認できる。リンクから移動すると該当する詳細が開く。実行結果は単体・外部の区分と個々の記録の2段で折り畳む。機能別の節を開くと、テスト目的・内容と観点定義、観点表と選定理由、項目表と共通の条件・期待値を個別に開ける。
 
 **テスト仕様とテスト結果は、原稿でも表示でも分ける。** テスト仕様（[機能別の仕様書](docs/features/)と[テスト項目](docs/items.md)）は、何を・どの観点で・何を期待して確認するかを定義する。[テスト結果](docs/results.md)は、いつ・どの版と環境で実行し、どう判定したかを記録する。網羅性ページでも、組み合わせ候補に対する項目の有無と、定義済みの項目を実行した結果を、別の母集団で数える。
 
@@ -92,7 +94,7 @@ python docs/audit_cases.py _build/needs/needs.json
   外部テスト仕様 ─→ 節 ─→ テスト項目 ←─ 外部テスト結果
 ```
 
-[要求・仕様・設計・実装](docs/spec.md)は、一つずつ合否を判断できる37仕様に分けた。要求単位の集計だけでは、加算を確認して除算を忘れたときに気づけない。
+[仕様書](docs/spec.md)では、一つずつ合否を判断できる37仕様に分けた。要求単位の集計だけでは、加算を確認して除算を忘れたときに気づけない。
 
 | 要求 | 仕様数と主な内容 | 単体テスト仕様 | 外部テスト仕様 |
 |---|---|---|---|
@@ -169,7 +171,7 @@ reference/    移行前の調査資料。ビルドと監査の対象外
 ```
 
 1. `requirements.txt`、`docs/`、`tests/` をコピーし、[conf.py](docs/conf.py) の型とスキーマを確認する。題材の `tool/` とダウンロード先を実際の実装へ置き換える。
-2. 仕様を検証可能な単位に分け、設計の要否と根拠を決める。優先度の基準も自分の題材で決め直す。[監査](docs/audit_cases.py)の `IMPLEMENTATIONS` と[変更の検出対象](docs/changes.py)の `SOURCES` も自分の ID とファイルに合わせる。
+2. 仕様を検証可能な単位に分け、設計の要否と根拠を決める。優先度の基準も自分の題材で決め直す。[監査](docs/audit_cases.py)の `IMPLEMENTATIONS` と[変更の検出対象](docs/changes.py)の `UPSTREAM` と `SOURCES` も自分の ID とファイルに合わせる。
 3. `matrix.py`、`viewpoints.py`、`rationale.py`、`case_defaults.py` で観点、必須と省略、共通値を決め、機能別の原稿と項目を用意する。両表の列と [HTML 照合](docs/check_tables.py)を合わせる。
 4. [項目ドライバー](tests/test_tool.py)と [GUI 操作](tests/gui_driver.py)で、観点値から操作を決め、実測値を `exp_*` ごとに返す。項目 ID がテスト名になり、期待値の不足・余分・不一致を検出する。[記録処理](tests/record_results.py)の版算出対象も変更する。
 5. 自分の題材で欠落を検出する回帰テストを用意し、実測結果を取り込んでからビルドと監査を実行する。
@@ -229,4 +231,4 @@ systemctl --user is-active sphinx-needs-sample.service
 tailscale serve status
 ```
 
-表示された 8446 番の URL を開き、ページのタイトルが「四則演算モデル生成ツールのテスト仕様」であることを確認する。
+表示された 8446 番の URL を開き、ページのタイトルが「四則演算モデル生成ツールのテスト仕様書」であることを確認する。

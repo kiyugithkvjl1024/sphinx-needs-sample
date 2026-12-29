@@ -107,6 +107,11 @@ class CoverageTest(unittest.TestCase):
     def test_complete_chain_and_backlinks(self):
         self.build_and_audit(0, "監査 OK")
         rows = self.rows()
+        for kind, docname, count in (("req", "requirements", 3), ("spec", "spec", 37),
+                                     ("design", "design", 4), ("impl", "implementation", 7)):
+            with self.subTest(kind=kind):
+                documents = [n["docname"] for n in rows.values() if n["type"] == kind]
+                self.assertEqual(documents, [docname] * count)
         specifications = [n for n in rows.values() if n["type"] == "spec"]
         cases = [n for n in rows.values() if n["type"] == "test"]
         self.assertEqual(len(specifications), 37)
@@ -130,7 +135,7 @@ class CoverageTest(unittest.TestCase):
         self.assertNotIn('id="trace-SP_', self.html())
         self.assertEqual(len(re.findall(r'id="trace-SP_', self.html("ledger"))), len(specifications))
         row = self.trace_row("SP_ADD")
-        for url in ("spec.html#REQ_MODEL", "spec.html#DS_MODEL", "spec.html#IMP_STUB",
+        for url in ("requirements.html#REQ_MODEL", "design.html#DS_MODEL", "implementation.html#IMP_STUB",
                     "items.html#TC_ADD", "results.html#ER_ADD", "features/blocks.html#UT_MODEL"):
             self.assertIn(f'href="{url}"', row)
 
@@ -201,9 +206,9 @@ class CoverageTest(unittest.TestCase):
     def test_change_after_pass_requires_reconfirmation(self):
         spec = self.work / "docs/spec.md"
         text = spec.read_text(encoding="utf-8")
-        title = "応答期限を超えたスタブを強制終了して回収する"
+        title = "```{spec} 応答期限を超えたスタブを強制終了して回収する"
         self.assertEqual(text.count(title), 1)
-        spec.write_text(text.replace(title, "応答期限を超えたスタブを停止する"), encoding="utf-8")
+        spec.write_text(text.replace(title, "```{spec} 応答期限を超えたスタブを停止する"), encoding="utf-8")
         self.build_and_audit(1, "TC_TIMEOUT 合格後に変更 SP_TIMEOUT", "REQ_RUN 未完",
                              absent=("TC_ADD 合格後に変更",))
         cases = [n for n in self.rows().values() if n["type"] == "test"]
@@ -496,8 +501,8 @@ class AuditTest(unittest.TestCase):
     def test_quotes_and_case_numbers_still_exist(self):
         """AI の指摘と省略の記録が、変更後の原稿に対して古くならないようにする。"""
         docs = ROOT / "docs"
-        sources = "\n".join(path.read_text(encoding="utf-8") for path in (
-            docs / "spec.md", docs / "items.md", ROOT / "tool/main.py", ROOT / "tool/engine.py"))
+        source_names = (*self.auditor.changes.UPSTREAM, "docs/items.md", "tool/main.py", "tool/engine.py")
+        sources = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in source_names)
         review = (docs / "ai_review.md").read_text(encoding="utf-8")
         rows = [line for line in review.splitlines() if line.startswith("| {need}")]
         self.assertEqual(len(rows), 8)
@@ -512,6 +517,24 @@ class AuditTest(unittest.TestCase):
         mentioned = set(re.findall(r"[UE][0-9]-[0-9]{2}", records + review))
         self.assertTrue(mentioned)
         self.assertLessEqual(mentioned, numbers)
+
+    def test_fingerprints_track_all_four_upstream_documents(self):
+        changes = self.auditor.changes
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "docs").mkdir()
+            for file, nid in (("requirements", "REQ_INPUT"), ("spec", "SP_DIGIT"),
+                              ("design", "DS_FORM"), ("implementation", "IMP_GUI")):
+                with self.subTest(file=file):
+                    name = f"docs/{file}.md"
+                    original = (ROOT / name).read_text(encoding="utf-8")
+                    path = root / name
+                    path.write_text(original, encoding="utf-8")
+                    before = changes.current(root)[nid]
+                    fence = original.index("\n```", original.index(f":id: {nid}\n"))
+                    path.write_text(original[:fence] + "\n\n仕様の変更。" + original[fence:],
+                                    encoding="utf-8")
+                    self.assertNotEqual(changes.current(root)[nid], before)
 
     def test_result_must_match_scope_and_type(self):
         self.rows["ER_ADD"]["spec_rev"] = "stale"

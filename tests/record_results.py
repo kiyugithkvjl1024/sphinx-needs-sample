@@ -57,37 +57,54 @@ class Recorder(unittest.TextTestResult):
 
 def render(scope, tests, outcomes):
     counts = Counter(status for status, _ in outcomes.values())
+    totals = " / ".join(f"{title} {counts[key]}件" for key, title in LABELS.items())
     lines = [
         "---", "orphan: true", "---", "",
         "# テスト実行結果", "",
+        f"::::{{dropdown}} 実行結果の概要・環境・一覧表を開く（{totals}）", "",
         "本資料は、テスト仕様書（{doc}`index`）に記載したテスト項目の実行結果を記録する独立した文書である。"
-        "対応する仕様の定義は {doc}`spec`、全体の網羅性判定は {doc}`coverage` を参照する。", "",
+        "上流文書は要求仕様書（{doc}`requirements`）・仕様書（{doc}`spec`）・設計書（{doc}`design`）・"
+        "実装対応表（{doc}`implementation`）、全体の網羅性判定は {doc}`coverage` を参照する。", "",
         " / ".join(f"**{title} {counts[key]}件**" for key, title in LABELS.items()), "",
         f"実行環境は `{scope['env']}`、実行回は `{scope['run']}`（UTC）である。",
         f"ツール版は `{scope['tool_ver']}`、仕様版は `{scope['spec_rev']}` である。", "",
+        ":::{dropdown} 実行前提と版情報の算出方法", "",
         "外部テストは Tk の画面を起動し、ボタンと入力欄を操作する。ファイル選択では OS のダイアログの戻り値を指定する。"
         "モデル生成には別プロセスの Python 製 MATLAB スタブを使う。実際の MATLAB、Simulink、Windows バッチは今回の実行対象外である。", "",
         "`python tests/record_results.py` が実行した unittest の結果である。"
         "ツール版はツール一式、仕様版は仕様原稿とテストコードの内容から算出する。", "",
+        ":::", "",
+        f":::{{dropdown}} テスト実行結果の一覧表（全{len(tests)}件）", "",
         "```{needtable}", ':filter: type in ("unit_result", "external_result")',
         ':columns: id;records as "項目";type_name as "種別";verdict as "判定"', "```", "",
+        ":::", "", "::::", "",
     ]
     for cls, (title, kind, prefix) in GROUPS.items():
-        lines.extend([f"## {title}", ""])
-        for test in tests:
-            if type(test) is not cls:
-                continue
+        group = [test for test in tests if type(test) is cls]
+        group_counts = Counter(outcomes[test][0] for test in group)
+        summary = f"{len(group)}件"
+        if group and group_counts["passed"] == len(group):
+            summary += "・すべて合格"
+        elif group:
+            summary += "・" + "・".join(f"{name} {group_counts[key]}件" for key, name in LABELS.items())
+        lines.extend([f"## {title}", "", f"::::{{dropdown}} {title}の詳細（{summary}）", ""])
+        for test in group:
             method = test.id().split(".")[-1]
             cid = method.removeprefix("test_")
             verdict, detail = outcomes[test]
+            result_id = f"{prefix}_{cid.removeprefix('TC_')}"
+            description = test.shortDescription() or cid
+            number, _, case_title = description.partition("　")
             lines.extend([
+                f":::{{dropdown}} {LABELS[verdict]}｜{number}（{result_id} → {cid}）{case_title}", "",
                 f"```{{{kind}}} {LABELS[verdict]} · {cid}",
-                f":id: {prefix}_{cid.removeprefix('TC_')}", f":records: {cid}",
+                f":id: {result_id}", f":records: {cid}",
                 *(f":{key}: {value}" for key, value in scope.items()),
-                f":verdict: {verdict}", "", f"検証内容　{test.shortDescription()}", "",
+                f":verdict: {verdict}", "", f"検証内容　{description}", "",
                 f"実行記録　`{cls.__name__}.{method}` → **{verdict}**"
-                + (f"（{detail}）" if detail else ""), "```", "",
+                + (f"（{detail}）" if detail else ""), "```", "", ":::", "",
             ])
+        lines.extend(["::::", ""])
     return "\n".join(lines)
 
 
@@ -100,7 +117,8 @@ def main():
             "run.bat", "main.py", "config.ini", "engine.py", "matlab_stub.py"
         )]),
         "spec_rev": revision([
-            "docs/spec.md", "docs/items.md", "docs/matrix.py", "docs/rationale.py", "docs/case_defaults.py", "docs/viewpoints.py",
+            *changes.UPSTREAM,
+            "docs/items.md", "docs/matrix.py", "docs/rationale.py", "docs/case_defaults.py", "docs/viewpoints.py",
             "tests/test_tool.py", "tests/gui_driver.py",
             *(path.relative_to(ROOT).as_posix() for path in sorted((DOCS / "features").glob("*.md"))),
         ]),

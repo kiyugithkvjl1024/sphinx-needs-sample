@@ -217,3 +217,37 @@
     .rst-content .wy-table-responsive table.review-items :is(th,td) p { font-size: 13px; }
     .rst-content :is(#common-settings,#expected-notation) table.docutils :is(th,td) { padding: 8px; }
 }
+
+/* 折り畳みの見出しと、リンクで開いた詳細が画面内に収まるようにする。 */
+.rst-content .sd-summary-text { min-width: 0; overflow-wrap: anywhere; }
+/* 複数行の見出しでも、回転する矢印の高さをアイコンの大きさに保つ。 */
+.rst-content .sd-summary-state-marker { align-self: center; }
+.rst-content .sd-dropdown > summary:focus-visible { outline: 2px solid #215f86; outline-offset: -2px; }
+.rst-content details table.need, .rst-content section:has(> details) { scroll-margin-top: 64px; }
+.rst-content table.upstream-list { width: 100%; }
+.rst-content .wy-table-responsive table.upstream-list :is(th,td) { text-align: left; }
+.rst-content table.upstream-list a { display: inline-block; max-width: 100%; }
+@media screen and (max-width: 960px) {
+    .rst-content .sd-dropdown .sd-card-body { padding: 8px; min-width: 0; }
+    .rst-content table.upstream-list.labelled :is(tbody,tr) { display: block; }
+    .rst-content table.upstream-list.labelled colgroup { display: none; }
+    .rst-content table.upstream-list.labelled thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+    .rst-content .wy-table-responsive table.upstream-list.labelled td {
+        display: grid;
+        grid-template-columns: 6em minmax(0, 1fr);
+        gap: 8px;
+        padding: 8px;
+    }
+    .rst-content table.upstream-list.labelled td::before {
+        content: attr(data-label);
+        font-weight: bold;
+        color: #1c4561;
+    }
+    .rst-content table.upstream-list.labelled td:first-child { background: #e5eff6; }
+}

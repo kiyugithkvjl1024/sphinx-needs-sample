@@ -1,5 +1,6 @@
 """実際に生成したHTMLで観点表と項目表の一致と不一致を確認する。"""
 
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import shutil
@@ -9,6 +10,28 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class DetailsTables(HTMLParser):
+    """表の先祖に折り畳みがあるかを調べる。"""
+
+    def __init__(self, html):
+        super().__init__()
+        self.depth = 0
+        self.tables = []
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "details":
+            self.depth += 1
+        if tag == "table":
+            attributes = dict(attrs)
+            self.tables.append((attributes.get("class", "").split(), self.depth))
+
+    def handle_endtag(self, tag):
+        if tag == "details":
+            self.depth -= 1
 
 
 class FeatureTablesTest(unittest.TestCase):
@@ -52,7 +75,10 @@ class FeatureTablesTest(unittest.TestCase):
             "features/session.html", "items.html",
         })
         for doc, heading in (
-            ("spec", "四則演算モデル生成ツールの要求・仕様・設計・実装"),
+            ("requirements", "四則演算モデル生成ツールの要求仕様書"),
+            ("spec", "四則演算モデル生成ツールの仕様書"),
+            ("design", "四則演算モデル生成ツールの設計書"),
+            ("implementation", "四則演算モデル生成ツールの実装対応表"),
             ("coverage", "トレーサビリティと網羅性"),
             ("results", "テスト実行結果"),
         ):
@@ -61,6 +87,17 @@ class FeatureTablesTest(unittest.TestCase):
                 page = (self.output / f"{doc}.html").read_text(encoding="utf-8")
                 self.assertRegex(page, rf"<h1>{heading}(?:<|$)")
                 self.assertIn('href="index.html"', page)
+
+    def test_review_tables_inside_each_section(self):
+        for page in (self.output / "features").glob("*.html"):
+            with self.subTest(page=page.name):
+                tables = DetailsTables(page.read_text(encoding="utf-8")).tables
+                views = [depth for classes, depth in tables if "needs_type_test_view" in classes]
+                self.assertTrue(views)
+                self.assertTrue(all(depth > 0 for depth in views))
+                for role in ("review-matrix", "review-items"):
+                    self.assertEqual([depth for classes, depth in tables if role in classes],
+                                     [2] * len(views), role)
 
     def patch_review_table(self, role, change):
         def change_table(html):

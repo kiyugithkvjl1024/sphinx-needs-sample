@@ -167,6 +167,8 @@
     .rst-content #explore-view :is(.side-spec,.side-result) { padding: 8px 8px 12px; }
     .rst-content .dataTables_wrapper :is(.dataTables_filter,.dt-buttons) { float: none; text-align: left; margin-bottom: 8px; }
 
+    .rst-content .wy-table-responsive table.trace-matrix { box-sizing: border-box; }
+
     /* 列の多い表は1件ずつのまとまりにし、見出しを各値の前に付ける。 */
     .rst-content .wy-table-responsive table:is(.trace-matrix,.audit-findings,.impact-list,.waiver-list,.ai-list) :is(thead,colgroup) { display: none; }
     .rst-content table:is(.trace-matrix,.audit-findings,.impact-list,.waiver-list,.ai-list),

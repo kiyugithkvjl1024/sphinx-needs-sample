@@ -16,8 +16,8 @@ html_theme_options = {"navigation_depth": 3}
 html_static_path = ["_static"]
 html_css_files = ["review.css", "coverage.css"]
 html_js_files = ["coverage.js"]
-extensions = ["myst_parser", "sphinx_needs"]
-myst_enable_extensions = ["substitution"]
+extensions = ["myst_parser", "sphinx_needs", "sphinx_design"]
+myst_enable_extensions = ["substitution", "colon_fence"]
 myst_substitutions = {
     "decision_summary": summary(),
     "defaults": DEFAULTS,

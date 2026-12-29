@@ -129,9 +129,51 @@ def note_paragraph(label, entries):
     return paragraph
 
 
+def build_matrix_parts(table_id, vid, section, items):
+    stars = star_table(table_id, vid, section, items)
+    parts = [nodes.container("", stars, classes=["needstable_wrapper"])]
+    # 選定理由は観点表の直後に置き、組み合わせを見たうえで値・構成の根拠を読めるようにする。
+    reasons = design_notes(vid, section)
+    if reasons.children:
+        parts.append(reasons)
+    return parts
+
+
+def build_items_parts(app, docname, table_id, sid, vid, section, items):
+    parts = [nodes.paragraph("", "", nodes.strong("", "項目表"))]
+    if items:
+        conditions = list(condition_notes(sid, items))
+        if any(item[k] == DEFAULTS.get(k) for item in items for k in section.axes):
+            conditions.append([
+                nodes.Text("— は"),
+                make_refnode(app.builder, docname, "index", "common-settings", nodes.Text("共通設定")),
+                nodes.Text("と同じ"),
+            ])
+        if legend := KEY_LEGENDS.get(vid):
+            conditions.append(legend)
+        if conditions:
+            parts.append(note_paragraph("共通の条件", conditions))
+        expectations = list(expectation_notes(sid, items))
+        if expectations:
+            parts.append(note_paragraph("共通の期待値", expectations))
+        detail = item_table(app, docname, table_id, sid, section, items)
+        parts.append(nodes.container("", detail, classes=["needstable_wrapper"]))
+    else:
+        parts.append(nodes.paragraph("", "該当項目なし"))
+    return parts
+
+
 def build_matrices(app, doctree, docname):
-    for node in list(doctree.findall(Needtable)):
-        if "review-matrix" not in node["classes"]:
+    needtables = list(doctree.findall(Needtable))
+    separate_items = {
+        node["filter_func"]
+        for node in needtables
+        if "review-items" in node["classes"]
+    }
+    for node in needtables:
+        is_matrix = "review-matrix" in node["classes"]
+        is_items = "review-items" in node["classes"]
+        if not (is_matrix or is_items):
             continue
         if node["filter_func"] not in SECTIONS:
             raise ExtensionError(f"{docname} の観点表に対応する計画がありません {node['filter_func']}")
@@ -140,33 +182,14 @@ def build_matrices(app, doctree, docname):
         items = process_filters(app, needs, node.attributes, origin="needtable", location=node)
         items.sort(key=lambda item: item[node["sort"]])
         name = node["target_id"]
-        stars = star_table(name + "-table_node", vid, section, items)
-        parts = [nodes.container("", stars, classes=["needstable_wrapper"])]
-        # 選定理由は観点表の直後に置き、組み合わせを見たうえで値・構成の根拠を読めるようにする。
-        reasons = design_notes(vid, section)
-        if reasons.children:
-            parts.append(reasons)
-        parts.append(nodes.paragraph("", "", nodes.strong("", "項目表")))
-        if items:
-            conditions = list(condition_notes(sid, items))
-            if any(item[k] == DEFAULTS.get(k) for item in items for k in section.axes):
-                conditions.append([
-                    nodes.Text("— は"),
-                    make_refnode(app.builder, docname, "index", "common-settings", nodes.Text("共通設定")),
-                    nodes.Text("と同じ"),
-                ])
-            if legend := KEY_LEGENDS.get(vid):
-                conditions.append(legend)
-            if conditions:
-                parts.append(note_paragraph("共通の条件", conditions))
-            expectations = list(expectation_notes(sid, items))
-            if expectations:
-                parts.append(note_paragraph("共通の期待値", expectations))
-            detail = item_table(app, docname, name + "-cases", sid, section, items)
-            parts.append(nodes.container("", detail, classes=["needstable_wrapper"]))
+        if is_matrix:
+            parts = build_matrix_parts(name + "-table_node", vid, section, items)
+            if node["filter_func"] not in separate_items:
+                parts.extend(build_items_parts(app, docname, name + "-cases", sid, vid, section, items))
+            node.replace_self(parts)
         else:
-            parts.append(nodes.paragraph("", "該当項目なし"))
-        node.replace_self(parts)
+            parts = build_items_parts(app, docname, name + "-cases", sid, vid, section, items)
+            node.replace_self(parts)
 
 
 def describe_section(table):

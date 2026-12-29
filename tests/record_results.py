@@ -18,8 +18,8 @@ from test_tool import ITEMS, ExternalTests, UnitTests, read_cases
 
 DOCS = ROOT / "docs"
 GROUPS = {
-    UnitTests: ("単体テスト結果", "unit_result", "UR"),
-    ExternalTests: ("外部テスト結果", "external_result", "ER"),
+    UnitTests: ("単体テスト", "unit_result", "UR"),
+    ExternalTests: ("外部テスト", "external_result", "ER"),
 }
 LABELS = {"passed": "合格", "failed": "不合格", "error": "実行エラー", "skipped": "未実施"}
 
@@ -78,32 +78,34 @@ def render(scope, tests, outcomes, template):
         f"| 結果サマリ | {result_summary(outcomes)}（単体 {units}件・外部 {externals}件） |",
     ]
     lines = [
-        f":::::{{dropdown}} 実行結果レコードを開く（全{len(tests)}件・単体{units}件／外部{externals}件）", "",
-        f":::{{dropdown}} 実行結果レコードの一覧表（全{len(tests)}件）", "",
+        ":::::{dropdown} 6. 実行結果レコード", "",
+        f"全{len(tests)}件（単体 {units}件／外部 {externals}件）。", "",
+        ":::{dropdown} 6.1. 一覧表", "",
         "```{needtable}", ":style: table",
         f':filter: type in ("unit_result", "external_result") and spec_rev == "{scope["spec_rev"]}" '
         f'and tool_ver == "{scope["tool_ver"]}" and run == "{scope["run"]}" and env == "{scope["env"]}"',
         ':columns: id;records as "項目";type_name as "種別";verdict as "判定";tool_ver as "テスト対象の版（Ver）"',
         "```", "", ":::", "",
     ]
-    for cls, (title, kind, prefix) in GROUPS.items():
+    for section, (cls, (title, kind, prefix)) in enumerate(GROUPS.items(), 2):
         group = groups[cls]
         group_counts = Counter(outcomes[test][0] for test in group)
-        summary = f"{len(group)}件"
-        if group and group_counts["passed"] == len(group):
-            summary += "・すべて合格"
-        elif group:
-            summary += "・" + "・".join(f"{name} {group_counts[key]}件" for key, name in LABELS.items())
-        lines.extend([f"::::{{dropdown}} {title}レコードの詳細（{summary}）", ""])
+        summary = f"全{len(group)}件"
+        if group:
+            breakdown = "すべて合格" if group_counts["passed"] == len(group) else "／".join(
+                f"{name} {group_counts[key]}件" for key, name in LABELS.items()
+            )
+            summary += f"（{breakdown}）"
+        lines.extend([f"::::{{dropdown}} 6.{section}. {title}", "", summary + "。", ""])
         for test in group:
             method = test.id().split(".")[-1]
             cid = method.removeprefix("test_")
             verdict, detail = outcomes[test]
             result_id = f"{prefix}_{cid.removeprefix('TC_')}"
             description = test.shortDescription() or cid
-            number, _, case_title = description.partition("　")
+            number = description.partition("　")[0]
             lines.extend([
-                f":::{{dropdown}} {LABELS[verdict]}｜{number}（{result_id} → {cid}）{case_title}", "",
+                f":::{{dropdown}} {LABELS[verdict]}｜{number}", "",
                 f"```{{{kind}}} {LABELS[verdict]} · {cid}",
                 f":id: {result_id}", f":records: {cid}",
                 *(f":{key}: {value}" for key, value in scope.items()),

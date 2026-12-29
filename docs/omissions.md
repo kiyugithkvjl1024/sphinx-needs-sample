@@ -1,10 +1,10 @@
 # 省略・対象外の記録
 
-::::{dropdown} 本書の概要と承認ルールを開く（全8件・すべて承認済み）
+::::{dropdown} 概要
 
 理由つきの組み合わせ省略（5件）と、実行対象に含めない範囲（3件）の計8件を記録する。いずれも合格には数えない。全8件とも 2026-12-29 時点で承認済みである。
 
-:::{dropdown} 記録・承認の運用ルール
+:::{dropdown} 承認ルール
 
 `approval` が「未承認」の間、{doc}`coverage` の判定は「条件付き可」にとどまる。公開版には実名を記載せず、承認状態と日付を記録する。
 
@@ -14,9 +14,11 @@
 
 ## 組み合わせの省略
 
-::::{dropdown} 組み合わせの省略一覧を開く（5件・すべて承認済み）
+::::{dropdown} 1. 組み合わせの省略
 
-:::{dropdown} WV_DELETE｜空・1文字からの1字削除2回（2通り）［承認済み 2026-12-29］
+全5件（すべて承認済み）。
+
+:::{dropdown} WV_DELETE 1字削除2回
 
 ```{waiver} 空・1文字からの1字削除2回（2通り）
 :id: WV_DELETE
@@ -32,7 +34,7 @@
 
 :::
 
-:::{dropdown} WV_CLEAR｜空・1文字からのクリア2回（2通り）［承認済み 2026-12-29］
+:::{dropdown} WV_CLEAR クリア2回
 
 ```{waiver} 空・1文字からのクリア2回（2通り）
 :id: WV_CLEAR
@@ -48,7 +50,7 @@
 
 :::
 
-:::{dropdown} WV_RIGHT_ONE｜加算・減算・乗算での右辺1（3通り）［承認済み 2026-12-29］
+:::{dropdown} WV_RIGHT_ONE 右辺1
 
 ```{waiver} 加算・減算・乗算での右辺1（3通り）
 :id: WV_RIGHT_ONE
@@ -64,7 +66,7 @@
 
 :::
 
-:::{dropdown} WV_LOG_ONLY｜既存ログだけがある状態での生成（1通り）［承認済み 2026-12-29］
+:::{dropdown} WV_LOG_ONLY 既存ログのみ
 
 ```{waiver} 既存ログだけがある状態での生成（1通り）
 :id: WV_LOG_ONLY
@@ -80,7 +82,7 @@
 
 :::
 
-:::{dropdown} WV_TIMEOUT_NEW｜既存モデルがない状態での応答停止（1通り）［承認済み 2026-12-29］
+:::{dropdown} WV_TIMEOUT_NEW 応答停止
 
 ```{waiver} 既存モデルがない状態での応答停止（1通り）
 :id: WV_TIMEOUT_NEW
@@ -100,9 +102,11 @@
 
 ## 実行の対象外
 
-::::{dropdown} 実行の対象外一覧を開く（3件・すべて承認済み）
+::::{dropdown} 2. 実行の対象外
 
-:::{dropdown} WV_WINDOWS｜Windows 起動ランチャーの実行［承認済み 2026-12-29］
+全3件（すべて承認済み）。
+
+:::{dropdown} WV_WINDOWS Windows起動
 
 ```{waiver} Windows 起動ランチャーの実行
 :id: WV_WINDOWS
@@ -118,7 +122,7 @@
 
 :::
 
-:::{dropdown} WV_DIALOG｜OS のファイル選択ダイアログの操作［承認済み 2026-12-29］
+:::{dropdown} WV_DIALOG ファイル選択
 
 ```{waiver} OS のファイル選択ダイアログの操作
 :id: WV_DIALOG
@@ -134,7 +138,7 @@
 
 :::
 
-:::{dropdown} WV_MATLAB｜実 MATLAB・Simulink との接続［承認済み 2026-12-29］
+:::{dropdown} WV_MATLAB 実MATLAB接続
 
 ```{waiver} 実 MATLAB・Simulink との接続
 :id: WV_MATLAB

@@ -4,11 +4,11 @@ orphan: true
 
 # 四則演算モデル生成ツールの設計書
 
-::::{dropdown} 本書の概要・設計方針・関連文書を開く
+::::{dropdown} 概要
 
 本書は、仕様書（{doc}`spec`）の全37仕様を実現する設計モジュール（`DS_*`・4件）と単体テスト方針を定義する独立した設計書である。各設計から対応する仕様（{doc}`spec`）、対応実装（{doc}`implementation`）、および検証するテスト項目（{doc}`items`）へリンクで辿れる。
 
-:::{dropdown} 設計の読み方と単体テスト方針（design_test）
+:::{dropdown} 単体テスト方針
 
 - **対象仕様との対応**: 各設計カードの `designs`（対象仕様）から、その設計が担当する {doc}`spec` の各仕様へ辿れる。
 - **単体テスト方針（`design_test`）**: 設計単位の単体テストを必須とするか（`required`）、外部テストでの確認を主とするか（`optional`）とその判断理由（`test_reason`）を示す。
@@ -16,7 +16,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 関連文書（別文書）
+:::{dropdown} 関連文書
 
 | 役割 | 文書 | 内容 |
 |---|---|---|
@@ -34,7 +34,9 @@ orphan: true
 
 ## 設計一覧
 
-:::{dropdown} 設計一覧表を開く（全4件：単体テスト方針・対応実装・テスト項目）
+:::{dropdown} 1. 設計一覧
+
+全4件（単体テスト方針・対応実装・テスト項目との対応）。
 
 ```{needtable}
 :style: table
@@ -48,11 +50,11 @@ orphan: true
 (design-form)=
 ## 入力欄と保存ダイアログ
 
-::::{dropdown} 設計の要点と定義を開く（DS_FORM｜対象仕様 6件・単体テスト optional）
+::::{dropdown} 2. 入力欄と保存ダイアログ
 
-式と保存先を独立した文字列として保持し、参照ダイアログの確定・取消に応じて出力先を更新する。単体テスト方針は `optional`。
+設計 ID: `DS_FORM`（対象仕様 6件・単体テスト方針: `optional`）。式と保存先を独立した文字列として保持し、参照ダイアログの確定・取消に応じて出力先を更新する。
 
-:::{dropdown} DS_FORM｜設計定義の詳細
+:::{dropdown} 2.1. DS_FORM
 
 ```{design} 入力欄と保存ダイアログ
 :id: DS_FORM
@@ -70,11 +72,11 @@ orphan: true
 (design-parse)=
 ## 式の分解と検証
 
-::::{dropdown} 設計の要点と定義を開く（DS_PARSE｜対象仕様 3件・単体テスト required）
+::::{dropdown} 3. 式の分解と検証
 
-ASCII 数字1〜4桁と演算子1個の書式を照合し、十進整数へ変換したうえで除数を検査する。単体テスト方針は `required`。
+設計 ID: `DS_PARSE`（対象仕様 3件・単体テスト方針: `required`）。ASCII 数字1〜4桁と演算子1個の書式を照合し、十進整数へ変換したうえで除数を検査する。
 
-:::{dropdown} DS_PARSE｜設計定義の詳細
+:::{dropdown} 3.1. DS_PARSE
 
 ```{design} 式の分解と検証
 :id: DS_PARSE
@@ -92,11 +94,11 @@ ASCII 数字1〜4桁と演算子1個の書式を照合し、十進整数へ変�
 (design-model)=
 ## 定数2個と演算・出力ブロックの配置
 
-::::{dropdown} 設計の要点と定義を開く（DS_MODEL｜対象仕様 8件・単体テスト required）
+::::{dropdown} 4. ブロック配置
 
-整数2個と演算子から、`blocks` と `lines` を持つ模擬モデル JSON を構築する。単体テスト方針は `required`。
+設計 ID: `DS_MODEL`（対象仕様 8件・単体テスト方針: `required`）。整数2個と演算子から、`blocks` と `lines` を持つ模擬モデル JSON を構築する。
 
-:::{dropdown} DS_MODEL｜設計定義の詳細
+:::{dropdown} 4.1. DS_MODEL
 
 ```{design} 定数2個と演算・出力ブロックの配置
 :id: DS_MODEL
@@ -114,11 +116,11 @@ ASCII 数字1〜4桁と演算子1個の書式を照合し、十進整数へ変�
 (design-run)=
 ## 生成ジョブの実行、終了待ちと保存
 
-::::{dropdown} 設計の要点と定義を開く（DS_RUN｜対象仕様 20件・単体テスト optional）
+::::{dropdown} 5. 生成実行と保存
 
-バックグラウンド処理でスタブを実行・回収し、契約照合後に一時ファイル置換でモデルを保存して経過をログへ記録する。単体テスト方針は `optional`。
+設計 ID: `DS_RUN`（対象仕様 20件・単体テスト方針: `optional`）。バックグラウンド処理でスタブを実行・回収し、契約照合後に一時ファイル置換でモデルを保存して経過をログへ記録する。
 
-:::{dropdown} DS_RUN｜設計定義の詳細
+:::{dropdown} 5.1. DS_RUN
 
 ```{design} 生成ジョブの実行、終了待ちと保存
 :id: DS_RUN

@@ -13,6 +13,7 @@ language = "ja"
 html_show_copyright = False
 html_theme = "sphinx_rtd_theme"
 html_theme_options = {"navigation_depth": 3}
+html_secnumber_suffix = ". "
 html_static_path = ["_static"]
 html_css_files = ["review.css", "coverage.css"]
 html_js_files = ["coverage.js"]
@@ -147,13 +148,21 @@ def setup(app):
     from sphinx_needs.api import add_dynamic_function
 
     from coverage_overview import fill
-    from review_tables import build_matrices, describe_sections
+    from review_tables import (
+        assign_section_numbers,
+        build_matrices,
+        describe_sections,
+        number_sections,
+    )
 
     add_dynamic_function(app, input_conditions)
     add_dynamic_function(app, expected_observations)
     add_dynamic_function(app, omission_reason)
     app.connect("source-read", track_rationale)
+    # Sphinx が標準の節番号を再計算した後で、文書別の番号を設定する。
+    app.connect("env-get-updated", assign_section_numbers, priority=600)
     # 0件でも計画上の行を残せるよう、観点表だけは標準の表変換より先に処理する。
     app.connect("doctree-resolved", fill, priority=450)
     app.connect("doctree-resolved", build_matrices, priority=450)
     app.connect("doctree-resolved", describe_sections, priority=600)
+    app.connect("doctree-resolved", number_sections, priority=650)

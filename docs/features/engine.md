@@ -1,10 +1,10 @@
 # U3　生成処理の異常応答（単体テスト仕様）
 
-::::{dropdown} 単体テスト仕様の概要・定義を開く（UT_RUN｜対象要求: REQ_RUN）
+::::{dropdown} 概要
 
-生成処理 `generate` の異常時の単体テスト仕様である。
+対象要求: {need}`REQ_RUN <REQ_RUN>`。生成処理 `generate` の異常時の単体テスト仕様である。
 
-:::{dropdown} 単体テスト仕様カード（UT_RUN）
+:::{dropdown} UT_RUN
 
 ```{unit_spec} 生成処理の異常応答
 :id: UT_RUN
@@ -20,9 +20,11 @@
 
 ## スタブの終了と応答
 
-::::{dropdown} スタブの終了と応答の内容を開く（TV_RESPONSE｜異常応答・エラー推測）
+::::{dropdown} 1. スタブの終了と応答
 
-:::{dropdown} テスト目的・内容と観点定義（TV_RESPONSE）：異常終了や不正応答時の例外と既存モデル保持を確認
+:::{dropdown} 1.1. 観点定義
+
+観点 ID: `TV_RESPONSE` ／ 分類: 異常応答・エラー推測
 
 ```{test_view} スタブの終了と応答
 :id: TV_RESPONSE
@@ -36,7 +38,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 1.2. 観点表
 
 **観点表**
 
@@ -49,7 +51,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 1.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -64,9 +66,11 @@
 
 ## モデル保存とログ出力
 
-::::{dropdown} モデル保存とログ出力の内容を開く（TV_STORAGE｜異常応答・エラー推測）
+::::{dropdown} 2. モデル保存とログ出力
 
-:::{dropdown} テスト目的・内容と観点定義（TV_STORAGE）：保存やログ出力の障害時の例外と既存モデル保持を確認
+:::{dropdown} 2.1. 観点定義
+
+観点 ID: `TV_STORAGE` ／ 分類: 異常応答・エラー推測
 
 ```{test_view} モデル保存とログ出力
 :id: TV_STORAGE
@@ -80,7 +84,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 2.2. 観点表
 
 **観点表**
 
@@ -93,7 +97,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 2.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -106,7 +110,7 @@
 
 ::::
 
-:::{dropdown} 関連文書への参照
+:::{dropdown} 関連文書
 
 対応する要求は {doc}`../requirements`、仕様は {doc}`../spec`、設計は {doc}`../design`、実装対応表は {doc}`../implementation`、実行結果とテスト対象の版はテスト報告書（{doc}`../report`）を参照する。
 

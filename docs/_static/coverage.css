@@ -132,7 +132,7 @@
 .rst-content #explore-view section { margin-top: 20px; }
 .rst-content #explore-view .side-spec { padding: 12px 16px 16px; border-left: 6px solid var(--side-spec); background: #f5f9f1; }
 .rst-content #explore-view .side-result { padding: 12px 16px 16px; border-left: 6px solid var(--side-result); background: #faf5fc; }
-.rst-content #explore-view h2 { margin: 0; font-size: 1.2rem; }
+.rst-content #explore-view h3 { margin: 0; font-size: 1.2rem; }
 .rst-content #explore-view .area-note { margin: 0; font-size: 14px; color: #465f72; }
 .rst-content #explore-view :is(.side-spec,.side-result) li { background: white; }
 .rst-content #explore-view :is(.side-spec,.side-result) ul { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }

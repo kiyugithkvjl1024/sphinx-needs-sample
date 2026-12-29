@@ -57,6 +57,7 @@ class ReportHistoryTest(unittest.TestCase):
         for directive in ("```{needtable}", "```{unit_result}", "```{external_result}", "{need}`", "{{ defaults."):
             self.assertNotIn(directive, frozen)
         self.assertEqual(frozen.count("実行記録　`"), len(self.cases))
+        self.assertEqual(frozen.count("記録 ID　`"), len(self.cases))
         self.record(spec_rev="333333333333", run="20300103T000000.000000Z")
         after = self.books()
         self.assertEqual(books[old], after[old])

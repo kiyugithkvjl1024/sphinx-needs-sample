@@ -4,11 +4,11 @@ orphan: true
 
 # 四則演算モデル生成ツールの実装対応表
 
-::::{dropdown} 本書の概要・関連文書を開く
+::::{dropdown} 概要
 
 本書は、設計書（{doc}`design`）の各設計モジュールと、実際のソースコード・設定ファイル（`tool/` 配下5ファイル・7実装単位 `IMP_*`）の対応を示す独立した文書である。各実装単位から対応する設計（{doc}`design`）、検証するテスト項目（{doc}`items`）、および省略・対象外の記録（{doc}`omissions`）へリンクで辿れる。
 
-:::{dropdown} 関連文書（別文書）
+:::{dropdown} 関連文書
 
 | 役割 | 文書 | 内容 |
 |---|---|---|
@@ -26,7 +26,9 @@ orphan: true
 
 ## ファイル別の対応概要
 
-::::{dropdown} ファイル別対応表・トレーサビリティ一覧を開く（5ファイル・7実装単位）
+::::{dropdown} 1. ファイル別対応
+
+`tool/` 配下 5ファイル・7実装単位の対応一覧である。
 
 ```{table}
 :class: upstream-list
@@ -40,7 +42,7 @@ orphan: true
 | `tool/run.bat` | {need}`IMP_BAT <IMP_BAT>` | {need}`DS_FORM <DS_FORM>` | Windows 環境での GUI 起動ランチャー |
 ```
 
-:::{dropdown} 実装単位と設計・テスト・対象外の対応一覧（全7件）
+:::{dropdown} 1.1. 実装単位一覧
 
 ```{needtable}
 :style: table
@@ -56,11 +58,11 @@ orphan: true
 (impl-form)=
 ## 入力・画面・起動設定（対象設計: DS_FORM）
 
-::::{dropdown} この領域の実装単位を開く（対象設計: DS_FORM・3件）
+::::{dropdown} 2. 入力・画面・起動設定
 
-対象設計: {need}`DS_FORM <DS_FORM>`。画面操作、Windows 起動ランチャー、既定設定の3単位で構成する。
+対象設計: {need}`DS_FORM <DS_FORM>`（3件）。画面操作、Windows 起動ランチャー、既定設定の3単位で構成する。
 
-:::{dropdown} IMP_GUI｜電卓画面と生成操作（tool/main.py）
+:::{dropdown} 2.1. IMP_GUI
 
 ```{impl} 電卓画面と生成操作
 :id: IMP_GUI
@@ -71,7 +73,7 @@ orphan: true
 
 :::
 
-:::{dropdown} IMP_BAT｜Windows 起動ランチャー（tool/run.bat）
+:::{dropdown} 2.2. IMP_BAT
 
 ```{impl} Windows 起動ランチャー
 :id: IMP_BAT
@@ -82,7 +84,7 @@ orphan: true
 
 :::
 
-:::{dropdown} IMP_INI｜既定の出力先とログ（tool/config.ini）
+:::{dropdown} 2.3. IMP_INI
 
 ```{impl} 既定の出力先とログ
 :id: IMP_INI
@@ -98,11 +100,11 @@ orphan: true
 (impl-parse)=
 ## 入力式の解析（対象設計: DS_PARSE）
 
-::::{dropdown} この領域の実装単位を開く（対象設計: DS_PARSE・1件）
+::::{dropdown} 3. 入力式の解析
 
-対象設計: {need}`DS_PARSE <DS_PARSE>`。式の分解と境界検証を担当する。
+対象設計: {need}`DS_PARSE <DS_PARSE>`（1件）。式の分解と境界検証を担当する。
 
-:::{dropdown} IMP_PARSE｜入力式の解析（tool/engine.py）
+:::{dropdown} 3.1. IMP_PARSE
 
 ```{impl} 入力式の解析
 :id: IMP_PARSE
@@ -118,11 +120,11 @@ orphan: true
 (impl-model)=
 ## ブロック図モデルの構築（対象設計: DS_MODEL）
 
-::::{dropdown} この領域の実装単位を開く（対象設計: DS_MODEL・1件）
+::::{dropdown} 4. モデルの構築
 
-対象設計: {need}`DS_MODEL <DS_MODEL>`。別プロセスで模擬モデル JSON を構築する。
+対象設計: {need}`DS_MODEL <DS_MODEL>`（1件）。別プロセスで模擬モデル JSON を構築する。
 
-:::{dropdown} IMP_STUB｜MATLAB スタブ（tool/matlab_stub.py）
+:::{dropdown} 4.1. IMP_STUB
 
 ```{impl} MATLAB スタブ
 :id: IMP_STUB
@@ -138,11 +140,11 @@ orphan: true
 (impl-run)=
 ## 生成実行・保存・画面状態制御（対象設計: DS_RUN）
 
-::::{dropdown} この領域の実装単位を開く（対象設計: DS_RUN・2件）
+::::{dropdown} 5. 生成実行・画面制御
 
-対象設計: {need}`DS_RUN <DS_RUN>`。生成処理エンジンと、起動設定・画面状態制御の2単位で構成する。
+対象設計: {need}`DS_RUN <DS_RUN>`（2件）。生成処理エンジンと、起動設定・画面状態制御の2単位で構成する。
 
-:::{dropdown} IMP_ENGINE｜生成と保存の制御（tool/engine.py）
+:::{dropdown} 5.1. IMP_ENGINE
 
 ```{impl} 生成と保存の制御
 :id: IMP_ENGINE
@@ -153,7 +155,7 @@ orphan: true
 
 :::
 
-:::{dropdown} IMP_SESSION｜起動設定の解決と画面の状態制御（tool/main.py）
+:::{dropdown} 5.2. IMP_SESSION
 
 ```{impl} 起動設定の解決と画面の状態制御
 :id: IMP_SESSION

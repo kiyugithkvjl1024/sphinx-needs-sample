@@ -114,7 +114,9 @@ def freeze(text, saved):
     text = re.sub(r"^```\{needtable\}\n.*?^```$", replace, text, flags=re.M | re.S)
     if tables:
         raise ValueError(f"旧版に未収録の表 {list(tables)}")
-    text = re.sub(r"^```\{(?:unit|external)_result\} .*?\n\n(.*?)^```$", r"\1", text, flags=re.M | re.S)
+    # 短い見出しには含めない記録 ID と項目 ID も、過去版の本文に残す。
+    text = re.sub(r"^```\{(?:unit|external)_result\} .*?\n:id: (\w+)\n:records: (\w+)\n.*?\n\n(.*?)^```$",
+                  r"記録 ID　`\1` → `\2`\n\n\3", text, flags=re.M | re.S)
     text = re.sub(r"\{need\}`(\w+) <\w+>`", r"`\1`", text)
     text = re.sub(r"{{ defaults\.(\w+) }}", lambda m: saved["defaults"][m[1]], text)
     text = text.replace("現行版（版別一覧", "過去版（版別一覧")

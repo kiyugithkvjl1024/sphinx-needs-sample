@@ -206,6 +206,8 @@ function setupExplorer() {
         const id = start.value;
         const found = new Set([...walk(id, n => needs[n].up), id, ...walk(id, n => down[n] || [])]);
         view.replaceChildren();
+        const prefix = view.closest("section").querySelector("h2 .section-number")?.textContent.trim();
+        let subsection = 0;
         for (const [title, description, tiers, render] of areas) {
             const area = element("section");
             for (const kind of tiers) {
@@ -222,7 +224,9 @@ function setupExplorer() {
             if (!area.children.length) continue;
             if (title) {
                 area.className = title === "テスト仕様" ? "side-spec" : "side-result";
-                area.prepend(element("h2", title), element("p", description, "area-note"));
+                const heading = element("h3", title);
+                if (prefix) heading.prepend(element("span", `${prefix}${++subsection}. `, "section-number"));
+                area.prepend(heading, element("p", description, "area-note"));
             }
             view.append(area);
         }

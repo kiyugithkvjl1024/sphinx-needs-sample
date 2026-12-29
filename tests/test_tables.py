@@ -99,6 +99,40 @@ class FeatureTablesTest(unittest.TestCase):
             self.assertEqual(len(depths), 18, role)
             self.assertTrue(all(depth >= 2 for depth in depths), role)
 
+    def test_numbered_headings_restart_for_each_document(self):
+        for doc, expected in (
+            ("features/input", [("2", "1. "), ("2", "2. ")]),
+            (self.report_doc, [("2", "1. "), ("2", "2. "), ("2", "3. "), ("3", "3.1. ")]),
+        ):
+            with self.subTest(doc=doc):
+                html = (self.output / f"{doc}.html").read_text(encoding="utf-8")
+                self.assertNotIn('class="section-number"', re.search(r"<h1>.*?</h1>", html, re.S)[0])
+                numbers = re.findall(r'<h([2-6])><span class="section-number">([^<]+)</span>', html)
+                self.assertEqual(numbers[:len(expected)], expected)
+
+    def test_heading_numbers_match_sidebar_toc_and_disclosure(self):
+        page = (self.output / "features" / "input.html").read_text(encoding="utf-8")
+        heading = re.search(
+            r'<h2><span class="section-number">1\. </span>数字入力<a\b[^>]*href="(#[^"]+)"',
+            page,
+        )
+        self.assertIsNotNone(heading)
+        target = heading[1]
+        sidebar = page.partition('<nav data-toggle="wy-nav-shift"')[2].partition("</nav>")[0]
+        self.assertIn(f'href="{target}">1. 数字入力</a>', sidebar)
+        index = (self.output / "index.html").read_text(encoding="utf-8")
+        toc = index.partition('<div class="toctree-wrapper')[2]
+        self.assertIn(f'href="features/input.html{target}">1. 数字入力</a>', toc)
+        for title in ("1. 数字入力", "1.1. 観点定義", "1.2. 観点表", "1.3. 項目表"):
+            with self.subTest(title=title):
+                self.assertIn(f'<span class="sd-summary-text">{title}</span>', page)
+
+    def test_report_has_short_result_disclosure_headings(self):
+        report = (self.output / f"{self.report_doc}.html").read_text(encoding="utf-8")
+        self.assertRegex(
+            report, r'<summary\b[^>]*>\s*<span class="sd-summary-text">合格｜U3-06</span>',
+        )
+
     def test_report_result_columns_match_the_execution_record(self):
         self.page = self.output / f"{self.report_doc}.html"
         for role, replacement in (

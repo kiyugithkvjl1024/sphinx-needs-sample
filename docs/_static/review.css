@@ -218,17 +218,61 @@
     .rst-content :is(#common-settings,#expected-notation) table.docutils :is(th,td) { padding: 8px; }
 }
 
-/* 折り畳みの見出しと、リンクで開いた詳細が画面内に収まるようにする。 */
+/* アウトラインの縦線を開閉記号の中心に揃える。本文の右端は全階層で共通。 */
+.rst-content details.sd-dropdown {
+    --guide: 16px;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    background: transparent;
+    margin-bottom: 8px !important;
+}
+.rst-content details.sd-dropdown > summary.sd-summary-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px;
+    background: #e5eff6;
+    color: #1c4561;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+    list-style: none;
+}
+.rst-content details.sd-dropdown details.sd-dropdown > summary.sd-summary-title { background: #f0f5f9; }
+.rst-content details.sd-dropdown > summary.sd-summary-title:hover { background: #d7e8f3; }
 .rst-content .sd-summary-text { min-width: 0; overflow-wrap: anywhere; }
-/* 複数行の見出しでも、回転する矢印の高さをアイコンの大きさに保つ。 */
-.rst-content .sd-summary-state-marker { align-self: center; }
+.rst-content details.sd-dropdown > summary .sd-summary-state-marker { display: none !important; }
+.rst-content summary::-webkit-details-marker { display: none; }
+.rst-content details.sd-dropdown > summary::before {
+    content: "+";
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    flex: 0 0 16px;
+    height: 16px;
+    border: 1px solid currentColor;
+    border-radius: 2px;
+    color: #215f86;
+    background: #fff;
+    font: bold 16px/14px sans-serif;
+}
+.rst-content details.sd-dropdown[open] > summary::before { content: "−"; }
+.rst-content details.sd-dropdown > .sd-summary-content {
+    margin-left: var(--guide);
+    padding: 8px 0 0 16px;
+    border-left: 1px solid #a6bdcc;
+    min-width: 0;
+}
 .rst-content .sd-dropdown > summary:focus-visible { outline: 2px solid #215f86; outline-offset: -2px; }
 .rst-content details table.need, .rst-content section:has(> details) { scroll-margin-top: 64px; }
 .rst-content table.upstream-list { width: 100%; }
 .rst-content .wy-table-responsive table.upstream-list :is(th,td) { text-align: left; }
 .rst-content table.upstream-list a { display: inline-block; max-width: 100%; }
 @media screen and (max-width: 960px) {
-    .rst-content .sd-dropdown .sd-card-body { padding: 8px; min-width: 0; }
+    .rst-content details.sd-dropdown > summary.sd-summary-title { font-size: 15px; }
+    .rst-content details.sd-dropdown > .sd-summary-content { padding-left: 8px; }
     .rst-content table.upstream-list.labelled :is(tbody,tr) { display: block; }
     .rst-content table.upstream-list.labelled colgroup { display: none; }
     .rst-content table.upstream-list.labelled thead {

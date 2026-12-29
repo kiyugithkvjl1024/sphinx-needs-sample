@@ -48,16 +48,17 @@ class ExpectationTests(unittest.TestCase):
         }, ("<!-- record_results:cover-start -->\n<!-- record_results:cover-end -->\n"
             "<!-- record_results:records-start -->\n<!-- record_results:records-end -->\n"))
         self.assertIn("**合格 1件** / **不合格 1件** / **実行エラー 1件** / **未実施 1件**", actual)
-        self.assertIn(":::::{dropdown} 実行結果レコードを開く（全4件・単体1件／外部3件）", actual)
-        self.assertIn(":::{dropdown} 実行結果レコードの一覧表（全4件）\n\n```{needtable}", actual)
-        self.assertIn("::::{dropdown} 単体テスト結果レコードの詳細（1件・すべて合格）\n\n"
-                      ":::{dropdown} 合格｜U1-01（UR_MIN → TC_MIN）", actual)
-        self.assertIn("::::{dropdown} 外部テスト結果レコードの詳細"
-                      "（3件・合格 0件・不合格 1件・実行エラー 1件・未実施 1件）", actual)
-        self.assertIn(":::{dropdown} 不合格｜E2-01（ER_ADD → TC_ADD）", actual)
+        self.assertIn(":::::{dropdown} 6. 実行結果レコード\n\n全4件（単体 1件／外部 3件）。", actual)
+        self.assertIn(":::{dropdown} 6.1. 一覧表\n\n```{needtable}", actual)
+        self.assertIn("::::{dropdown} 6.2. 単体テスト\n\n全1件（すべて合格）。\n\n"
+                      ":::{dropdown} 合格｜U1-01\n", actual)
+        self.assertIn("::::{dropdown} 6.3. 外部テスト\n\n"
+                      "全3件（合格 0件／不合格 1件／実行エラー 1件／未実施 1件）。", actual)
+        self.assertIn(":::{dropdown} 不合格｜E2-01\n", actual)
         self.assertIn(":verdict: failed", actual)
-        self.assertIn(":::{dropdown} 未実施｜E2-02（ER_SUB → TC_SUB）", actual)
+        self.assertIn(":::{dropdown} 未実施｜E2-02\n", actual)
         self.assertIn("**skipped**（画面なし）", actual)
+        self.assertIn(":::{dropdown} 実行エラー｜E2-04\n", actual)
         self.assertIn(":id: ER_DIV\n:records: TC_DIV", actual)
         self.assertIn("**error**（RuntimeError）", actual)
         self.assertIn("\n::::\n\n:::::\n\n<!-- record_results:records-end -->", actual)

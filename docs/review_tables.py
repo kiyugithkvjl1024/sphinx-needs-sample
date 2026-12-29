@@ -270,3 +270,81 @@ def describe_sections(app, doctree, docname):
     for table in doctree.findall(nodes.table):
         if "needs_type_test_view" in table["classes"]:
             describe_section(table)
+
+
+def _direct_ref(list_item):
+    for child in list_item.children:
+        if isinstance(child, nodes.bullet_list):
+            continue
+        for ref in child.findall(nodes.reference):
+            return ref
+    return None
+
+
+def _assign_toc_numbers(bullet_list, prefix, secnumbers):
+    count = 0
+    for item in bullet_list.children:
+        if not isinstance(item, nodes.list_item):
+            continue
+        ref = _direct_ref(item)
+        if ref is None:
+            continue
+        count += 1
+        number = (*prefix, count)
+        anchor = ref.get("anchorname")
+        if anchor is not None:
+            secnumbers[anchor] = number
+        ref["secnumber"] = number
+        for child in item.children:
+            if isinstance(child, nodes.bullet_list):
+                _assign_toc_numbers(child, number, secnumbers)
+
+
+def assign_section_numbers(app, env):
+    """全文書で H2 以降の見出しに文書ごとの階層番号（1, 1.1, 1.1.1...）を振る。"""
+    previous = getattr(env, "_doc_secnumbers", {})
+    current = {}
+    updated = []
+    for docname, toc in env.tocs.items():
+        secnumbers = {}
+        for item in toc.children:
+            if not isinstance(item, nodes.list_item):
+                continue
+            ref = _direct_ref(item)
+            if ref is not None and "secnumber" in ref:
+                del ref["secnumber"]
+            for child in item.children:
+                if isinstance(child, nodes.bullet_list):
+                    _assign_toc_numbers(child, (), secnumbers)
+        if secnumbers:
+            env.toc_secnumbers[docname] = secnumbers
+            current[docname] = secnumbers
+        else:
+            env.toc_secnumbers.pop(docname, None)
+        if previous.get(docname, {}) != secnumbers:
+            updated.append(docname)
+    env._doc_secnumbers = current
+    return updated
+
+
+def _number_doctree_sections(section, prefix, secnumbers):
+    count = 0
+    for child in section.children:
+        if not isinstance(child, nodes.section):
+            continue
+        count += 1
+        number = (*prefix, count)
+        anchor = "#" + child["ids"][0] if child.get("ids") else None
+        if anchor is None or anchor not in secnumbers:
+            title = next((c for c in child.children if isinstance(c, nodes.title)), None)
+            if title is not None and not title.get("secnumber"):
+                title["secnumber"] = number
+        _number_doctree_sections(child, number, secnumbers)
+
+
+def number_sections(app, doctree, docname):
+    """doctree-resolved で動的追加された節にも同じ規則で階層番号を補う。"""
+    secnumbers = app.env.toc_secnumbers.get(docname, {})
+    for child in doctree.children:
+        if isinstance(child, nodes.section):
+            _number_doctree_sections(child, (), secnumbers)

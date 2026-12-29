@@ -1,10 +1,10 @@
 # E2　四則演算モデルの生成（外部テスト仕様）
 
-::::{dropdown} 外部テスト仕様の概要・定義を開く（TS_MODEL｜対象要求: REQ_MODEL）
+::::{dropdown} 概要
 
-電卓画面から四則演算モデルを生成する外部テスト仕様である。
+対象要求: {need}`REQ_MODEL <REQ_MODEL>`。電卓画面から四則演算モデルを生成する外部テスト仕様である。
 
-:::{dropdown} 外部テスト仕様カード（TS_MODEL）
+:::{dropdown} TS_MODEL
 
 ```{external_spec} 四則演算モデルの生成
 :id: TS_MODEL
@@ -20,9 +20,11 @@
 
 ## 演算の種類と除数の境界
 
-::::{dropdown} 演算の種類と除数の境界の内容を開く（TV_MODEL｜組合せ・デシジョンテーブル）
+::::{dropdown} 1. 演算と除数の境界
 
-:::{dropdown} テスト目的・内容と観点定義（TV_MODEL）：四則演算と除数境界に応じた保存 JSON とプレビューの一致を確認
+:::{dropdown} 1.1. 観点定義
+
+観点 ID: `TV_MODEL` ／ 分類: 組合せ・デシジョンテーブル
 
 ```{test_view} 演算の種類と除数の境界
 :id: TV_MODEL
@@ -36,7 +38,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 1.2. 観点表
 
 **観点表**
 
@@ -49,7 +51,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 1.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -62,7 +64,7 @@
 
 ::::
 
-:::{dropdown} 関連文書への参照
+:::{dropdown} 関連文書
 
 対応する要求は {doc}`../requirements`、仕様は {doc}`../spec`、設計は {doc}`../design`、実装対応表は {doc}`../implementation`、実行結果とテスト対象の版はテスト報告書（{doc}`../report`）を参照する。
 

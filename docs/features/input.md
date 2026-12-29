@@ -1,10 +1,10 @@
 # E1　式の入力と出力先の選択（外部テスト仕様）
 
-::::{dropdown} 外部テスト仕様の概要・定義を開く（TS_INPUT｜対象要求: REQ_INPUT）
+::::{dropdown} 概要
 
-電卓画面で式と出力先を指定する操作の外部テスト仕様である。
+対象要求: {need}`REQ_INPUT <REQ_INPUT>`。電卓画面で式と出力先を指定する操作の外部テスト仕様である。
 
-:::{dropdown} 外部テスト仕様カード（TS_INPUT）
+:::{dropdown} TS_INPUT
 
 ```{external_spec} 式の入力と出力先の選択
 :id: TS_INPUT
@@ -20,9 +20,11 @@
 
 ## 数字入力
 
-::::{dropdown} 数字入力の内容を開く（TV_DIGIT｜状態遷移）
+::::{dropdown} 1. 数字入力
 
-:::{dropdown} テスト目的・内容と観点定義（TV_DIGIT）：数字キーの入力を順序どおり式表示に反映することを確認
+:::{dropdown} 1.1. 観点定義
+
+観点 ID: `TV_DIGIT` ／ 分類: 状態遷移
 
 ```{test_view} 数字入力
 :id: TV_DIGIT
@@ -36,7 +38,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 1.2. 観点表
 
 **観点表**
 
@@ -49,7 +51,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 1.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -64,9 +66,11 @@
 
 ## 演算キー
 
-::::{dropdown} 演算キーの内容を開く（TV_OPERATOR｜状態遷移）
+::::{dropdown} 2. 演算キー
 
-:::{dropdown} テスト目的・内容と観点定義（TV_OPERATOR）：四則演算キーに対応する演算子を式表示に追加することを確認
+:::{dropdown} 2.1. 観点定義
+
+観点 ID: `TV_OPERATOR` ／ 分類: 状態遷移
 
 ```{test_view} 演算キー
 :id: TV_OPERATOR
@@ -80,7 +84,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 2.2. 観点表
 
 **観点表**
 
@@ -93,7 +97,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 2.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -108,9 +112,11 @@
 
 ## 1字削除
 
-::::{dropdown} 1字削除の内容を開く（TV_DELETE｜状態遷移）
+::::{dropdown} 3. 1字削除
 
-:::{dropdown} テスト目的・内容と観点定義（TV_DELETE）：削除キーで末尾から1文字ずつ削除することを確認
+:::{dropdown} 3.1. 観点定義
+
+観点 ID: `TV_DELETE` ／ 分類: 状態遷移
 
 ```{test_view} 1字削除
 :id: TV_DELETE
@@ -124,7 +130,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 3.2. 観点表
 
 **観点表**
 
@@ -137,7 +143,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 3.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -152,9 +158,11 @@
 
 ## 全消去
 
-::::{dropdown} 全消去の内容を開く（TV_CLEAR｜状態遷移）
+::::{dropdown} 4. 全消去
 
-:::{dropdown} テスト目的・内容と観点定義（TV_CLEAR）：クリアキーで式表示をすべて消去することを確認
+:::{dropdown} 4.1. 観点定義
+
+観点 ID: `TV_CLEAR` ／ 分類: 状態遷移
 
 ```{test_view} 全消去
 :id: TV_CLEAR
@@ -168,7 +176,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 4.2. 観点表
 
 **観点表**
 
@@ -181,7 +189,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 4.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -196,9 +204,11 @@
 
 ## ファイル選択の確定と中止
 
-::::{dropdown} ファイル選択の確定と中止の内容を開く（TV_PICK｜状態遷移）
+::::{dropdown} 5. ファイル選択
 
-:::{dropdown} テスト目的・内容と観点定義（TV_PICK）：参照の確定による出力先更新とキャンセルによる元パス維持を確認
+:::{dropdown} 5.1. 観点定義
+
+観点 ID: `TV_PICK` ／ 分類: 状態遷移
 
 ```{test_view} ファイル選択の確定と中止
 :id: TV_PICK
@@ -212,7 +222,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 5.2. 観点表
 
 **観点表**
 
@@ -225,7 +235,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 5.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -240,9 +250,11 @@
 
 ## 入力不備の通知
 
-::::{dropdown} 入力不備の通知の内容を開く（TV_REJECT｜異常応答・エラー推測）
+::::{dropdown} 6. 入力不備の通知
 
-:::{dropdown} テスト目的・内容と観点定義（TV_REJECT）：不正な式での生成指示に対する理由別エラー通知と式保持を確認
+:::{dropdown} 6.1. 観点定義
+
+観点 ID: `TV_REJECT` ／ 分類: 異常応答・エラー推測
 
 ```{test_view} 入力不備の通知
 :id: TV_REJECT
@@ -256,7 +268,7 @@
 
 :::
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 6.2. 観点表
 
 **観点表**
 
@@ -269,7 +281,7 @@
 
 :::
 
-:::{dropdown} 項目表（共通の条件・共通の期待値・テスト項目）
+:::{dropdown} 6.3. 項目表
 
 ```{needtable}
 :class: review-items
@@ -282,7 +294,7 @@
 
 ::::
 
-:::{dropdown} 関連文書への参照
+:::{dropdown} 関連文書
 
 対応する要求は {doc}`../requirements`、仕様は {doc}`../spec`、設計は {doc}`../design`、実装対応表は {doc}`../implementation`、実行結果とテスト対象の版はテスト報告書（{doc}`../report`）を参照する。
 

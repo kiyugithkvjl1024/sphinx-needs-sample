@@ -4,11 +4,11 @@ orphan: true
 
 # 四則演算モデル生成ツールの仕様書
 
-::::{dropdown} 本書の概要・章構成・優先度基準・関連文書を開く
+::::{dropdown} 概要
 
 本書は、要求仕様書（{doc}`requirements`）の各要求を合否判定可能な振る舞いへと具体化した仕様（`SP_*`・全37件）を定義する独立した仕様書である。設計は {doc}`design`、ソースコードとの対応は {doc}`implementation`、検証するテスト項目は {doc}`index` および各仕様カード内のリンクから辿れる。
 
-:::{dropdown} 章の構成（全37件）
+:::{dropdown} 章の構成
 
 ```{table}
 :class: upstream-list
@@ -22,7 +22,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 仕様の粒度と優先度（priority）の基準
+:::{dropdown} 優先度基準
 
 - **仕様の粒度**: 1つの仕様 ID（`SP_*`）に、合否を個別に判定できる振る舞いを1つ記載する。
 - **他文書との対応**: 各仕様カード内のリンクから、上流の要求（{doc}`requirements`）、下流の設計（{doc}`design`）、および「検証するテスト項目」（{doc}`items`）へ直接辿れる。
@@ -41,7 +41,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 関連文書（別文書）
+:::{dropdown} 関連文書
 
 | 役割 | 文書 | 内容 |
 |---|---|---|
@@ -60,11 +60,11 @@ orphan: true
 (spec-input)=
 ## 電卓画面で式と保存先を指定し、誤入力を修正できる
 
-:::::{dropdown} この章の仕様を開く（対象要求: REQ_INPUT・全9件）
+:::::{dropdown} 1. 入力・編集と式検証
 
-対象要求: {need}`REQ_INPUT <REQ_INPUT>`。キー入力・編集・保存先選択（6件）と、起動前の式検証（3件）を定義する。
+対象要求: {need}`REQ_INPUT <REQ_INPUT>`（全9件）。キー入力・編集・保存先選択（6件）と、起動前の式検証（3件）を定義する。
 
-:::{dropdown} この章の仕様と設計・テスト項目の対応一覧（9件）
+:::{dropdown} 1.1. 対応一覧
 
 ```{needtable}
 :style: table
@@ -75,9 +75,11 @@ orphan: true
 
 :::
 
-::::{dropdown} 電卓画面の入力・編集とファイル参照（6件）
+::::{dropdown} 1.2. 入力・編集と参照
 
-:::{dropdown} SP_DIGIT［低］数字キーを押すと、押した数字が式の末尾に加わる
+電卓画面の入力・編集とファイル参照に関する仕様（6件）。
+
+:::{dropdown} SP_DIGIT 数字キー入力
 
 ```{spec} 数字キーを押すと、押した数字が式の末尾に加わる
 :id: SP_DIGIT
@@ -87,7 +89,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_OPERATOR［低］四則演算キーは式に対応する半角記号（+、-、*、/）を追加する
+:::{dropdown} SP_OPERATOR 四則演算キー
 
 ```{spec} 四則演算キーは式に対応する半角記号（+、-、*、/）を追加する
 :id: SP_OPERATOR
@@ -97,7 +99,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_BACK［低］1字削除で式の末尾だけを取り除く
+:::{dropdown} SP_BACK 1字削除
 
 ```{spec} 1字削除で式の末尾だけを取り除く
 :id: SP_BACK
@@ -107,7 +109,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_CLEAR［低］クリアで式全体を空にする
+:::{dropdown} SP_CLEAR 式全体のクリア
 
 ```{spec} クリアで式全体を空にする
 :id: SP_CLEAR
@@ -117,7 +119,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_PICK［中］参照で確定したファイルのパスが出力先欄に入る
+:::{dropdown} SP_PICK 参照でのパス確定
 
 ```{spec} 参照で確定したファイルのパスが出力先欄に入る
 :id: SP_PICK
@@ -127,7 +129,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_CANCEL［中］参照をキャンセルすると元のパスを維持する
+:::{dropdown} SP_CANCEL 参照のキャンセル
 
 ```{spec} 参照をキャンセルすると元のパスを維持する
 :id: SP_CANCEL
@@ -139,9 +141,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 入力式の分解・検証（3件）
+::::{dropdown} 1.3. 式の分解・検証
 
-:::{dropdown} SP_SYNTAX［中］2つの整数と演算子1個の形でない式は起動前に InvalidExpression で拒否する
+起動前の式検証に関する仕様（3件）。
+
+:::{dropdown} SP_SYNTAX 式の書式検証
 
 ```{spec} 2つの整数と演算子1個の形でない式は起動前に InvalidExpression で拒否する
 :id: SP_SYNTAX
@@ -151,7 +155,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_LIMIT［中］片方でも5桁以上なら起動前に InvalidExpression で拒否する
+:::{dropdown} SP_LIMIT 入力桁数の上限
 
 ```{spec} 片方でも5桁以上なら起動前に InvalidExpression で拒否する
 :id: SP_LIMIT
@@ -161,7 +165,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_ZERO［中］除数が0なら起動前に DivisionByZero で拒否する
+:::{dropdown} SP_ZERO ゼロ除算の拒否
 
 ```{spec} 除数が0なら起動前に DivisionByZero で拒否する
 :id: SP_ZERO
@@ -178,11 +182,11 @@ orphan: true
 (spec-model)=
 ## 入力した四則演算をブロック図として保存・確認できる
 
-::::{dropdown} この章の仕様を開く（対象要求: REQ_MODEL・全8件）
+::::{dropdown} 2. ブロック図の保存と確認
 
-対象要求: {need}`REQ_MODEL <REQ_MODEL>`。演算ブロック種別、定数、配線、配置座標、および画面プレビュー（8件）を定義する。
+対象要求: {need}`REQ_MODEL <REQ_MODEL>`（全8件）。演算ブロック種別、定数、配線、配置座標、および画面プレビューを定義する。
 
-:::{dropdown} この章の仕様と設計・テスト項目の対応一覧（8件）
+:::{dropdown} 2.1. 対応一覧
 
 ```{needtable}
 :style: table
@@ -193,7 +197,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_ADD［高］加算なら OP に Add を置く
+:::{dropdown} SP_ADD 加算ブロック
 
 ```{spec} 加算なら OP に Add を置く
 :id: SP_ADD
@@ -203,7 +207,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_SUB［高］減算なら OP に Subtract を置く
+:::{dropdown} SP_SUB 減算ブロック
 
 ```{spec} 減算なら OP に Subtract を置く
 :id: SP_SUB
@@ -213,7 +217,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_MUL［高］乗算なら OP に Multiply を置く
+:::{dropdown} SP_MUL 乗算ブロック
 
 ```{spec} 乗算なら OP に Multiply を置く
 :id: SP_MUL
@@ -223,7 +227,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_DIV［高］除算なら OP に Divide を置く
+:::{dropdown} SP_DIV 除算ブロック
 
 ```{spec} 除算なら OP に Divide を置く
 :id: SP_DIV
@@ -233,7 +237,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_CONSTANT［高］左右の入力値をそれぞれ定数ブロック A、B に設定する
+:::{dropdown} SP_CONSTANT 定数 A・B
 
 ```{spec} 左右の入力値をそれぞれ定数ブロック A、B に設定する
 :id: SP_CONSTANT
@@ -243,7 +247,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_WIRE［高］A を OP の端子1、B を端子2、OP の出力を Outport の Y に接続する
+:::{dropdown} SP_WIRE ブロック間配線
 
 ```{spec} A を OP の端子1、B を端子2、OP の出力を Outport の Y に接続する
 :id: SP_WIRE
@@ -253,7 +257,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_LAYOUT［低］A、B、OP、Y の位置を順に (40,40)、(40,140)、(200,90)、(360,90) とする
+:::{dropdown} SP_LAYOUT ブロック配置
 
 ```{spec} A、B、OP、Y の位置を順に (40,40)、(40,140)、(200,90)、(360,90) とする
 :id: SP_LAYOUT
@@ -263,7 +267,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_PREVIEW［低］保存成功後、生成した演算ブロックを画面に表示する
+:::{dropdown} SP_PREVIEW プレビュー表示
 
 ```{spec} 保存成功後、生成した演算ブロックを画面に表示する
 :id: SP_PREVIEW
@@ -278,11 +282,11 @@ orphan: true
 (spec-run)=
 ## 生成を指示し、処理の終了と保存の成否を後から確認できる
 
-:::::{dropdown} この章の仕様を開く（対象要求: REQ_RUN・全20件）
+:::::{dropdown} 3. 生成実行・保存・ログ
 
-対象要求: {need}`REQ_RUN <REQ_RUN>`。プロセス起動・重複防止・保存・パス検証・異常保護・ログ記録・起動設定（20件）を定義する。
+対象要求: {need}`REQ_RUN <REQ_RUN>`（全20件）。プロセス起動・重複防止・保存・パス検証・異常保護・ログ記録・起動設定を定義する。
 
-:::{dropdown} この章の仕様と設計・テスト項目の対応一覧（20件）
+:::{dropdown} 3.1. 対応一覧
 
 ```{needtable}
 :style: table
@@ -293,9 +297,11 @@ orphan: true
 
 :::
 
-::::{dropdown} 生成実行・保存・完了通知（6件）
+::::{dropdown} 3.2. 生成実行と保存
 
-:::{dropdown} SP_START［中］有効な式とパスで生成を押すと MATLAB スタブを別プロセスで1回起動する
+生成実行・保存・完了通知に関する仕様（6件）。
+
+:::{dropdown} SP_START スタブ起動
 
 ```{spec} 有効な式とパスで生成を押すと MATLAB スタブを別プロセスで1回起動する
 :id: SP_START
@@ -305,7 +311,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_BUSY［中］処理中は生成ボタンを無効にして重複起動を防ぐ
+:::{dropdown} SP_BUSY 処理中の操作制限
 
 ```{spec} 処理中は生成ボタンを無効にして重複起動を防ぐ
 :id: SP_BUSY
@@ -317,7 +323,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_CLOSE［中］正常応答後は起動したプロセスの終了を確認してから保存する
+:::{dropdown} SP_CLOSE 終了確認後の保存
 
 ```{spec} 正常応答後は起動したプロセスの終了を確認してから保存する
 :id: SP_CLOSE
@@ -327,7 +333,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_SAVE［高］指定した絶対パスにモデルを UTF-8 の JSON として保存する
+:::{dropdown} SP_SAVE JSON 保存
 
 ```{spec} 指定した絶対パスにモデルを UTF-8 の JSON として保存する
 :id: SP_SAVE
@@ -337,7 +343,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_REPLACE［高］保存に成功したら既存モデルを新しいモデルで全置換する
+:::{dropdown} SP_REPLACE 既存モデル置換
 
 ```{spec} 保存に成功したら既存モデルを新しいモデルで全置換する
 :id: SP_REPLACE
@@ -347,7 +353,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_COMPLETE［低］保存成功後、画面に「生成完了」を表示する
+:::{dropdown} SP_COMPLETE 完了通知
 
 ```{spec} 保存成功後、画面に「生成完了」を表示する
 :id: SP_COMPLETE
@@ -359,9 +365,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 出力先パスの検証（3件）
+::::{dropdown} 3.3. 出力先パス検証
 
-:::{dropdown} SP_ABSOLUTE［中］相対パスを指定すると起動前に InvalidPath で拒否する
+出力先パスの検証に関する仕様（3件）。
+
+:::{dropdown} SP_ABSOLUTE 相対パス拒否
 
 ```{spec} 相対パスを指定すると起動前に InvalidPath で拒否する
 :id: SP_ABSOLUTE
@@ -371,7 +379,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_SUFFIX［中］拡張子が .json 以外なら起動前に InvalidPath で拒否する（大文字小文字は区別しない）
+:::{dropdown} SP_SUFFIX 拡張子検証
 
 ```{spec} 拡張子が .json 以外なら起動前に InvalidPath で拒否する（大文字小文字は区別しない）
 :id: SP_SUFFIX
@@ -381,7 +389,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_FOLDER［中］親フォルダがない場合は起動前に InvalidPath で拒否する
+:::{dropdown} SP_FOLDER 親フォルダ検証
 
 ```{spec} 親フォルダがない場合は起動前に InvalidPath で拒否する
 :id: SP_FOLDER
@@ -393,9 +401,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 異常応答・タイムアウト時の保護（3件）
+::::{dropdown} 3.4. 異常時の保護
 
-:::{dropdown} SP_RESPONSE［高］スタブの出力がモデルの契約と異なる場合は StubError を表示する
+異常応答・タイムアウト時の保護に関する仕様（3件）。
+
+:::{dropdown} SP_RESPONSE 異常応答通知
 
 ```{spec} スタブの出力がモデルの契約と異なる場合は StubError を表示する
 :id: SP_RESPONSE
@@ -405,7 +415,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_TIMEOUT［中］応答期限を超えたスタブを強制終了して回収する
+:::{dropdown} SP_TIMEOUT タイムアウト
 
 ```{spec} 応答期限を超えたスタブを強制終了して回収する
 :id: SP_TIMEOUT
@@ -417,7 +427,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_PRESERVE［高］スタブの異常時は既存モデルのバイト列を保持する
+:::{dropdown} SP_PRESERVE 既存モデル保護
 
 ```{spec} スタブの異常時は既存モデルのバイト列を保持する
 :id: SP_PRESERVE
@@ -429,9 +439,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} ログ記録（3件）
+::::{dropdown} 3.5. ログ記録
 
-:::{dropdown} SP_LOG［中］成功時のログに start、generated、close、saved の順で記録する
+ログ記録に関する仕様（3件）。
+
+:::{dropdown} SP_LOG 成功時ログ順序
 
 ```{spec} 成功時のログに start、generated、close、saved の順で記録する
 :id: SP_LOG
@@ -441,7 +453,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_APPEND［高］再生成時は前回までのログを残して末尾に追加する
+:::{dropdown} SP_APPEND ログの追記
 
 ```{spec} 再生成時は前回までのログを残して末尾に追加する
 :id: SP_APPEND
@@ -451,7 +463,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_ERROR_LOG［中］失敗時はログの末尾に error と理由コードを記録する
+:::{dropdown} SP_ERROR_LOG 失敗時ログ
 
 ```{spec} 失敗時はログの末尾に error と理由コードを記録する
 :id: SP_ERROR_LOG
@@ -465,9 +477,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 保存失敗・競合・応答期限・終了待機・起動設定（5件）
+::::{dropdown} 3.6. 障害・期限・設定
 
-:::{dropdown} SP_SAVE_ERROR［高］モデルの置換に失敗したときは既存のバイト列を保持し、SaveError を表示する
+保存失敗・競合・応答期限・終了待機・起動設定に関する仕様（5件）。
+
+:::{dropdown} SP_SAVE_ERROR 保存失敗
 
 ```{spec} モデルの置換に失敗したときは既存のバイト列を保持し、SaveError を表示する
 :id: SP_SAVE_ERROR
@@ -477,7 +491,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_CONFLICT［高］モデルとログが同一ファイルを指す場合は起動前に InvalidPath で拒否し、ファイルを変更しない
+:::{dropdown} SP_CONFLICT パス競合拒否
 
 ```{spec} モデルとログが同一ファイルを指す場合は起動前に InvalidPath で拒否し、ファイルを変更しない
 :id: SP_CONFLICT
@@ -487,7 +501,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_DEADLINE［中］スタブへの応答待ちには標準で10秒の期限を設定する
+:::{dropdown} SP_DEADLINE 標準応答期限
 
 ```{spec} スタブへの応答待ちには標準で10秒の期限を設定する
 :id: SP_DEADLINE
@@ -497,7 +511,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_WAIT_CLOSE［中］生成中の終了要求には「生成処理の終了を待っています。」と表示し、処理完了後に画面を閉じる
+:::{dropdown} SP_WAIT_CLOSE 終了待機
 
 ```{spec} 生成中の終了要求には「生成処理の終了を待っています。」と表示し、処理完了後に画面を閉じる
 :id: SP_WAIT_CLOSE
@@ -507,7 +521,7 @@ orphan: true
 
 :::
 
-:::{dropdown} SP_INI［中］INI で指定したモデルとログの相対パスは INI のあるフォルダを基準に解決する
+:::{dropdown} SP_INI INI パス解決
 
 ```{spec} INI で指定したモデルとログの相対パスは INI のあるフォルダを基準に解決する
 :id: SP_INI

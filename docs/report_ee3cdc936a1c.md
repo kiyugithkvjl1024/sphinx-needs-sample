@@ -9,7 +9,7 @@ orphan: true
 
 過去版の記録である。表と実行結果は記録時点の値であり、別文書へのリンクは現行版を指す。
 
-::::{dropdown} 表紙シートを開く（土台のテスト仕様書 Ver・テスト対象 Ver・テスト方針・テスト範囲・結果サマリ）
+::::{dropdown} 1. 表紙シート
 
 <!-- record_results:cover-start -->
 
@@ -26,7 +26,7 @@ orphan: true
 
 <!-- record_results:cover-end -->
 
-:::{dropdown} テスト方針
+:::{dropdown} 1.1. テスト方針
 
 - 要求仕様書（{doc}`requirements`）・仕様書（{doc}`spec`）・設計書（{doc}`design`）・実装対応表（{doc}`implementation`）に対応づけたテスト仕様書（{doc}`index`・ベース Ver: `ee3cdc936a1c`）を上位文書とし、単体テスト（U1〜U3）と外部テスト（E1〜E4）の実行結果を記録・報告する。
 - 単体テストでは境界値分析・同値分割・エラー推測により、式の解析関数・モデル構築関数・生成エンジンの異常応答を関数単位で切り分けて検証する。
@@ -35,7 +35,7 @@ orphan: true
 
 :::
 
-:::{dropdown} テスト範囲
+:::{dropdown} 1.2. テスト範囲
 
 - **実施対象（全57件）**:
   - 単体テスト（18件）: U1 式の解析（8件）、U2 ブロックの構築（4件）、U3 生成処理の異常応答（6件）
@@ -47,7 +47,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 実行前提と版情報の算出方法
+:::{dropdown} 1.3. 実行前提と版算出
 
 外部テストは Tk の画面を起動し、ボタンと入力欄を操作する。ファイル選択では OS のダイアログの戻り値を指定する。モデル生成には別プロセスの Python 製 MATLAB スタブを使う。実際の MATLAB、Simulink、Windows バッチは今回の実行対象外である。
 
@@ -55,7 +55,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 関連文書（別文書）
+:::{dropdown} 1.4. 関連文書
 
 | 役割 | 文書 | 内容 |
 |---|---|---|
@@ -74,11 +74,11 @@ orphan: true
 (report-ee3cdc936a1c-common-settings)=
 ## 共通設定と期待値の表記
 
-::::{dropdown} 共通設定と期待値の表記を開く
+::::{dropdown} 2. 共通設定と表記
 
 項目表で明記しない条件および「—」のセルは共通設定に従う。テスト仕様書の {ref}`common-settings` および {ref}`expected-notation` と同一の前提を適用する。
 
-:::{dropdown} 共通設定の一覧表
+:::{dropdown} 2.1. 共通設定
 
 | 項目 | 共通値 | 備考 |
 |---|---|---|
@@ -91,7 +91,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 期待値の表記一覧表
+:::{dropdown} 2.2. 期待値の表記
 
 | 表記 | 内容 |
 |---|---|
@@ -113,15 +113,15 @@ orphan: true
 
 ### U1　式の解析
 
-:::::{dropdown} U1　式の解析の報告を開く（UT_PARSE｜8件）
+:::::{dropdown} 3.1. U1 式の解析
 
-上位テスト仕様: `UT_PARSE`（{doc}`features/parse`）。
+上位テスト仕様: `UT_PARSE`（{doc}`features/parse`・全8件）。
 
-::::{dropdown} 整数の範囲と桁数（TV_LIMIT｜4件）
+::::{dropdown} 3.1.1. 整数の範囲と桁数
 
-観点定義: `TV_LIMIT`。
+観点定義: `TV_LIMIT`（4件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -137,7 +137,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -152,11 +152,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 先頭ゼロと数値変換（TV_ZERO｜2件）
+::::{dropdown} 3.1.2. 先頭ゼロと数値変換
 
-観点定義: `TV_ZERO`。
+観点定義: `TV_ZERO`（2件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -169,7 +169,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -182,11 +182,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 構文違反（TV_SYNTAX｜2件）
+::::{dropdown} 3.1.3. 構文違反
 
-観点定義: `TV_SYNTAX`。
+観点定義: `TV_SYNTAX`（2件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -199,7 +199,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -216,15 +216,15 @@ orphan: true
 
 ### U2　ブロックの構築
 
-:::::{dropdown} U2　ブロックの構築の報告を開く（UT_MODEL｜4件）
+:::::{dropdown} 3.2. U2 ブロックの構築
 
-上位テスト仕様: `UT_MODEL`（{doc}`features/blocks`）。
+上位テスト仕様: `UT_MODEL`（{doc}`features/blocks`・全4件）。
 
-::::{dropdown} 演算子と端子順（TV_BLOCK｜4件）
+::::{dropdown} 3.2.1. 演算子と端子順
 
-観点定義: `TV_BLOCK`。
+観点定義: `TV_BLOCK`（4件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -239,7 +239,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -260,15 +260,15 @@ orphan: true
 
 ### U3　生成処理の異常応答
 
-:::::{dropdown} U3　生成処理の異常応答の報告を開く（UT_RUN｜6件）
+:::::{dropdown} 3.3. U3 生成処理の異常応答
 
-上位テスト仕様: `UT_RUN`（{doc}`features/engine`）。
+上位テスト仕様: `UT_RUN`（{doc}`features/engine`・全6件）。
 
-::::{dropdown} スタブの終了と応答（TV_RESPONSE｜3件）
+::::{dropdown} 3.3.1. スタブの終了と応答
 
-観点定義: `TV_RESPONSE`。
+観点定義: `TV_RESPONSE`（3件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -282,7 +282,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -300,11 +300,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} モデル保存とログ出力（TV_STORAGE｜3件）
+::::{dropdown} 3.3.2. モデル保存とログ出力
 
-観点定義: `TV_STORAGE`。
+観点定義: `TV_STORAGE`（3件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -318,7 +318,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -342,15 +342,15 @@ orphan: true
 
 ### E1　式の入力と出力先の選択
 
-:::::{dropdown} E1　式の入力と出力先の選択の報告を開く（TS_INPUT｜20件）
+:::::{dropdown} 4.1. E1 式の入力と出力先
 
-上位テスト仕様: `TS_INPUT`（{doc}`features/input`）。
+上位テスト仕様: `TS_INPUT`（{doc}`features/input`・全20件）。
 
-::::{dropdown} 数字入力（TV_DIGIT｜3件）
+::::{dropdown} 4.1.1. 数字入力
 
-観点定義: `TV_DIGIT`。
+観点定義: `TV_DIGIT`（3件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -364,7 +364,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -382,11 +382,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 演算キー（TV_OPERATOR｜4件）
+::::{dropdown} 4.1.2. 演算キー
 
-観点定義: `TV_OPERATOR`。
+観点定義: `TV_OPERATOR`（4件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -401,7 +401,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -420,11 +420,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 1字削除（TV_DELETE｜4件）
+::::{dropdown} 4.1.3. 1字削除
 
-観点定義: `TV_DELETE`。
+観点定義: `TV_DELETE`（4件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -440,7 +440,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -459,11 +459,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 全消去（TV_CLEAR｜4件）
+::::{dropdown} 4.1.4. 全消去
 
-観点定義: `TV_CLEAR`。
+観点定義: `TV_CLEAR`（4件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -479,7 +479,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -498,11 +498,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} ファイル選択の確定と中止（TV_PICK｜2件）
+::::{dropdown} 4.1.5. ファイル選択
 
-観点定義: `TV_PICK`。
+観点定義: `TV_PICK`（2件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -515,7 +515,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -532,11 +532,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 入力不備の通知（TV_REJECT｜3件）
+::::{dropdown} 4.1.6. 入力不備の通知
 
-観点定義: `TV_REJECT`。
+観点定義: `TV_REJECT`（3件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -550,7 +550,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -570,15 +570,15 @@ orphan: true
 
 ### E2　四則演算モデルの生成
 
-:::::{dropdown} E2　四則演算モデルの生成の報告を開く（TS_MODEL｜5件）
+:::::{dropdown} 4.2. E2 四則演算モデル生成
 
-上位テスト仕様: `TS_MODEL`（{doc}`features/model`）。
+上位テスト仕様: `TS_MODEL`（{doc}`features/model`・全5件）。
 
-::::{dropdown} 演算の種類と除数の境界（TV_MODEL｜5件）
+::::{dropdown} 4.2.1. 演算種別と除数境界
 
-観点定義: `TV_MODEL`。
+観点定義: `TV_MODEL`（5件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -595,7 +595,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -617,15 +617,15 @@ orphan: true
 
 ### E3　起動・終了とファイル出力
 
-:::::{dropdown} E3　起動・終了とファイル出力の報告を開く（TS_RUN｜12件）
+:::::{dropdown} 4.3. E3 起動・終了と出力
 
-上位テスト仕様: `TS_RUN`（{doc}`features/run`）。
+上位テスト仕様: `TS_RUN`（{doc}`features/run`・全12件）。
 
-::::{dropdown} 初回生成と上書き（TV_SAVE｜3件）
+::::{dropdown} 4.3.1. 初回生成と上書き
 
-観点定義: `TV_SAVE`。
+観点定義: `TV_SAVE`（3件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -640,7 +640,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -656,11 +656,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 異常応答とタイムアウト（TV_STOP｜3件）
+::::{dropdown} 4.3.2. 異常とタイムアウト
 
-観点定義: `TV_STOP`。
+観点定義: `TV_STOP`（3件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -675,7 +675,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -693,11 +693,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 保存先の受付条件（TV_PATH｜4件）
+::::{dropdown} 4.3.3. 保存先の受付条件
 
-観点定義: `TV_PATH`。
+観点定義: `TV_PATH`（4件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -715,7 +715,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -732,11 +732,11 @@ orphan: true
 
 ::::
 
-::::{dropdown} 保存の失敗とパスの競合（TV_WRITE｜2件）
+::::{dropdown} 4.3.4. 保存失敗とパス競合
 
-観点定義: `TV_WRITE`。
+観点定義: `TV_WRITE`（2件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -749,7 +749,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -770,15 +770,15 @@ orphan: true
 
 ### E4　起動設定と生成中の操作
 
-:::::{dropdown} E4　起動設定と生成中の操作の報告を開く（TS_SESSION｜2件）
+:::::{dropdown} 4.4. E4 起動設定と操作制御
 
-上位テスト仕様: `TS_SESSION`（{doc}`features/session`）。
+上位テスト仕様: `TS_SESSION`（{doc}`features/session`・全2件）。
 
-::::{dropdown} 起動設定と生成中の操作（TV_SESSION｜2件）
+::::{dropdown} 4.4.1. 起動設定と操作制御
 
-観点定義: `TV_SESSION`。
+観点定義: `TV_SESSION`（2件）。
 
-:::{dropdown} 観点表と選定理由（星取り表・補足列）
+:::{dropdown} 観点表
 
 **観点表**
 
@@ -791,7 +791,7 @@ orphan: true
 
 :::
 
-:::{dropdown} 項目表と実行結果（結果・対象外の理由・テスト対象の版）
+:::{dropdown} 項目表
 
 **項目表**
 
@@ -812,11 +812,11 @@ orphan: true
 
 ## 対象外・省略の報告
 
-::::{dropdown} 対象外・省略の報告を開く（実行対象外 3件・組み合わせ省略 5件）
+::::{dropdown} 5. 対象外・省略の報告
 
-実行対象外とした範囲および理由付きで省略した組み合わせを報告する。いずれも合格には数えない。リスク・代替確認・見直し条件の詳細は {doc}`omissions` を参照する。
+実行対象外 3件・組み合わせ省略 5件（計8件）を報告する。いずれも合格には数えない。リスク・代替確認・見直し条件の詳細は {doc}`omissions` を参照する。
 
-:::{dropdown} 対象外・省略の一覧表（全8件）
+:::{dropdown} 5.1. 対象外・省略一覧
 
 | ID | 対象外・省略項目 | 対象 | 理由 | 承認 |
 | --- | --- | --- | --- | --- |
@@ -837,9 +837,11 @@ orphan: true
 
 <!-- record_results:records-start -->
 
-:::::{dropdown} 実行結果レコードを開く（全57件・単体18件／外部39件）
+:::::{dropdown} 6. 実行結果レコード
 
-:::{dropdown} 実行結果レコードの一覧表（全57件）
+全57件（単体 18件／外部 39件）。
+
+:::{dropdown} 6.1. 一覧表
 
 | ID | 項目 | 判定 | テスト対象 Ver |
 | --- | --- | --- | --- |
@@ -903,9 +905,13 @@ orphan: true
 
 :::
 
-::::{dropdown} 単体テスト結果レコードの詳細（18件・すべて合格）
+::::{dropdown} 6.2. 単体テスト
 
-:::{dropdown} 合格｜U3-06（UR_ALIAS → TC_ALIAS）出力とログが同一
+全18件（すべて合格）。
+
+:::{dropdown} 合格｜U3-06
+
+記録 ID　`UR_ALIAS` → `TC_ALIAS`
 
 検証内容　U3-06　出力とログが同一
 
@@ -914,7 +920,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U3-02（UR_BAD_JSON → TC_BAD_JSON）不正JSON
+:::{dropdown} 合格｜U3-02
+
+記録 ID　`UR_BAD_JSON` → `TC_BAD_JSON`
 
 検証内容　U3-02　不正JSON
 
@@ -923,7 +931,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U3-03（UR_BAD_MODEL → TC_BAD_MODEL）ブロック欠落
+:::{dropdown} 合格｜U3-03
+
+記録 ID　`UR_BAD_MODEL` → `TC_BAD_MODEL`
 
 検証内容　U3-03　ブロック欠落
 
@@ -932,7 +942,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U2-01（UR_BLOCK_ADD → TC_BLOCK_ADD）加算の構築
+:::{dropdown} 合格｜U2-01
+
+記録 ID　`UR_BLOCK_ADD` → `TC_BLOCK_ADD`
 
 検証内容　U2-01　加算の構築
 
@@ -941,7 +953,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U2-04（UR_BLOCK_DIVIDE → TC_BLOCK_DIVIDE）除算の構築
+:::{dropdown} 合格｜U2-04
+
+記録 ID　`UR_BLOCK_DIVIDE` → `TC_BLOCK_DIVIDE`
 
 検証内容　U2-04　除算の構築
 
@@ -950,7 +964,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U2-03（UR_BLOCK_MULTIPLY → TC_BLOCK_MULTIPLY）乗算の構築
+:::{dropdown} 合格｜U2-03
+
+記録 ID　`UR_BLOCK_MULTIPLY` → `TC_BLOCK_MULTIPLY`
 
 検証内容　U2-03　乗算の構築
 
@@ -959,7 +975,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U2-02（UR_BLOCK_SUBTRACT → TC_BLOCK_SUBTRACT）減算の構築
+:::{dropdown} 合格｜U2-02
+
+記録 ID　`UR_BLOCK_SUBTRACT` → `TC_BLOCK_SUBTRACT`
 
 検証内容　U2-02　減算の構築
 
@@ -968,7 +986,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-07（UR_DECIMAL → TC_DECIMAL）小数を拒否
+:::{dropdown} 合格｜U1-07
+
+記録 ID　`UR_DECIMAL` → `TC_DECIMAL`
 
 検証内容　U1-07　小数を拒否
 
@@ -977,7 +997,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U3-01（UR_EXIT → TC_EXIT）異常終了
+:::{dropdown} 合格｜U3-01
+
+記録 ID　`UR_EXIT` → `TC_EXIT`
 
 検証内容　U3-01　異常終了
 
@@ -986,7 +1008,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-08（UR_EXTRA → TC_EXTRA）演算子が複数
+:::{dropdown} 合格｜U1-08
+
+記録 ID　`UR_EXTRA` → `TC_EXTRA`
 
 検証内容　U1-08　演算子が複数
 
@@ -995,7 +1019,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U3-05（UR_LOG_ERROR → TC_LOG_ERROR）ログ先がディレクトリ
+:::{dropdown} 合格｜U3-05
+
+記録 ID　`UR_LOG_ERROR` → `TC_LOG_ERROR`
 
 検証内容　U3-05　ログ先がディレクトリ
 
@@ -1004,7 +1030,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-04（UR_LONG → TC_LONG）左辺が5桁
+:::{dropdown} 合格｜U1-04
+
+記録 ID　`UR_LONG` → `TC_LONG`
 
 検証内容　U1-04　左辺が5桁
 
@@ -1013,7 +1041,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-05（UR_LONG_RIGHT → TC_LONG_RIGHT）右辺が5桁
+:::{dropdown} 合格｜U1-05
+
+記録 ID　`UR_LONG_RIGHT` → `TC_LONG_RIGHT`
 
 検証内容　U1-05　右辺が5桁
 
@@ -1022,7 +1052,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-02（UR_MAX → TC_MAX）両辺が上限
+:::{dropdown} 合格｜U1-02
+
+記録 ID　`UR_MAX` → `TC_MAX`
 
 検証内容　U1-02　両辺が上限
 
@@ -1031,7 +1063,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-01（UR_MIN → TC_MIN）最小の整数
+:::{dropdown} 合格｜U1-01
+
+記録 ID　`UR_MIN` → `TC_MIN`
 
 検証内容　U1-01　最小の整数
 
@@ -1040,7 +1074,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-03（UR_PAD → TC_PAD）先頭ゼロを十進数で解釈
+:::{dropdown} 合格｜U1-03
+
+記録 ID　`UR_PAD` → `TC_PAD`
 
 検証内容　U1-03　先頭ゼロを十進数で解釈
 
@@ -1049,7 +1085,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U3-04（UR_SAVE_ERROR → TC_SAVE_ERROR）置換拒否
+:::{dropdown} 合格｜U3-04
+
+記録 ID　`UR_SAVE_ERROR` → `TC_SAVE_ERROR`
 
 検証内容　U3-04　置換拒否
 
@@ -1058,7 +1096,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜U1-06（UR_ZERO → TC_ZERO）先頭ゼロを含むゼロ除算
+:::{dropdown} 合格｜U1-06
+
+記録 ID　`UR_ZERO` → `TC_ZERO`
 
 検証内容　U1-06　先頭ゼロを含むゼロ除算
 
@@ -1069,9 +1109,13 @@ orphan: true
 
 ::::
 
-::::{dropdown} 外部テスト結果レコードの詳細（39件・すべて合格）
+::::{dropdown} 6.3. 外部テスト
 
-:::{dropdown} 合格｜E2-01（ER_ADD → TC_ADD）加算モデルの生成
+全39件（すべて合格）。
+
+:::{dropdown} 合格｜E2-01
+
+記録 ID　`ER_ADD` → `TC_ADD`
 
 検証内容　E2-01　加算モデルの生成
 
@@ -1080,7 +1124,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-03（ER_BACK → TC_BACK）末尾だけ削除
+:::{dropdown} 合格｜E1-03
+
+記録 ID　`ER_BACK` → `TC_BACK`
 
 検証内容　E1-03　末尾だけ削除
 
@@ -1089,7 +1135,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-15（ER_BACK_EMPTY → TC_BACK_EMPTY）空の式表示で削除
+:::{dropdown} 合格｜E1-15
+
+記録 ID　`ER_BACK_EMPTY` → `TC_BACK_EMPTY`
 
 検証内容　E1-15　空の式表示で削除
 
@@ -1098,7 +1146,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-16（ER_BACK_ONE → TC_BACK_ONE）1文字の式表示で削除
+:::{dropdown} 合格｜E1-16
+
+記録 ID　`ER_BACK_ONE` → `TC_BACK_ONE`
 
 検証内容　E1-16　1文字の式表示で削除
 
@@ -1107,7 +1157,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-17（ER_BACK_REPEAT → TC_BACK_REPEAT）複数文字の式表示で連続削除
+:::{dropdown} 合格｜E1-17
+
+記録 ID　`ER_BACK_REPEAT` → `TC_BACK_REPEAT`
 
 検証内容　E1-17　複数文字の式表示で連続削除
 
@@ -1116,7 +1168,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-06（ER_CANCEL → TC_CANCEL）キャンセル
+:::{dropdown} 合格｜E1-06
+
+記録 ID　`ER_CANCEL` → `TC_CANCEL`
 
 検証内容　E1-06　キャンセル
 
@@ -1125,7 +1179,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-04（ER_CLEAR → TC_CLEAR）全体を消去
+:::{dropdown} 合格｜E1-04
+
+記録 ID　`ER_CLEAR` → `TC_CLEAR`
 
 検証内容　E1-04　全体を消去
 
@@ -1134,7 +1190,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-18（ER_CLEAR_EMPTY → TC_CLEAR_EMPTY）空の式表示でクリア
+:::{dropdown} 合格｜E1-18
+
+記録 ID　`ER_CLEAR_EMPTY` → `TC_CLEAR_EMPTY`
 
 検証内容　E1-18　空の式表示でクリア
 
@@ -1143,7 +1201,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-19（ER_CLEAR_ONE → TC_CLEAR_ONE）1文字の式表示でクリア
+:::{dropdown} 合格｜E1-19
+
+記録 ID　`ER_CLEAR_ONE` → `TC_CLEAR_ONE`
 
 検証内容　E1-19　1文字の式表示でクリア
 
@@ -1152,7 +1212,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-20（ER_CLEAR_REPEAT → TC_CLEAR_REPEAT）複数文字の式表示で連続クリア
+:::{dropdown} 合格｜E1-20
+
+記録 ID　`ER_CLEAR_REPEAT` → `TC_CLEAR_REPEAT`
 
 検証内容　E1-20　複数文字の式表示で連続クリア
 
@@ -1161,7 +1223,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E4-02（ER_CLOSE_WAIT → TC_CLOSE_WAIT）生成中の終了要求と保存完了待ち
+:::{dropdown} 合格｜E4-02
+
+記録 ID　`ER_CLOSE_WAIT` → `TC_CLOSE_WAIT`
 
 検証内容　E4-02　生成中の終了要求と保存完了待ち
 
@@ -1170,7 +1234,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-01（ER_DIGIT → TC_DIGIT）数字を順に追記
+:::{dropdown} 合格｜E1-01
+
+記録 ID　`ER_DIGIT` → `TC_DIGIT`
 
 検証内容　E1-01　数字を順に追記
 
@@ -1179,7 +1245,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-08（ER_DIGITS → TC_DIGITS）上限を超える桁数
+:::{dropdown} 合格｜E1-08
+
+記録 ID　`ER_DIGITS` → `TC_DIGITS`
 
 検証内容　E1-08　上限を超える桁数
 
@@ -1188,7 +1256,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-10（ER_DIGIT_ONE → TC_DIGIT_ONE）数字を1回入力
+:::{dropdown} 合格｜E1-10
+
+記録 ID　`ER_DIGIT_ONE` → `TC_DIGIT_ONE`
 
 検証内容　E1-10　数字を1回入力
 
@@ -1197,7 +1267,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-11（ER_DIGIT_REPEAT → TC_DIGIT_REPEAT）同じ数字を連続入力
+:::{dropdown} 合格｜E1-11
+
+記録 ID　`ER_DIGIT_REPEAT` → `TC_DIGIT_REPEAT`
 
 検証内容　E1-11　同じ数字を連続入力
 
@@ -1206,7 +1278,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E2-04（ER_DIV → TC_DIV）除算モデルの生成
+:::{dropdown} 合格｜E2-04
+
+記録 ID　`ER_DIV` → `TC_DIV`
 
 検証内容　E2-04　除算モデルの生成
 
@@ -1215,7 +1289,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E2-05（ER_DIV_ONE → TC_DIV_ONE）除算モデルの生成（除数1）
+:::{dropdown} 合格｜E2-05
+
+記録 ID　`ER_DIV_ONE` → `TC_DIV_ONE`
 
 検証内容　E2-05　除算モデルの生成（除数1）
 
@@ -1224,7 +1300,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-09（ER_DIV_ZERO → TC_DIV_ZERO）除数がゼロ
+:::{dropdown} 合格｜E1-09
+
+記録 ID　`ER_DIV_ZERO` → `TC_DIV_ZERO`
 
 検証内容　E1-09　除数がゼロ
 
@@ -1233,7 +1311,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-08（ER_EXTENSION → TC_EXTENSION）拡張子.txt
+:::{dropdown} 合格｜E3-08
+
+記録 ID　`ER_EXTENSION` → `TC_EXTENSION`
 
 検証内容　E3-08　拡張子.txt
 
@@ -1242,7 +1322,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-07（ER_INCOMPLETE → TC_INCOMPLETE）右辺なし
+:::{dropdown} 合格｜E1-07
+
+記録 ID　`ER_INCOMPLETE` → `TC_INCOMPLETE`
 
 検証内容　E1-07　右辺なし
 
@@ -1251,7 +1333,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E2-03（ER_MUL → TC_MUL）乗算モデルの生成
+:::{dropdown} 合格｜E2-03
+
+記録 ID　`ER_MUL` → `TC_MUL`
 
 検証内容　E2-03　乗算モデルの生成
 
@@ -1260,7 +1344,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-03（ER_NEW_LOG → TC_NEW_LOG）既存モデルを置換して新規記録
+:::{dropdown} 合格｜E3-03
+
+記録 ID　`ER_NEW_LOG` → `TC_NEW_LOG`
 
 検証内容　E3-03　既存モデルを置換して新規記録
 
@@ -1269,7 +1355,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-09（ER_NO_DIR → TC_NO_DIR）親なし
+:::{dropdown} 合格｜E3-09
+
+記録 ID　`ER_NO_DIR` → `TC_NO_DIR`
 
 検証内容　E3-09　親なし
 
@@ -1278,7 +1366,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-02（ER_OPERATOR → TC_OPERATOR）加算キーと内部記号
+:::{dropdown} 合格｜E1-02
+
+記録 ID　`ER_OPERATOR` → `TC_OPERATOR`
 
 検証内容　E1-02　加算キーと内部記号
 
@@ -1287,7 +1377,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-14（ER_OP_DIVIDE → TC_OP_DIVIDE）除算キーと内部記号
+:::{dropdown} 合格｜E1-14
+
+記録 ID　`ER_OP_DIVIDE` → `TC_OP_DIVIDE`
 
 検証内容　E1-14　除算キーと内部記号
 
@@ -1296,7 +1388,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-12（ER_OP_MINUS → TC_OP_MINUS）減算キーと内部記号
+:::{dropdown} 合格｜E1-12
+
+記録 ID　`ER_OP_MINUS` → `TC_OP_MINUS`
 
 検証内容　E1-12　減算キーと内部記号
 
@@ -1305,7 +1399,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-13（ER_OP_MULTIPLY → TC_OP_MULTIPLY）乗算キーと内部記号
+:::{dropdown} 合格｜E1-13
+
+記録 ID　`ER_OP_MULTIPLY` → `TC_OP_MULTIPLY`
 
 検証内容　E1-13　乗算キーと内部記号
 
@@ -1314,7 +1410,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-02（ER_OVERWRITE → TC_OVERWRITE）既存モデルを置換して追記
+:::{dropdown} 合格｜E3-02
+
+記録 ID　`ER_OVERWRITE` → `TC_OVERWRITE`
 
 検証内容　E3-02　既存モデルを置換して追記
 
@@ -1323,7 +1421,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E1-05（ER_PICK → TC_PICK）別名を選択
+:::{dropdown} 合格｜E1-05
+
+記録 ID　`ER_PICK` → `TC_PICK`
 
 検証内容　E1-05　別名を選択
 
@@ -1332,7 +1432,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-05（ER_PROTECT → TC_PROTECT）ブロック欠落・既存モデルあり
+:::{dropdown} 合格｜E3-05
+
+記録 ID　`ER_PROTECT` → `TC_PROTECT`
 
 検証内容　E3-05　ブロック欠落・既存モデルあり
 
@@ -1341,7 +1443,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-07（ER_RELATIVE → TC_RELATIVE）相対パス
+:::{dropdown} 合格｜E3-07
+
+記録 ID　`ER_RELATIVE` → `TC_RELATIVE`
 
 検証内容　E3-07　相対パス
 
@@ -1350,7 +1454,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-04（ER_RESPONSE → TC_RESPONSE）ブロック欠落・既存モデルなし
+:::{dropdown} 合格｜E3-04
+
+記録 ID　`ER_RESPONSE` → `TC_RESPONSE`
 
 検証内容　E3-04　ブロック欠落・既存モデルなし
 
@@ -1359,7 +1465,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E4-01（ER_RETRY → TC_RETRY）生成中の再操作と完了後の復帰
+:::{dropdown} 合格｜E4-01
+
+記録 ID　`ER_RETRY` → `TC_RETRY`
 
 検証内容　E4-01　生成中の再操作と完了後の復帰
 
@@ -1368,7 +1476,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-12（ER_SAME_PATH → TC_SAME_PATH）モデルとログのパスが競合
+:::{dropdown} 合格｜E3-12
+
+記録 ID　`ER_SAME_PATH` → `TC_SAME_PATH`
 
 検証内容　E3-12　モデルとログのパスが競合
 
@@ -1377,7 +1487,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-11（ER_SAVE_FAIL → TC_SAVE_FAIL）既存モデルの置換に失敗
+:::{dropdown} 合格｜E3-11
+
+記録 ID　`ER_SAVE_FAIL` → `TC_SAVE_FAIL`
 
 検証内容　E3-11　既存モデルの置換に失敗
 
@@ -1386,7 +1498,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-01（ER_START → TC_START）生成と終了を確認
+:::{dropdown} 合格｜E3-01
+
+記録 ID　`ER_START` → `TC_START`
 
 検証内容　E3-01　生成と終了を確認
 
@@ -1395,7 +1509,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E2-02（ER_SUB → TC_SUB）減算モデルの生成
+:::{dropdown} 合格｜E2-02
+
+記録 ID　`ER_SUB` → `TC_SUB`
 
 検証内容　E2-02　減算モデルの生成
 
@@ -1404,7 +1520,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-06（ER_TIMEOUT → TC_TIMEOUT）応答停止・既存モデルあり
+:::{dropdown} 合格｜E3-06
+
+記録 ID　`ER_TIMEOUT` → `TC_TIMEOUT`
 
 検証内容　E3-06　応答停止・既存モデルあり
 
@@ -1413,7 +1531,9 @@ orphan: true
 
 :::
 
-:::{dropdown} 合格｜E3-10（ER_UPPER → TC_UPPER）拡張子.JSON
+:::{dropdown} 合格｜E3-10
+
+記録 ID　`ER_UPPER` → `TC_UPPER`
 
 検証内容　E3-10　拡張子.JSON
 

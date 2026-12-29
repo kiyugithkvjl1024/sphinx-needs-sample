@@ -265,7 +265,10 @@
     border-left: 1px solid #a6bdcc;
     min-width: 0;
 }
-.rst-content .sd-dropdown > summary:focus-visible { outline: 2px solid #215f86; outline-offset: -2px; }
+.rst-content details.sd-dropdown > summary.sd-summary-title:focus-visible {
+    outline: 2px solid #215f86;
+    outline-offset: -2px;
+}
 .rst-content details table.need, .rst-content section:has(> details) { scroll-margin-top: 64px; }
 .rst-content table.upstream-list { width: 100%; }
 .rst-content .wy-table-responsive table.upstream-list :is(th,td) { text-align: left; }

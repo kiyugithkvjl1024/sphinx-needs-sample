@@ -251,10 +251,15 @@ def audit(needs):
 
 
 def matrix(needs):
-    """要求とその仕様を1行ずつ並べ、設計・実装・外部テスト項目を対応させる。"""
+    """仕様ごとの行に、要求・設計・実装・外部テスト項目を対応させる。
+
+    要求を直接検証する項目だけの行は、仕様のない要求にだけ出す。表示の規則で、監査の数え方とは関係しない。
+    """
     for requirement in of(needs, "req"):
-        yield requirement, None, [], [], direct_items(needs, requirement["id"], external=True)
-        for spec in children(needs, requirement):
+        specs = children(needs, requirement)
+        if not specs:
+            yield requirement, None, [], [], direct_items(needs, requirement["id"], external=True)
+        for spec in specs:
             designs = children(needs, spec)
             built = {n["id"]: n for design in designs for n in children(needs, design)}
             yield requirement, spec, designs, list(built.values()), direct_items(needs, spec["id"], external=True)

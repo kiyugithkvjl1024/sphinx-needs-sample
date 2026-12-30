@@ -15,6 +15,17 @@ orphan: true
 計算できない式では、履歴を開かずにエラー名を表示する。
 ```
 
+## 一括計算
+
+```{design} ファイルの1行を、1回のキー操作として処理する
+:id: DS_FILE
+:designs: SP_ORDER, SP_CONTINUE
+:design_test: optional
+:test_reason: 式ごとの表示と履歴を外部から確認できる。
+
+行の末尾に = を足し、画面で式を入力したときと同じ処理を呼び出す。
+```
+
 ## 式の検査と計算
 
 ```{design} 式全体を照合してから計算する

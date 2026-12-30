@@ -1,3 +1,7 @@
+# ツールが使うライブラリ。更新するとテスト対象 Ver が変わる。
+-r tool/requirements.txt
+
+# 文書とテストだけに使うライブラリ。更新してもテスト対象 Ver は変わらない。
 Sphinx==8.2.3
 sphinx-needs==6.3.0
 myst-parser==4.0.1

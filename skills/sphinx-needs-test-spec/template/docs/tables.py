@@ -25,6 +25,8 @@ class Section:
     conditions: list
     expectations: list
     cases: list
+    # 「—」か試料の名前があり、共通設定と合わせて読むか。
+    settings: bool
 
 
 def parse(text):
@@ -123,7 +125,8 @@ def build(needs, vid):
         [f"{CONDITIONS[key]['label']}　{show(CONDITIONS[key], items[0][key])}" for key in fixed
          if items[0][key] != CONDITIONS[key].get("default")],
         [f"{EXPECTATIONS[key]['label']}　{show(EXPECTATIONS[key], items[0][key])}" for key in shared],
-        cases)
+        cases,
+        any("—" in row for row in cases) or any("samples" in CONDITIONS[key] for key in inputs + fixed))
 
 
 def spread(title, columns):
@@ -132,13 +135,16 @@ def spread(title, columns):
 
 
 def common_settings():
-    """共通設定の表。項目表の「—」が指す値と、条件の準備のしかたを1か所に示す。"""
+    """共通設定と試料の表。「—」が指す値、条件の準備のしかた、試料の中身を1か所に示す。"""
     fields = [field for field in CONDITIONS.values() if field.keys() & {"default", "note"}]
     rows = [["条件", "共通値", "備考"]]
     for field in fields:
         value = show(field, field["default"]) if "default" in field else "項目ごとに指定"
         rows.append([field["label"], value, field.get("note", "")])
-    return markdown(rows if any("note" in field for field in fields) else [row[:2] for row in rows])
+    tables = [rows if any("note" in field for field in fields) else [row[:2] for row in rows]] if fields else []
+    tables += [[[field["label"], "中身と作り方"], *field["samples"].items()]
+               for field in CONDITIONS.values() if "samples" in field]
+    return "\n\n".join(map(markdown, tables))
 
 
 def escape(text):
@@ -150,5 +156,6 @@ def markdown(rows, ready=()):
     def line(cells):
         return "| " + " | ".join(cells) + " |"
 
-    body = [[value if index in ready else escape(value) for index, value in enumerate(row)] for row in rows]
+    body = [[value if index in ready else escape(value).replace("\n", "<br>") for index, value in enumerate(row)]
+            for row in rows]
     return "\n".join([line(body[0]), line(["---"] * len(body[0])), *map(line, body[1:])])

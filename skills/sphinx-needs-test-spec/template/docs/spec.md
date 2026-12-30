@@ -46,11 +46,25 @@ orphan: true
 ```{spec} 5桁以上の整数を含む式では InvalidExpression を表示する
 :id: SP_LIMIT
 :specifies: REQ_CALC
+
+桁数の上限は依頼に指定がない。4桁までと仮定した。
 ```
 
 ```{spec} 計算できた式だけを、履歴の末尾に1行追記する
 :id: SP_HISTORY
 :specifies: REQ_CALC
+```
+
+## 一括計算
+
+```{spec} ファイルの式を上から順に計算し、結果を同じ順に1行ずつ表示する
+:id: SP_ORDER
+:specifies: REQ_BATCH
+```
+
+```{spec} 計算できない式があっても、残りの式を計算する
+:id: SP_CONTINUE
+:specifies: REQ_BATCH
 ```
 
 ## 関連文書

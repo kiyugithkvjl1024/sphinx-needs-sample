@@ -35,33 +35,34 @@
 .rst-content .fold-body p { margin-bottom: 8px; line-height: 1.6; }
 .rst-content section, .rst-content details.fold { scroll-margin-top: 16px; }
 
-/* 表は幅に収めて折り返す。 */
+/* 表は幅に収めて折り返す。テーマは読み込みの後に表を .wy-table-responsive で包む。
+   包む前後で高さが変わるとリンクの行き先がずれるので、セルの指定には .wy-table-responsive を使わない。 */
 .rst-content .wy-table-responsive { margin-bottom: 8px; }
-.rst-content .wy-table-responsive table.docutils { width: 100%; }
-.rst-content .wy-table-responsive table.docutils :is(th, td) {
+.wy-nav-content .rst-content table.docutils { width: 100%; margin-bottom: 8px; }
+.wy-nav-content .rst-content table.docutils :is(th, td) {
     padding: 6px 8px;
     border: 1px solid #c9d6df;
     vertical-align: middle;
     white-space: normal;
     overflow-wrap: anywhere;
 }
-.wy-nav-content .rst-content .wy-table-responsive table.docutils :is(th, td) > p { font-size: 14px; line-height: 1.5; }
+.wy-nav-content-wrap .wy-nav-content .rst-content table.docutils :is(th, td) > p { font-size: 14px; line-height: 1.5; }
 .rst-content table.docutils th { background: #e5eff6; color: #1c4561; }
 
 /* 観点表。項目が多いときは項目 No. を折り返さず、横に送って読む。 */
 .rst-content table.matrix :is(th, td) { text-align: center; }
-.rst-content .wy-table-responsive table.matrix thead th { white-space: nowrap; }
+.wy-nav-content .rst-content table.matrix thead th { white-space: nowrap; }
 .rst-content table.matrix thead th:nth-child(-n+2) { min-width: 112px; }
 .rst-content table.matrix td:last-child { min-width: 200px; text-align: left; }
-.wy-nav-content .rst-content .wy-table-responsive table.matrix tr.axis > td:first-child { background: #edf4f8; font-weight: bold; }
-.wy-nav-content .rst-content .wy-table-responsive table.matrix tr.uncovered > td { background: #fff1d6; }
+.wy-nav-content-wrap .wy-nav-content .rst-content table.matrix tr.axis > td:first-child { background: #edf4f8; font-weight: bold; }
+.wy-nav-content-wrap .wy-nav-content .rst-content table.matrix tr.uncovered > td { background: #fff1d6; }
 
 /* 項目表 */
 .rst-content table.cases :is(th, td) { text-align: center; }
 .rst-content table.cases thead tr:first-child th { background: #215f86; color: #fff; }
 .rst-content table.cases thead tr:first-child th.expected { background: #136460; }
 .rst-content table.cases thead tr:first-child th.result { background: #5d4373; }
-.rst-content .wy-table-responsive table.cases .number { width: 72px; white-space: nowrap; }
+.wy-nav-content .rst-content table.cases .number { width: 72px; white-space: nowrap; }
 .rst-content table.cases :not(.expected) + td.expected,
 .rst-content table.cases :not(.result) + td.result { border-left: 2px solid #92bcb9; }
 .rst-content table.cases em { font-style: normal; }

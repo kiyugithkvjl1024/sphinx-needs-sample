@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tomllib
 
 import pytest
 
@@ -12,6 +13,7 @@ sys.path.insert(0, str(ROOT / "tool"))
 import calc
 
 SYMBOLS = {"加算": "+", "減算": "-", "乗算": "*", "除算": "/"}
+SAMPLES = tomllib.loads((ROOT / "docs/testspec.toml").read_text(encoding="utf-8"))["condition"]["file"]["samples"]
 
 
 def read_items():
@@ -28,15 +30,22 @@ def observe_function(item):
         return {"exp_return": str(error)}
 
 
-def observe_command(item, history):
+def observe_command(item, folder):
+    history, source = folder / "history.txt", folder / "source.txt"
     history.write_text("1+1=2\n" * int(item["history"]), encoding="utf-8")
-    if "operator" in item:
-        keys = item["left"] + SYMBOLS[item["operator"]] + item["right"] + "="
+    if "file" in item:
+        source.write_text(SAMPLES[item["file"]], encoding="utf-8")
+        keys = ["--file", source]
+    elif "operator" in item:
+        keys = [item["left"] + SYMBOLS[item["operator"]] + item["right"] + "="]
     else:
-        keys = item.get("keys") or item["expression"] + "="
-    done = subprocess.run([sys.executable, ROOT / "tool/calc.py", keys, history], capture_output=True, encoding="utf-8")
+        keys = [item.get("keys") or item["expression"] + "="]
+    # 応答しないときは、期限で打ち切って実行エラーにする。
+    done = subprocess.run([sys.executable, ROOT / "tool/calc.py", *keys, history],
+                          capture_output=True, encoding="utf-8", timeout=30)
+    shown = done.stdout.splitlines()
     return {
-        "exp_display": done.stdout.rstrip("\n") or "空",
+        **({"exp_rows": "、".join(shown)} if "file" in item else {"exp_display": shown[0] or "空"}),
         "exp_history": str(len(history.read_text(encoding="utf-8").splitlines())),
         "exp_exit": str(done.returncode),
     }
@@ -46,4 +55,4 @@ def observe_command(item, history):
 def test_item(item, tmp_path):
     expected = {key: value for key, value in item.items() if key.startswith("exp_")}
     unit = item["case_no"].startswith("U")
-    assert (observe_function(item) if unit else observe_command(item, tmp_path / "history.txt")) == expected
+    assert (observe_function(item) if unit else observe_command(item, tmp_path)) == expected

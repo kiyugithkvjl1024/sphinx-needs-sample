@@ -21,6 +21,20 @@ default = "加算"
 label = "右辺"
 default = "2"
 
+[condition.file]
+label = "式のファイル"
+
+# samples は、条件の値に名前で書く試料の中身と作り方。共通設定に表で載り、報告書にも写る。
+[condition.file.samples]
+"計算できる式だけ" = """
+8+2
+8-2
+8*2"""
+"途中に計算できない式" = """
+8+2
+8+
+8*2"""
+
 [condition.history]
 label = "操作前の履歴"
 unit = "行"
@@ -34,6 +48,10 @@ label = "戻り値／例外"
 [expectation.exp_display]
 label = "画面の表示"
 
+# 1回の操作で複数の入力を処理するときは、入力の順に「、」で並べて書く。
+[expectation.exp_rows]
+label = "式ごとの表示（ファイルの順）"
+
 [expectation.exp_history]
 label = "操作後の履歴"
 unit = "行"
@@ -45,12 +63,13 @@ label = "終了コード"
 [report]
 title = "電卓のテスト報告書"
 policy = "要求と仕様は、コマンドを操作する外部テストで確認する。桁数の境界は、式の検査だけを呼び出す単体テストで確認する。"
-scope = "式の編集、四則演算、履歴の追記。"
+scope = "式の編集、四則演算、履歴の追記、一括計算。"
 
 # 版を求める対象。変えると、以前の実行結果は採用されなくなる。
+# spec は期待値とテストのしかたを決めるもの、tool はテストで動かすもの。文書だけに使うライブラリは、どちらにも入れない。
 [files]
 spec = [
     "docs/testspec.toml", "docs/index.md", "docs/items.md", "docs/omissions.md", "docs/features/*.md",
     "docs/requirements.md", "docs/spec.md", "docs/design.md", "docs/implementation.md", "tests/*.py",
 ]
-tool = ["tool/*.py"]
+tool = ["tool/*.py", "tool/requirements.txt"]

@@ -1,6 +1,7 @@
 """キー操作で式を編集し、= で計算する。
 
 python tool/calc.py KEYS HISTORY
+python tool/calc.py --file FILE HISTORY
 """
 
 from pathlib import Path
@@ -45,5 +46,13 @@ def press(keys, history):
     return display
 
 
+def press_file(source, history):
+    """1行に1つ書かれた式を上から順に計算し、式ごとの表示を返す。"""
+    return [press(line + "=", history) for line in source.read_text(encoding="utf-8").splitlines()]
+
+
 if __name__ == "__main__":
-    print(press(sys.argv[1], Path(sys.argv[2])))
+    if sys.argv[1] == "--file":
+        print(*press_file(Path(sys.argv[2]), Path(sys.argv[3])), sep="\n")
+    else:
+        print(press(sys.argv[1], Path(sys.argv[2])))

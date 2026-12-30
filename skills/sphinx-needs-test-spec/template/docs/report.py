@@ -2,14 +2,13 @@
 
 python docs/report.py _build/junit.xml [実行環境]
 
-別の端末で実行した結果を取り込むときは、実行環境を文字で指定する。
+現在の版で実行した結果だけを取り込む。版は、テストの開始時に XML の properties へ記録しておく。
 """
 
 from collections import Counter
 from datetime import datetime
 import json
 from pathlib import Path
-import platform
 import re
 import subprocess
 import sys
@@ -20,6 +19,7 @@ import audit
 from tables import SETTINGS, build, common_settings, escape, markdown, order, spread
 
 DOCS = Path(__file__).resolve().parent
+VERSIONS = {"spec_rev": "土台のテスト仕様書 Ver", "tool_ver": "テスト対象 Ver"}
 RESULT = re.compile(r"^```\{(?:unit|external)_result\}.*?^```\n+", re.M | re.S)
 
 
@@ -30,20 +30,44 @@ def read_needs():
     return data["versions"][data["current_version"]]["needs"]
 
 
+def read_cases(node, properties=()):
+    """testcase と、それを囲むすべての要素に記録された properties の組。"""
+    own = [(entry.get("name"), entry.get("value")) for entry in node.findall("properties/property")]
+    properties = [*properties, *own]
+    if node.tag == "testcase":
+        yield node, properties
+    for child in node:
+        yield from read_cases(child, properties)
+
+
+def recorded(properties, name):
+    return list(dict.fromkeys(value for key, value in properties if key == name))
+
+
 def read_junit(path):
-    """実行日時と、テスト名に ID を含む項目の結果を読む。"""
+    """実行日時・実行環境と、テスト名に ID を含む項目の結果を読む。現在の版で実行した結果だけを受け付ける。"""
     root = ElementTree.parse(path).getroot()
     started = next((suite.get("timestamp") for suite in root.iter("testsuite") if suite.get("timestamp")), None)
     moment = datetime.fromisoformat(started) if started else datetime.now()
-    results = {}
-    for case in root.iter("testcase"):
+    tags = {"failure": "failed", "error": "error", "skipped": "skipped"}
+    results, environments, mismatches = {}, [], []
+    for case, properties in read_cases(root):
         if not (found := re.search(r"TC_[A-Z0-9_]+", case.get("name"))):
             continue
-        if found[0] in results:
+        verdict = next((verdict for tag, verdict in tags.items() if case.find(tag) is not None), "passed")
+        # pytest は、不合格の後に後始末も失敗した項目を2つに分けて書く。先の不合格を採る。
+        if found[0] in results and "passed" in (results[found[0]], verdict):
             raise SystemExit(f"{found[0]} の結果が重複している")
-        tags = {"failure": "failed", "error": "error", "skipped": "skipped"}
-        results[found[0]] = next((verdict for tag, verdict in tags.items() if case.find(tag) is not None), "passed")
-    return moment.astimezone().isoformat(sep=" ", timespec="minutes"), results
+        results.setdefault(found[0], verdict)
+        environments += recorded(properties, "environment")
+        for key, current in audit.current_scope().items():
+            if (versions := recorded(properties, key)) != [current]:
+                mismatches.append(f"  {VERSIONS[key]} 実行時 {'・'.join(versions) or '記録なし'}、現在 {current}")
+    if mismatches:
+        raise SystemExit("\n".join([f"{path} は取り込まない。現在の版でテストを実行し直す", *dict.fromkeys(mismatches)]))
+    if not results:
+        raise SystemExit(f"{path} に項目の結果がない")
+    return moment.astimezone().isoformat(sep=" ", timespec="minutes"), " ／ ".join(dict.fromkeys(environments)), results
 
 
 def record(needs, results):
@@ -100,7 +124,7 @@ def section_lines(needs, view, common):
         row += [anchor + label, reason or "—",
                 result["tool_ver"] if result and label != "対象外" else "—"]
     conditions = list(map(escape, section.conditions))
-    if any("—" in row[1:-3] for row in rows[2:]):
+    if section.settings:
         conditions.insert(0, f"{{ref}}`共通設定 <{common}>`")
     notes = [("共通の条件", conditions), ("共通の期待値", list(map(escape, section.expectations)))]
     return [
@@ -128,6 +152,7 @@ def render(needs, moment, environment):
             opened = spec["id"]
             level = "単体テスト" if spec["type"] == "unit_spec" else "外部テスト"
             blocks.append(f"## {views[vid]['case_no'].partition('-')[0]}　{spec['title']}（{level}）")
+            blocks += [spec["content"].strip()] if spec["content"].strip() else []
         blocks += section_lines(needs, needs[vid], common)
     blocks += ["## 関連文書", "- {doc}`テスト報告書の一覧 <report>`\n- {doc}`テスト仕様書（現行版） <index>`"]
     for need in needs.values():
@@ -162,8 +187,10 @@ def index(books):
 
 
 def main():
-    moment, results = read_junit(sys.argv[1])
-    environment = sys.argv[2] if len(sys.argv) > 2 else f"{platform.system()}、Python {platform.python_version()}"
+    moment, environment, results = read_junit(sys.argv[1])
+    environment = sys.argv[2] if len(sys.argv) > 2 else environment
+    if not environment:
+        raise SystemExit(f"{sys.argv[1]} に実行環境の記録がない。2番目の引数に書く")
     needs = record(read_needs(), results)
     name = f"report_{audit.current_scope()['spec_rev']}"
     books = {path.stem: path.read_text(encoding="utf-8") for path in sorted(DOCS.glob("report_*.md"))}

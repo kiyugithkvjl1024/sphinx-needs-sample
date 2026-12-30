@@ -1,6 +1,9 @@
 """要求から実行結果までの繋がりと、観点の網羅を監査する。指摘があれば終了コード1で終わる。
 
 python docs/audit.py _build/html/needs.json
+
+現在のテスト仕様書 Ver（spec_rev）とテスト対象 Ver（tool_ver）を JSON で出す。
+python docs/audit.py --scope
 """
 
 from collections import Counter
@@ -41,12 +44,12 @@ class Report:
 
 @cache
 def current_scope():
-    """採用する結果の版。改行コードの違いは無視する。"""
+    """採用する結果の版。別の端末でも同じ値になるように、改行コードと並び順を OS によらずそろえる。"""
     scope = {}
     for key, kind in (("spec_rev", "spec"), ("tool_ver", "tool")):
         digest = sha256()
         for pattern in SETTINGS["files"][kind]:
-            paths = sorted(ROOT.glob(pattern))
+            paths = sorted(ROOT.glob(pattern), key=lambda path: path.as_posix())
             if not paths:
                 raise ValueError(f"版の対象ファイルがない {pattern}")
             for path in paths:
@@ -139,6 +142,11 @@ def check_design(needs, design):
     return ""
 
 
+def check_split(needs, spec):
+    """組み合わせは節の中だけで数える。節をまたぐ観点を組み合わせない理由は、機能ごとにまとめて書く。"""
+    return "" if len(spec["in_spec_back"]) < 2 or spec["content"].strip() else "節を分けた理由が未記入"
+
+
 def pairs(values):
     """「観点=値」の集合。"""
     return {f"{axis}={value}" for axis, choices in values.items() for value in choices}
@@ -195,6 +203,9 @@ def check_item(needs, item):
         used = [key for key in fields if any(other[key] for other in peers)]
         if missing := [fields[key]["label"] for key in used if not item[key] or item[key] in ("—", "同上")]:
             return f"省略せずに書く {'・'.join(missing)}"
+    for key, field in CONDITIONS.items():
+        if "samples" in field and item[key] and item[key] not in field["samples"]:
+            return f"共通設定に定義のない試料 {item[key]}"
     return "" if any(item[key] for key in EXPECTATIONS) else "期待値がない"
 
 
@@ -226,7 +237,8 @@ def audit(needs):
         ("要求の外部テスト", ("req",), check_external),
         ("仕様の外部テスト", ("spec",), check_external),
         ("設計の直接テスト", ("design",), check_design),
-        ("観点の値と組み合わせ", ("test_view",), check_view),
+        ("節を分けた理由", ("unit_spec", "external_spec"), check_split),
+        ("節ごとの観点の値と組み合わせ", ("test_view",), check_view),
         ("項目の記載", ("test",), check_item),
         ("省略・対象外の記録", ("waiver",), check_waiver),
         ("実行結果", ("test",), check_result),
@@ -249,6 +261,9 @@ def matrix(needs):
 
 
 def main():
+    if sys.argv[1] == "--scope":
+        print(json.dumps(current_scope()))
+        return False
     data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     needs = data["versions"][data["current_version"]]["needs"]
     report = audit(needs)

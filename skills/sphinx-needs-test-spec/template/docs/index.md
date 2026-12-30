@@ -33,6 +33,7 @@ features/evaluate
 
 features/edit
 features/calculate
+features/batch
 ```
 
 ```{toctree}

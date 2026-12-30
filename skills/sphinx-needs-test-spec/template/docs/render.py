@@ -244,7 +244,6 @@ class Renderer:
         if not section.items:
             return [paragraph("項目なし")]
         rows = [list(row) for row in section.cases]
-        omitted = any("—" in row for row in rows)
         for row, item in zip(rows[2:], section.items):
             row[0] = self.link(item)
         made = table(rows)
@@ -252,7 +251,7 @@ class Renderer:
             row["ids"] = ["case-" + item["id"]]
         merge_cases(made)
         conditions = [nodes.Text(text) for text in section.conditions]
-        if omitted:
+        if section.settings:
             conditions.insert(0, make_refnode(self.app.builder, self.docname, "index", "common-settings",
                                               nodes.Text("共通設定")))
         parts = []

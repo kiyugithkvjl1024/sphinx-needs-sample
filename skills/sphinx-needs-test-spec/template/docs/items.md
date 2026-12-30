@@ -183,3 +183,31 @@
 :exp_history: 1
 :exp_exit: 0
 ```
+
+## E3　一括計算
+
+```{test} 計算できる式だけのファイル
+:id: TC_FILE_ALL
+:case_no: E3-01
+:covers: TV_BATCH
+:verifies: SP_ORDER
+:marks: 計算できない式の位置=なし
+:file: 計算できる式だけ
+:history: 0
+:exp_rows: 10、6、16
+:exp_history: 3
+:exp_exit: 0
+```
+
+```{test} 途中に計算できない式があるファイル
+:id: TC_FILE_INVALID
+:case_no: E3-02
+:covers: TV_BATCH
+:verifies: REQ_BATCH, SP_ORDER, SP_CONTINUE
+:marks: 計算できない式の位置=途中
+:file: 途中に計算できない式
+:history: 0
+:exp_rows: 10、InvalidExpression、16
+:exp_history: 2
+:exp_exit: 0
+```

@@ -20,6 +20,13 @@ orphan: true
 {download}`tool/calc.py <../tool/calc.py>` の `evaluate`
 ```
 
+```{impl} 一括計算
+:id: IMP_FILE
+:implements: DS_FILE
+
+{download}`tool/calc.py <../tool/calc.py>` の `press_file`
+```
+
 ## 関連文書
 
 - {doc}`設計書 <design>`
